@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Reforma: diseñador de habitaciones</title>
+<meta name="claude:search" content="Diseñador de habitaciones para reformar una casa vieja. Se dibuja cada estancia a escala, se colocan puertas, ventanas y muebles, se eligen colores y suelos y se ve en 3D con una estimación de materiales. Es un planificador de interiores en español.">
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#27241f;--mut:#736c61;--line:#ddd6c9;--acc:#a84f2a}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1a17;--card:#26241f;--ink:#eee9df;--mut:#a59e91;--line:#3d3a33;--acc:#e08a5f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;padding:16px}
+h1{font:600 26px Georgia,serif;margin:0}h2{font-size:14px;margin:0 0 10px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1200px;margin:0 auto 12px}header p{margin:2px 0 10px;color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+main{max-width:1200px;margin:auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;min-width:0}
+label{display:block;font-size:12px;color:var(--mut)}label>input,label>select{display:block;width:100%;margin-top:2px;color:var(--ink);font-size:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+</style>
+<header>
+  <h1>Mi Reforma</h1>
+  <p>Diseña cada habitación antes de tocar una pared. Empiezas con un salón de ejemplo: cambia sus medidas por las tuyas.</p>
+  <div class="row" id="tabs"></div>
+</header>
+<main>
+<aside>
+  <section class="card"><h2>Habitación</h2>
+    <label>Nombre<input id="name"></label>
+    <div class="g3">
+      <label>Ancho (m)<input id="w" type="number" min="1" max="20" step="0.05"></label>
+      <label>Largo (m)<input id="l" type="number" min="1" max="20" step="0.05"></label>
+      <label>Alto (m)<input id="h" type="number" min="1.8" max="6" step="0.05"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="dup">Duplicar</button><button id="del">Borrar</button></div>
+  </section>
+  <section class="card"><h2>Estilo</h2><div class="row" id="styles"></div>
+    <div class="g3" style="grid-template-columns:1fr 1fr">
+      <label>Paredes<input id="wall" type="color"></label>
+      <label>Acento (muebles)<input id="accent" type="color"></label>
+    </div>
+    <label style="margin-top:8px">Suelo<select id="floor"></select></label>
+  </section>
+  <section class="card"><h2>Añadir</h2><div class="row" id="catalog"></div></section>
+</aside>
+<div style="min-width:0">
+<style>
+.stage svg{width:100%;height:auto;max-height:68vh;display:block;touch-action:none;user-select:none}
+.stage svg[hidden]{display:none}#plan .it{cursor:grab}
+#sel{min-height:36px;margin-top:8px}#sel input{width:80px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}td input{width:80px;text-align:right}
+.note{color:var(--mut);font-size:12px}
+#photos img{width:150px;height:110px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px}
+textarea{width:100%;height:70px;margin-top:8px;font-size:12px}
+</style>
+  <section class="card stage">
+    <div class="row" style="margin-bottom:8px"><button id="v2" class="on">Plano</button><button id="v3">Vista 3D</button><span class="note" id="hint"></span></div>
+    <svg id="plan"></svg><svg id="iso" hidden></svg>
+    <div class="row" id="sel"></div>
+  </section>
+  <section class="card"><h2>Lista de compra de toda la casa: lo que falta</h2><div id="sum" style="overflow-x:auto"></div>
+    <div class="row" style="margin-top:10px"><input id="xn" placeholder="Otro material (cemento, yeso…)" style="flex:1;min-width:180px"><input id="xq" type="number" min="0" placeholder="Cantidad" style="width:100px"><input id="xp" type="number" min="0" placeholder="€ / ud." style="width:90px"><button id="xadd">Añadir</button><button id="list">Copiar lista</button></div>
+    <p class="note" id="lmsg">Precios inventados de ejemplo: cámbialos por los de tu tienda. No incluye mano de obra ni reparaciones. Pon en «Ya tengo» lo que ya has comprado o vas a reutilizar.</p></section>
+  <section class="card"><h2>Antes de decorar: revisa la casa vieja</h2><div id="checks"></div></section>
+  <section class="card"><h2>Fotos del estado actual</h2><div class="row" id="photos"></div><input type="file" id="file" accept="image/*" style="margin-top:8px;max-width:100%"></section>
+  <section class="card"><h2>Copia de seguridad</h2>
+    <p class="note" id="saved">Se guarda solo en este navegador. Para llevarlo a otro, copia el texto y pégalo allí (las fotos no van incluidas).</p>
+    <div class="row"><button id="exp">Copiar proyecto</button><button id="imp">Cargar texto pegado</button></div>
+    <textarea id="backup" placeholder="Pega aquí una copia del proyecto"></textarea></section>
+</div>
+</main>
+<script>
+const KEY='mireforma-v1',$=id=>document.getElementById(id);
+const STYLES={'Rústico':['#efe3cf','#8a5a34','roble'],'Mediterráneo':['#f7f4ec','#2f6c8f','barro'],'Nórdico':['#e9ece8','#7d9183','pino'],'Industrial':['#cfcac3','#3b3b3d','cemento']};
+const FLOORS={roble:['Tarima de roble','#b98a57',45],pino:['Tarima de pino','#dbbd8d',30],barro:['Baldosa de barro','#bd6f4c',35],hidraulico:['Baldosa hidráulica','#8fa6a3',55],cemento:['Microcemento','#a7a49e',60],porcelanico:['Porcelánico claro','#d8d3c8',28]};
+// nombre, ancho, fondo, alto (cm), color fijo
+const CAT={puerta:['Puerta',90,12,205,'#8b6b4a'],ventana:['Ventana',120,12,120,'#8cc4de'],sofa:['Sofá',210,90,80],sillon:['Sillón',85,85,85],mesa:['Mesa',160,90,75,'#9a7048'],silla:['Silla',45,45,90],cama:['Cama',150,200,55],armario:['Armario',150,60,220,'#c9b69a'],estante:['Estantería',100,35,180,'#a88a66'],cocina:['Mueble cocina',180,60,90],banera:['Bañera',170,75,55,'#f0f4f5'],inodoro:['Inodoro',40,65,75,'#f0f4f5'],lavabo:['Lavabo',70,50,85,'#f0f4f5'],chimenea:['Chimenea',130,45,120,'#9c5a47'],planta:['Planta',45,45,100,'#5c8a55']};
+const CHECKS=['Estructura: grietas, vigas, forjados','Tejado y goteras','Humedades en muros y sótano','Instalación eléctrica y cuadro','Tuberías y desagües (¿plomo?)','Posible amianto (analizar antes de romper)','Termitas o carcoma en la madera','Ventanas y aislamiento','Permisos o licencia en el ayuntamiento'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const item=(t,x,y,r=0)=>({id:uid(),t,x,y,r,w:CAT[t][1],d:CAT[t][2]});
+const newRoom=name=>({id:uid(),name,w:4.5,l:3.8,h:2.7,wall:'#efe3cf',accent:'#8a5a34',floor:'roble',items:[],photos:[]});
+function sample(){const r=newRoom('Salón');r.items=[item('ventana',160,0),item('puerta',0,250,90),item('sofa',120,270),item('mesa',150,140),item('chimenea',310,0),item('planta',395,320)];r.items[3].w=110;r.items[3].d=65;return{rooms:[r],cur:r.id,checks:{},prices:{},have:{},extra:[]}}
+const num=(v,a,b,def)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):def;
+const hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#cccccc';
+function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;
+  s.rooms=s.rooms.map(r=>({id:uid(),_old:r.id,name:String(r.name||'Habitación'),w:num(r.w,1,20,4),l:num(r.l,1,20,4),h:num(r.h,1.8,6,2.6),wall:hex(r.wall),accent:hex(r.accent),floor:FLOORS[r.floor]?r.floor:'roble',
+    photos:(r.photos||[]).filter(p=>String(p).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(p)),
+    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,600,CAT[i.t][1]),d:num(i.d,5,600,CAT[i.t][2])}))}));
+  s.cur=(s.rooms.find(r=>r._old===s.cur)||s.rooms[0]).id;s.rooms.forEach(r=>delete r._old);s.checks=s.checks||{};s.prices=s.prices||{};s.have=s.have||{};s.extra=(Array.isArray(s.extra)?s.extra:[]).map(x=>({id:uid(),_o:x.id,name:String(x.name),q:num(x.q,0,1e5,1),p:num(x.p,0,1e5,0)}));
+  s.extra.forEach(x=>{for(const o of [s.have,s.prices])if('x:'+x._o in o){o['x:'+x.id]=o['x:'+x._o];delete o['x:'+x._o]}delete x._o});return s}
+let S,selId=null,view=2,drag=null;
+try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=sample()}
+const room=()=>S.rooms.find(r=>r.id===S.cur);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('saved').textContent='No se pudo guardar en este navegador. Usa «Copiar proyecto» para no perder los cambios.'}};
+const size=i=>i.r%180?[i.d,i.w]:[i.w,i.d];
+const isOpening=i=>i.t==='puerta'||i.t==='ventana';
+function fit(i,r){const W=r.w*100,L=r.l*100;
+  if(isOpening(i)){const [a,b]=size(i),cx=i.x+a/2,cy=i.y+b/2,d=[cy,W-cx,L-cy,cx],s=d.indexOf(Math.min(...d));i.r=s%2?90:0;const [w,h]=size(i);
+    i.x=s===1?W-w:s===3?0:Math.max(0,Math.min(W-w,cx-w/2));i.y=s===2?L-h:s===0?0:Math.max(0,Math.min(L-h,cy-h/2));return}
+  const [w,h]=size(i);i.x=Math.max(0,Math.min(W-w,i.x));i.y=Math.max(0,Math.min(L-h,i.y))}
+const color=(i,r)=>CAT[i.t][4]||r.accent;
+function drawPlan(){const r=room(),W=r.w*100,L=r.l*100,p=$('plan'),f=FLOORS[r.floor][1];
+  p.setAttribute('viewBox',`-45 -45 ${W+90} ${L+90}`);
+  let g='';for(let x=50;x<W;x+=50)g+=`<path d="M${x} 0V${L}"/>`;for(let y=50;y<L;y+=50)g+=`<path d="M0 ${y}H${W}"/>`;
+  p.innerHTML=`<rect width="${W}" height="${L}" fill="${f}" opacity=".55"/><g stroke="#0002">${g}</g><rect x="-6" y="-6" width="${W+12}" height="${L+12}" fill="none" stroke="var(--ink)" stroke-width="12"/>
+  <g fill="var(--mut)" font-size="17" text-anchor="middle"><text x="${W/2}" y="-20">${r.w.toFixed(2)} m</text><text transform="translate(-20 ${L/2}) rotate(-90)">${r.l.toFixed(2)} m</text></g>`+
+  r.items.map(i=>{const [w,h]=size(i),on=i.id===selId;return `<g class="it" data-id="${i.id}"><rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" rx="${isOpening(i)?0:6}" fill="${color(i,r)}" stroke="${on?'#e0521d':'#0006'}" stroke-width="${on?6:2}"/>${isOpening(i)?'':`<text x="${i.x+w/2}" y="${i.y+h/2+5}" text-anchor="middle" font-size="14" fill="#fff" stroke="#0009" stroke-width="3" paint-order="stroke">${CAT[i.t][0]}</text>`}</g>`}).join('')}
+const shade=(c,k)=>'#'+[1,3,5].map(n=>Math.round(Math.min(255,parseInt(c.slice(n,n+2),16)*k)).toString(16).padStart(2,'0')).join('');
+function drawIso(){const r=room(),W=r.w*100,L=r.l*100,H=r.h*100,pt=(x,y,z=0)=>[(x-y)*.866,(x+y)*.5-z];
+  const poly=(a,fill)=>`<polygon points="${a.map(v=>pt(...v).join(',')).join(' ')}" fill="${fill}" stroke="#0004" stroke-width="1.5"/>`;
+  let s=poly([[0,0],[W,0],[W,L],[0,L]],FLOORS[r.floor][1])+poly([[0,0,0],[W,0,0],[W,0,H],[0,0,H]],r.wall)+poly([[0,0,0],[0,L,0],[0,L,H],[0,0,H]],shade(r.wall,.86));
+  r.items.filter(isOpening).forEach(i=>{const [w,h]=size(i),z=i.t==='ventana'?95:0,t=z+CAT[i.t][3];
+    if(!(i.r%180)&&i.y===0)s+=poly([[i.x,0,z],[i.x+w,0,z],[i.x+w,0,Math.min(H,t)],[i.x,0,Math.min(H,t)]],CAT[i.t][4]);
+    if(i.r%180&&i.x===0)s+=poly([[0,i.y,z],[0,i.y+h,z],[0,i.y+h,Math.min(H,t)],[0,i.y,Math.min(H,t)]],CAT[i.t][4])});
+  // orden de pintado: primero lo que queda detrás
+  r.items.filter(i=>!isOpening(i)).sort((a,b)=>{const [aw,ah]=size(a),[bw,bh]=size(b);if(a.x+aw<=b.x||a.y+ah<=b.y)return -1;if(b.x+bw<=a.x||b.y+bh<=a.y)return 1;return a.x+a.y-b.x-b.y}).forEach(i=>{const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,z=Math.min(H,CAT[i.t][3]),c=color(i,r);
+    s+=poly([[x,Y,0],[X,Y,0],[X,Y,z],[x,Y,z]],shade(c,.85))+poly([[X,y,0],[X,Y,0],[X,Y,z],[X,y,z]],shade(c,.7))+poly([[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]],shade(c,1.1))});
+  $('iso').setAttribute('viewBox',`${-L*.866-20} ${-H-20} ${(W+L)*.866+40} ${(W+L)*.5+H+40}`);$('iso').innerHTML=s}
+function drawSel(){const i=room().items.find(i=>i.id===selId),b=$('sel');
+  if(!i){b.innerHTML='<span class="note">Toca un elemento del plano para girarlo, cambiar su tamaño o quitarlo.</span>';return}
+  b.innerHTML=`<b>${CAT[i.t][0]}</b><label>Ancho cm <input id="iw" type="number" value="${i.w}"></label>${isOpening(i)?'':`<label>Fondo cm <input id="id" type="number" value="${i.d}"></label><button id="rot">Girar 90°</button>`}<button id="rm">Quitar</button>`;
+  const set=(k,v,a)=>{i[k]=num(v,a,600,i[k]);fit(i,room());render()};
+  $('iw').onchange=e=>set('w',e.target.value,10);if($('id'))$('id').onchange=e=>set('d',e.target.value,5);
+  if($('rot'))$('rot').onclick=()=>{i.r=(i.r+90)%360;fit(i,room());render()};
+  $('rm').onclick=()=>{room().items=room().items.filter(x=>x!==i);selId=null;render()}}
+const PRICE={paint:9,white:7,primer:6,skirt:4,puerta:180,ventana:300,sofa:600,sillon:250,mesa:220,silla:50,cama:400,armario:350,estante:90,cocina:300,banera:250,inodoro:150,lavabo:130,chimenea:900,planta:25};
+const eur=v=>Math.round(v).toLocaleString('es-ES')+' €';
+function needs(){const M=new Map(),add=(k,group,name,unit,q,def,sw)=>{const m=M.get(k)||{k,group,name,unit,q:0,def,sw};m.q+=q;M.set(k,m)};
+  for(const r of S.rooms){const floor=r.w*r.l,op=r.items.filter(isOpening),walls=Math.max(0,2*(r.w+r.l)*r.h-op.reduce((a,i)=>a+i.w*CAT[i.t][3]/1e4,0));
+    add('paint:'+r.wall,'Pintura','Pintura de paredes, 2 manos','L',walls/5,null,r.wall);
+    add('white','Pintura','Pintura blanca de techo, 2 manos','L',floor/5,PRICE.white);
+    add('primer','Pintura','Imprimación, 1 mano','L',(walls+floor)/10,PRICE.primer);
+    add(r.floor,'Suelo',FLOORS[r.floor][0]+' (+10 % recortes)','m²',floor*1.1,FLOORS[r.floor][2]);
+    add('skirt','Suelo','Rodapié','m',Math.max(0,2*(r.w+r.l)-op.filter(i=>i.t==='puerta').reduce((a,i)=>a+i.w/100,0)),PRICE.skirt);
+    r.items.forEach(i=>add(i.t,isOpening(i)?'Puertas y ventanas':'Muebles',CAT[i.t][0],'ud.',1,PRICE[i.t]))}
+  S.extra.forEach(x=>add('x:'+x.id,'Otros',x.name,'ud.',x.q,x.p));
+  return [...M.values()].map(m=>{m.q=m.unit==='ud.'?m.q:Math.ceil(m.q-1e-9);m.pk=m.k.startsWith('paint:')?'paint':m.k;m.price=num(S.prices[m.pk],0,1e5,m.def??PRICE.paint);m.have=num(S.have[m.k],0,1e5,0);m.miss=Math.round(Math.max(0,m.q-m.have)*100)/100;m.cost=m.miss*m.price;return m})}
+function drawSum(){const L=needs(),total=L.reduce((a,m)=>a+m.cost,0);let h='';
+  for(const g of ['Muebles','Pintura','Suelo','Puertas y ventanas','Otros']){const rows=L.filter(m=>m.group===g);if(!rows.length)continue;
+    h+=`<tr><th>${g}</th><th></th><th></th><th></th><th></th><th>${eur(rows.reduce((a,m)=>a+m.cost,0))}</th></tr>`+rows.map(m=>`<tr><td>${m.sw?`<span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:${m.sw}"></span> `:''}${esc(m.name)}${m.group==='Otros'?` <button data-x="${m.k.slice(2)}" aria-label="Quitar">×</button>`:''}</td><td>${m.q} ${m.unit}</td><td><input data-h="${m.k}" type="number" min="0" value="${m.have}"></td><td><b>${m.miss}</b></td><td><input data-p="${m.pk}" type="number" min="0" value="${m.price}"></td><td>${eur(m.cost)}</td></tr>`).join('')}
+  $('sum').innerHTML=`<table><tr><th>Material</th><th>Necesitas</th><th>Ya tengo</th><th>Falta</th><th>€ / ud.</th><th>Coste</th></tr>${h}</table><p style="font-size:20px;text-align:right;margin:10px 0 0">Te falta gastar: <b>${eur(total)}</b></p>`;
+  const bind=(sel,f)=>$('sum').querySelectorAll(sel).forEach(f);
+  bind('[data-p]',e=>e.onchange=()=>{S.prices[e.dataset.p]=num(e.value,0,1e5,0);render()});
+  bind('[data-h]',e=>e.onchange=()=>{S.have[e.dataset.h]=num(e.value,0,1e5,0);render()});
+  bind('[data-x]',e=>e.onclick=()=>{S.extra=S.extra.filter(x=>x.id!==e.dataset.x);render()})}
+$('xadd').onclick=()=>{const name=$('xn').value.trim();if(!name){$('xn').focus();return}S.extra.push({id:uid(),name,q:num($('xq').value,0,1e5,1)||1,p:num($('xp').value,0,1e5,0)});$('xn').value=$('xq').value=$('xp').value='';render()};
+$('list').onclick=async()=>{const L=needs().filter(m=>m.miss>0),t=L.map(m=>`- ${m.name}${m.sw?' '+m.sw:''}: ${m.miss} ${m.unit} (${eur(m.cost)})`).join('\n')+'\nTotal: '+eur(L.reduce((a,m)=>a+m.cost,0));
+  try{await navigator.clipboard.writeText(t);$('lmsg').textContent='Lista copiada.'}catch(e){$('backup').value=t;$('lmsg').textContent='No se pudo copiar: la lista está en el cuadro de «Copia de seguridad», al final.'}};
+function render(){const r=room();
+  $('tabs').innerHTML=S.rooms.map(x=>`<button data-id="${x.id}" class="${x.id===S.cur?'on':''}">${esc(x.name)}</button>`).join('')+'<button data-id="new">+ Habitación</button>';
+  for(const k of ['name','w','l','h','wall','accent','floor'])$(k).value=r[k];
+  $('del').disabled=S.rooms.length<2;$('del').textContent='Borrar';
+  $('plan').toggleAttribute('hidden',view!==2);$('iso').toggleAttribute('hidden',view!==3);
+  $('v2').className=view===2?'on':'';$('v3').className=view===3?'on':'';
+  $('hint').textContent=view===2?'Arrastra los muebles. Cuadrícula de 50 cm.':'Se ven las paredes del fondo (arriba e izquierda del plano).';
+  view===2?drawPlan():drawIso();drawSel();drawSum();
+  $('photos').innerHTML=r.photos.map((p,n)=>`<div><img src="${p}" alt="Foto ${n+1}"><button data-n="${n}">Quitar</button></div>`).join('');
+  save()}
+$('tabs').onclick=e=>{const id=e.target.dataset.id;if(!id)return;if(id==='new'){const n=newRoom('Habitación '+(S.rooms.length+1));S.rooms.push(n);S.cur=n.id}else S.cur=id;selId=null;render()};
+$('name').onchange=e=>{room().name=e.target.value.trim()||'Habitación';render()};
+for(const [k,a,b] of [['w',1,20],['l',1,20],['h',1.8,6]])$(k).onchange=e=>{const r=room();r[k]=num(e.target.value,a,b,r[k]);r.items.forEach(i=>fit(i,r));render()};
+for(const k of ['wall','accent','floor'])$(k).onchange=e=>{room()[k]=e.target.value;render()};
+$('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(room()));c.id=uid();c.name+=' (opción B)';S.rooms.push(c);S.cur=c.id;selId=null;render()};
+$('del').onclick=e=>{if(e.target.textContent==='Borrar'){e.target.textContent='¿Seguro? Borrar';return}S.rooms=S.rooms.filter(r=>r.id!==S.cur);S.cur=S.rooms[0].id;selId=null;render()};
+$('floor').innerHTML=Object.entries(FLOORS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+for(const [n,[wall,accent,floor]] of Object.entries(STYLES)){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{Object.assign(room(),{wall,accent,floor});render()};$('styles').append(b)}
+for(const [t,c] of Object.entries(CAT)){const b=document.createElement('button');b.textContent=c[0];b.onclick=()=>{const r=room(),i=item(t,(r.w*100-c[1])/2,isOpening({t})?0:(r.l*100-c[2])/2);fit(i,r);r.items.push(i);selId=i.id;view=2;render()};$('catalog').append(b)}
+$('v2').onclick=()=>{view=2;render()};$('v3').onclick=()=>{view=3;render()};
+const at=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
+$('plan').onpointerdown=e=>{const g=e.target.closest('.it');selId=g?g.dataset.id:null;if(g){const i=room().items.find(i=>i.id===selId),p=at(e);drag={i,dx:p.x-i.x,dy:p.y-i.y};$('plan').setPointerCapture(e.pointerId)}drawPlan();drawSel()};
+$('plan').onpointermove=e=>{if(!drag)return;const p=at(e);drag.i.x=Math.round((p.x-drag.dx)/5)*5;drag.i.y=Math.round((p.y-drag.dy)/5)*5;fit(drag.i,room());drawPlan()};
+$('plan').onpointerup=$('plan').onpointercancel=()=>{if(drag){drag=null;render()}};
+CHECKS.forEach((c,n)=>{const l=document.createElement('label');l.style.cssText='font-size:14px;color:inherit;padding:3px 0';l.innerHTML=`<input type="checkbox"> ${c}`;const x=l.firstChild;x.checked=!!S.checks[n];x.onchange=()=>{S.checks[n]=x.checked;save()};$('checks').append(l)});
+$('file').onchange=e=>{const f=e.target.files[0],r=room();if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,800/img.width),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);r.photos.push(c.toDataURL('image/jpeg',.7));URL.revokeObjectURL(img.src);e.target.value='';render()};img.src=URL.createObjectURL(f)};
+$('photos').onclick=e=>{if(e.target.dataset.n!==undefined){room().photos.splice(+e.target.dataset.n,1);render()}};
+$('exp').onclick=async()=>{const t=JSON.stringify({...S,rooms:S.rooms.map(r=>({...r,photos:[]}))});$('backup').value=t;try{await navigator.clipboard.writeText(t);$('saved').textContent='Copiado. Guárdalo en una nota o un correo.'}catch(e){$('backup').select();$('saved').textContent='Selecciona el texto de abajo y cópialo.'}};
+$('imp').onclick=()=>{try{S=clean(JSON.parse($('backup').value));selId=null;render();$('saved').textContent='Proyecto cargado.'}catch(e){$('saved').textContent='Ese texto no es una copia válida del proyecto.'}};
+render();
+</script>
+</body>
+</html>
