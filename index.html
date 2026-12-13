@@ -1203,6 +1203,108 @@ $('mcam').onchange=$('mfile').onchange=loadMeasure;
 $('mcanvas').onclick=e=>{const c=$('mcanvas'),b=c.getBoundingClientRect();M.pts.push([(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]);drawMeasure()};
 $('mref').onchange=e=>{const [w,h]=e.target.value.split('x');$('mw').value=w;$('mh').value=h;drawMeasure()};$('mw').onchange=$('mh').onchange=drawMeasure;
 $('mundo').onclick=()=>{M.pts.pop();drawMeasure()};$('mreset').onclick=()=>{M.pts=[];drawMeasure()};
+// ---------- Asistente IA (Gemini, con la clave gratuita de cada usuario) ----------
+const IA_KEY='mireforma-ia-key',IA_MODELS=['gemini-flash-latest','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite'],
+  LADOS=['arriba','derecha','abajo','izquierda'],hexOk=c=>/^#[0-9a-f]{6}$/i.test(c);
+let iaTurns=[],iaPhoto=null,iaBusy=false,iaUndo=0;
+const iaKey=()=>{try{return localStorage.getItem(IA_KEY)||''}catch(e){return ''}};
+function iaSystem(){return `Eres el asistente de «Mi Reforma», una app para diseñar y amueblar casas. Respondes SOLO con un objeto JSON, sin texto alrededor:
+{"respuesta":"explicación breve en el idioma del usuario","borrar":["id de habitación"],"habitaciones":[{"id":"solo si ya existe","nombre":"Cocina","x":0,"y":0,"ancho":3,"largo":4,"alto":2.7,"planta":0,"pared":"#efe3cf","acento":"#8a5a34","suelo":"barro","elementos":[{"tipo":"puerta","lado":"abajo","pos":0.5,"ancho":90,"fondo":12,"color":"#8b6b4a"},{"ref":"id de un elemento que se conserva","color":"#2f6c8f"}]}]}
+Reglas:
+- x, y, ancho, largo y alto van en METROS. x crece hacia la derecha e y hacia abajo; (x,y) es la esquina de arriba a la izquierda de cada habitación. planta: -1 sótano, 0 baja, 1 primera, 2 segunda, 3 ático.
+- Las habitaciones de una planta no se solapan y las vecinas se tocan. Las medidas tienen que sumar exactamente las que da el usuario. «3x15» son 3 m de ancho por 15 m de largo. Una habitación de «3x4» en un extremo de esa planta tiene ancho 3 y largo 4.
+- En los elementos, «ancho» (a lo largo de la pared) y «fondo» (separación de la pared) van en CENTÍMETROS y son opcionales. «lado» es arriba, derecha, abajo, izquierda o centro. «pos» va de 0 a 1 a lo largo de esa pared (0 = arriba o izquierda). En el centro, «pos» es la posición de arriba abajo y «pos2» la de izquierda a derecha.
+- Cada habitación lleva al menos una puerta o un arco. Entre dos habitaciones que se tocan pon un arco o una puerta en la pared común de las dos, con la misma «pos». Pon ventanas solo en paredes exteriores. Deja libre el paso delante de las puertas y entre habitaciones. No metas más muebles de los que caben.
+- «habitaciones» contiene solo las que se crean o cambian. Para una que ya existe usa su id y manda solo lo que cambia. Si mandas «elementos», es la lista COMPLETA: lo que quieras conservar va con su «ref» (se queda donde está; puedes cambiarle color, ancho o fondo) y lo que no aparezca se quita. Si solo cambian colores de pared o suelo, no mandes «elementos».
+- Usa «borrar» solo si el usuario pide una casa o distribución nueva, o quitar una habitación.
+- Si el usuario hace una pregunta, contesta en «respuesta» y no cambies nada.
+- Colores siempre en formato #rrggbb. Si hay una foto, inspírate en sus colores y estilo.
+suelo: ${Object.entries(FLOORS).map(([k,f])=>k+' ('+f[0]+')').join(', ')}.
+Estilos de referencia [pared, acento, suelo]: ${JSON.stringify(STYLES)}.
+tipo (nombre, ancho x fondo en cm): ${Object.entries(CAT).filter(([k])=>k!=='zona'&&k!=='tabique').map(([k,c])=>`${k}=${c[0]} ${c[1]}x${c[2]}`).join('; ')}.`}
+// lo que hay ahora en el proyecto, para que la IA pueda cambiarlo
+function iaState(){place();return JSON.stringify({habitacion_abierta:S.cur,habitaciones:S.rooms.map(r=>({id:r.id,nombre:r.name,x:r.px/100,y:r.py/100,ancho:r.w,largo:r.l,alto:r.h,planta:r.level,pared:r.wall,acento:r.accent,suelo:r.floor,
+  elementos:r.items.map(i=>{const [w,h]=size(i);return {ref:i.id,tipo:i.t,x_cm:Math.round(i.x),y_cm:Math.round(i.y),ocupa_cm:[Math.round(w),Math.round(h)],color:i.color||undefined}})}))})}
+// coloca un elemento pegado a su pared (o en el centro) sin montarse sobre otro; false si no cabe
+function iaPlace(r,e){const c=CAT[e.tipo],W=r.w*100,L=r.l*100,open=isOpening({t:e.tipo}),lado=LADOS.indexOf(e.lado),p=num(e.pos,0,1,.5),p2=num(e.pos2,0,1,.5);
+  const i=item(e.tipo,0,0);i.w=Math.round(num(e.ancho,10,2000,c[1]));i.d=Math.round(num(e.fondo,5,2000,c[2]));if(hexOk(e.color))i.color=e.color;
+  if(open){const n=lado<0?2:lado;i.r=n%2?90:0;const [a,b]=size(i);i.x=n===1?W-a:n===3?0:p*(W-a);i.y=n===2?L-b:n===0?0:p*(L-b);fit(i,r);unstack(i,r);r.items.push(i);return true}
+  i.r=lado===1||lado===3?90:0;let [w,h]=size(i);
+  if(w>W||h>L){if(h<=W&&w<=L){i.r=i.r?0:90;[w,h]=size(i)}else return false}
+  const x=lado===1?W-w:lado===3?0:(lado<0?p2:p)*(W-w),y=lado===2?L-h:lado===0?0:(lado<0?p:lado%2?p:0)*(L-h);
+  const free=(x,y)=>{if(['alfombra','claraboya','viga','altillo'].includes(i.t)||ELEV[i.t]!=null)return true;
+    return !r.items.some(o=>{if(['alfombra','zona','claraboya','viga','altillo'].includes(o.t)||ELEV[o.t]!=null||o.t==='ventana'&&hgt(i)<95)return false;let [a,b]=size(o),ox=o.x,oy=o.y;
+      // delante de puertas y arcos hay que poder pasar
+      if(isOpening(o)){const n=back(o,{...r,items:[]}),paso=o.t==='ventana'?15:70;if(n===0){oy=0;b=paso}else if(n===2){oy=L-paso;b=paso}else if(n===3){ox=0;a=paso}else{ox=W-paso;a=paso}}
+      return x<ox+a-1&&ox<x+w-1&&y<oy+b-1&&oy<y+h-1})};
+  const spots=[];for(let dx=0;dx<=W-w;dx+=10)for(let dy=0;dy<=L-h;dy+=10)spots.push([dx,dy]);
+  // contra una pared solo se desliza por ella
+  const near=spots.filter(([a,b])=>lado<0||(lado%2?Math.abs(a-x)<10:Math.abs(b-y)<10));
+  const best=[[x,y],...near.sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y)),...spots].find(([a,b])=>free(a,b));
+  if(!best)return false;i.x=Math.round(best[0]);i.y=Math.round(best[1]);fit(i,r);r.items.push(i);return true}
+function iaApply(d){place();const gone=new Set((Array.isArray(d.borrar)?d.borrar:[]).map(String)),list=(Array.isArray(d.habitaciones)?d.habitaciones:[]).filter(h=>h&&typeof h==='object').slice(0,20),changed=[],lost=[];
+  const rooms=S.rooms.filter(r=>!gone.has(r.id));
+  for(const h of list){let r=rooms.find(r=>r.id===h.id);const isNew=!r;if(isNew){r=newRoom('Habitación '+(rooms.length+1));r.px=null}
+    if(h.nombre)r.name=String(h.nombre).slice(0,40);r.w=num(h.ancho,1,20,r.w);r.l=num(h.largo,1,20,r.l);r.h=num(h.alto,2,6,r.h);
+    if(h.planta!=null)r.level=Math.round(num(h.planta,-1,3,r.level));if(hexOk(h.pared)){r.wall=h.pared;r.wc=['','','','']}if(hexOk(h.acento))r.accent=h.acento;if(FLOORS[h.suelo])r.floor=h.suelo;
+    if(h.x!=null&&h.y!=null){r.px=Math.round(num(h.x,-100,100,0)*100);r.py=Math.round(num(h.y,-100,100,0)*100)}
+    if(Array.isArray(h.elementos)){const old=new Map(r.items.map(i=>[i.id,i])),els=h.elementos.filter(e=>e&&typeof e==='object').slice(0,60),fresh=[];r.items=[];
+      for(const e of els){const i=old.get(e.ref);if(i){old.delete(e.ref);if(hexOk(e.color))i.color=e.color;if(e.ancho)i.w=Math.round(num(e.ancho,10,2000,i.w));if(e.fondo)i.d=Math.round(num(e.fondo,5,2000,i.d));r.items.push(i)}
+        else if(CAT[e.tipo]&&e.tipo!=='zona'&&e.tipo!=='tabique')fresh.push(e)}
+      // primero puertas y ventanas, luego lo que va contra la pared y al final el centro
+      const order=e=>isOpening({t:e.tipo})?0:LADOS.includes(e.lado)?1:2;
+      for(const e of fresh.sort((a,b)=>order(a)-order(b)))if(!iaPlace(r,e))lost.push(CAT[e.tipo][0]+' en '+r.name)}
+    r.items.forEach(i=>fit(i,r));if(isNew)rooms.push(r);changed.push(r)}
+  if(!changed.length&&rooms.length===S.rooms.length)return {changed,lost};
+  if(!rooms.length)rooms.push(newRoom('Habitación 1'));
+  // una habitación que no se ha tocado y queda debajo de una nueva se aparta a la derecha, no se borra
+  const over=(a,b)=>a!==b&&a.level===b.level&&a.px!=null&&b.px!=null&&a.px<b.px+b.w*100-1&&b.px<a.px+a.w*100-1&&a.py<b.py+b.l*100-1&&b.py<a.py+a.l*100-1;
+  for(const r of rooms)if(!changed.includes(r)&&changed.some(c=>over(r,c))){r.px=Math.max(...rooms.filter(o=>o!==r&&o.level===r.level&&o.px!=null).map(o=>o.px+o.w*100))+50}
+  S.rooms=rooms;const first=changed[0]||rooms[0];S.cur=first.id;lvl=first.level;selId=null;wallSel=null;tool=null;
+  if(changed.length>1){view=4;cams[4]={x:0,y:0,z:1}}
+  render();return {changed,lost}}
+async function iaCall(text){const parts=[{text:`Proyecto actual:\n${iaState()}\n\nPetición:\n${text}`}];if(iaPhoto)parts.push({inline_data:{mime_type:'image/jpeg',data:iaPhoto}});
+  const body=JSON.stringify({system_instruction:{parts:[{text:iaSystem()}]},contents:[...iaTurns,{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}});let last='';
+  for(const m of IA_MODELS){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),120000);let res,j;
+    try{res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':iaKey()},body,signal:stop.signal});j=await res.json().catch(()=>({}))}
+    catch(e){throw Error(e.name==='AbortError'?'Gemini tarda demasiado. Vuelve a intentarlo.':'No se puede conectar con Google. Comprueba internet; el enlace de Claude no permite esta conexión, usa el programa o la web.')}finally{clearTimeout(timer)}
+    if(res.ok){const t=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').replace(/^\s*```(json)?|```\s*$/g,'');
+      try{const d=JSON.parse(t);if(d&&typeof d==='object')return d}catch(e){}throw Error('Gemini ha contestado algo que no se entiende. Vuelve a intentarlo.')}
+    last=String(j.error?.message||res.status);
+    if(res.status===401||res.status===403||/api key/i.test(last))throw Error('Google no acepta la clave. Cópiala otra vez desde AI Studio. ('+last+')');
+    if(![404,429,500,503].includes(res.status))throw Error('Error de Gemini: '+last);
+    if(res.status===429)last='Has llegado al límite gratuito. Espera un poco y vuelve a intentarlo.'}
+  throw Error(last)}
+function iaSay(cls,text){const p=document.createElement('p');p.className=cls;p.textContent=text;$('ialog').append(p);p.scrollIntoView({block:'nearest'});return p}
+function iaKeyBox(){const has=!!iaKey();$('iasetup').hidden=has;$('iaforget').hidden=!has}
+async function iaSend(){const text=$('iatext').value.trim();if(iaBusy||(!text&&!iaPhoto))return;
+  if(!iaKey()){$('iasetup').hidden=false;$('iakey').focus();iaSay('err','Primero pon tu clave gratuita de Gemini (arriba).');return}
+  iaBusy=true;$('iago').disabled=true;iaSay('me',text||'(foto)');const wait=iaSay('ai','Gemini está pensando…');
+  try{const ask=text||'Adapta los colores de la habitación abierta a esta foto',d=await iaCall(ask),before=past.length,{changed,lost}=iaApply(d);
+    if(changed.length||past.length>before){iaUndo++;$('iaback').hidden=false}
+    wait.textContent=String(d.respuesta||(changed.length?'Hecho.':'No he cambiado nada.'))+(changed.length?`\n✔ ${changed.map(r=>`${r.name} (${r.w} × ${r.l} m)`).join(', ')}`:'')+(lost.length?`\nNo caben: ${lost.join(', ')}.`:'');
+    iaTurns.push({role:'user',parts:[{text:ask}]},{role:'model',parts:[{text:JSON.stringify({respuesta:d.respuesta})}]});iaTurns=iaTurns.slice(-6);$('iatext').value='';iaPhoto=null;$('iafoto').value=''}
+  catch(e){wait.className='err';wait.textContent=e.message}
+  iaBusy=false;$('iago').disabled=false}
+function iaInit(){document.head.insertAdjacentHTML('beforeend',`<style>#ia{width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);overflow:auto}#ia::backdrop{background:#0007}
+#ia textarea{width:100%;min-height:90px;resize:vertical;margin:8px 0}#ia p{margin:6px 0;white-space:pre-line}#ialog{max-height:34vh;overflow:auto}#ialog .me{font-weight:600}#ialog .ai{border-left:3px solid var(--acc);padding-left:8px}#ialog .err{color:#c0392b}#iasetup{border:1px solid var(--acc);border-radius:8px;padding:8px 10px;margin:8px 0}#ia small{color:var(--mut)}#iago{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}</style>`);
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="ia" aria-label="Asistente IA"><div class="row"><b>✨ Asistente IA (Gemini)</b><span class="sp"></span><button id="iaforget">Cambiar clave</button><button id="iaclose">✕ Cerrar</button></div>
+<div id="iasetup"><p><b>Una sola vez:</b> consigue tu clave gratuita.</p><p>1. Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu cuenta de Google.
+2. Pulsa «Create API key» y cópiala.
+3. Pégala aquí.</p><div class="row"><input id="iakey" type="password" autocomplete="off" placeholder="Tu clave de Gemini" style="flex:1"><button id="iasave">Guardar clave</button></div><small>Se guarda solo en este ordenador. No se la des a nadie.</small></div>
+<textarea id="iatext" placeholder="Ejemplo: la planta mide 3×15 m. En un extremo la cocina de 3×4, en el otro el salón de 3×4 y en el medio la escalera y el pasillo."></textarea>
+<div class="row"><button data-ej="La planta baja mide 3×15 m. En un extremo la cocina de 3×4, en el otro extremo el salón de 3×4, y en el medio la escalera y el pasillo. Constrúyela con puertas, ventanas y muebles.">Ejemplo: casa 3×15</button><button data-ej="Cambia los colores de toda la casa a estilo marroquí, sin mover los muebles.">Colores marroquíes</button><button data-ej="Amuebla la habitación abierta para que sea cómoda y quede espacio para pasar.">Amueblar</button></div>
+<label style="margin:8px 0">Foto para inspirarse (opcional)<input id="iafoto" type="file" accept="image/*"></label>
+<div class="row"><button id="iago">Crear / cambiar</button><button id="iaback" hidden>↶ Deshacer cambio</button></div><div id="ialog" aria-live="polite"></div>
+<p><small>Necesita internet. En el nivel gratuito, Google puede usar lo que envías (texto, plano y fotos) para mejorar sus productos.</small></p></dialog>`);
+  $('v6').parentNode.insertAdjacentHTML('afterend','<button id="iabtn">✨ Asistente IA</button>');
+  $('iabtn').onclick=()=>{iaKeyBox();$('ia').showModal()};$('iaclose').onclick=()=>$('ia').close();
+  $('iasave').onclick=()=>{const k=$('iakey').value.trim();if(!k)return;try{localStorage.setItem(IA_KEY,k)}catch(e){iaSay('err','No se pudo guardar la clave.');return}$('iakey').value='';iaKeyBox()};
+  $('iaforget').onclick=()=>{try{localStorage.removeItem(IA_KEY)}catch(e){}iaKeyBox()};
+  $('iago').onclick=iaSend;$('ia').querySelectorAll('[data-ej]').forEach(b=>b.onclick=()=>{$('iatext').value=b.dataset.ej});
+  $('iaback').onclick=()=>{if(!iaUndo)return;$('undo').click();iaUndo--;$('iaback').hidden=!iaUndo;iaSay('ai','Cambio deshecho.')};
+  $('iafoto').onchange=e=>{const f=e.target.files[0];iaPhoto=null;if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);iaPhoto=c.toDataURL('image/jpeg',.85).split(',')[1]};img.onerror=()=>iaSay('err','No puedo abrir esa foto.');img.src=URL.createObjectURL(f)}}
+iaInit();
 render();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
