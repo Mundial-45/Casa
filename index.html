@@ -132,7 +132,7 @@ const ROUND=['taburete','fuente','termo','taifor','puf','planta','lampara','faro
 const CHECKS=['Estructura: grietas, vigas, forjados','Tejado y goteras','Humedades en muros y sótano','Instalación eléctrica y cuadro','Tuberías y desagües (¿plomo?)','Posible amianto (analizar antes de romper)','Termitas o carcoma en la madera','Ventanas y aislamiento','Permisos o licencia en el ayuntamiento'];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const item=(t,x,y,r=0)=>({id:uid(),t,x,y,r,w:CAT[t][1],d:CAT[t][2]});
+const item=(t,x,y,r=0)=>({id:uid(),t,x,y,r,w:CAT[t][1],d:CAT[t][2],dp:.5});
 const newRoom=name=>({id:uid(),name,w:4.5,l:3.8,h:2.7,h2:1.2,roof:'plano',axis:'x',flip:false,level:0,wall:'#efe3cf',accent:'#8a5a34',floor:'roble',items:[],photos:[]});
 function sample(){const r=newRoom('Salón');r.items=[item('ventana',160,0),item('puerta',0,250,90),item('sofa',120,270),item('mesa',150,140),item('chimenea',310,0),item('planta',395,320)];r.items[3].w=110;r.items[3].d=65;return{rooms:[r],cur:r.id,checks:{},prices:{},have:{},extra:[],pname:'Mi casa',plan:null,walls:[]}}
 const num=(v,a,b,def)=>Number.isFinite(+v)?Math.min(b,Math.max(a,+v)):def;
@@ -191,7 +191,24 @@ const layer=i=>i.t==='claraboya'||i.t==='viga'?4:isOpening(i)?3:i.t==='zona'?-1:
 const zoneAt=(i,r)=>{const [w,h]=size(i),x=i.x+w/2,y=i.y+h/2;return r.items.find(z=>z.t==='zona'&&x>z.x&&x<z.x+z.w&&y>z.y&&y<z.y+z.d)};
 const doorW=i=>Math.min(80,i.w-10),doorAt=i=>(i.w-doorW(i))*i.dp;
 function back(i,r){const [w,h]=size(i),z=zoneAt(i,r),B=z?[z.x,z.y,z.x+z.w,z.y+z.d]:[0,0,r.w*100,r.l*100],d=[i.y-B[1],B[2]-i.x-w,B[3]-i.y-h,i.x-B[0]];return d.indexOf(Math.min(...d))}
-function itemsSvg(r,labels){return [...r.items].sort((a,b)=>layer(a)-layer(b)).map(i=>{const [w,h]=size(i),on=labels&&i.id===selId,st=`fill="${color(i,r)}" stroke="${on?'#e0521d':'#0006'}" stroke-width="${on?6:2}"`;
+// pared exterior en la que está una puerta o ventana: 0 arriba, 1 derecha, 2 abajo, 3 izquierda (-1: en un tabique)
+const wallOf=(i,r)=>hostOf(i,r)?-1:back(i,{...r,items:[]});
+// rectángulo que ocupa dentro del grosor del muro (hacia fuera «out», hacia dentro «inn»)
+function inWall(i,r,out,inn){const [w,h]=size(i),n=wallOf(i,r),W=r.w*100,L=r.l*100;
+  return n===0?[i.x,-out,w,out+inn]:n===2?[i.x,L-inn,w,out+inn]:n===3?[-out,i.y,out+inn,h]:n===1?[W-inn,i.y,out+inn,h]:[i.x,i.y,w,h]}
+function openSvg(i,r,on,out,inn){const [x,y,w,h]=inWall(i,r,out,inn),hor=i.r%180===0,len=hor?w:h,th=hor?h:w,
+  R=(a,b,c,d,f,e='')=>hor?`<rect x="${x+a}" y="${y+c}" width="${b}" height="${d}" fill="${f}" ${e}/>`:`<rect x="${x+c}" y="${y+a}" width="${d}" height="${b}" fill="${f}" ${e}/>`;
+  let g=R(0,len,-.5,th+1,'#fff');
+  if(i.t==='ventana')g+=R(0,len,th*.18,th*.64,'#8cc4de','stroke="#24566e" stroke-width="1.5"')+R(0,len,th/2-.8,1.6,'#24566e');
+  else if(i.t==='puerta')g+=R(5,len-10,th*.22,th*.56,color(i,r),'stroke="#3d2817" stroke-width="1.5"')+R(len-18,5,th/2-2,4,'#e0b64a');
+  else g+=R(0,len,th*.3,1.5,'#777')+R(0,len,th*.7,1.5,'#777');
+  g+=R(0,5,0,th,'var(--ink)')+R(len-5,5,0,th,'var(--ink)')+R(0,len,0,th,'none',`stroke="${on?'#e0521d':'#222'}" stroke-width="${on?5:1.2}"`);
+  return g}
+function itemsSvg(r,labels,only){const out=labels?15:5,inn=labels?0:5;
+  return [...r.items].filter(i=>only==null||only===(isOpening(i)&&!hostOf(i,r))).sort((a,b)=>layer(a)-layer(b)).map(i=>{const [w,h]=size(i),on=labels&&i.id===selId,st=`fill="${color(i,r)}" stroke="${on?'#e0521d':'#0006'}" stroke-width="${on?6:2}"`;
+  if(isOpening(i)){const [X,Y,A,B]=inWall(i,r,out,inn),m=labels?8:px($('casa'),12);let g=openSvg(i,r,on,out,inn)+`<rect x="${X-m}" y="${Y-m}" width="${A+2*m}" height="${B+2*m}" fill="transparent"/>`;
+    if(on){const P=$('plan');g+=`<circle class="grip" cx="${X+A}" cy="${Y+B}" r="${px(P,22)}" fill="transparent"/><circle class="grip" cx="${X+A}" cy="${Y+B}" r="${px(P,10)}" fill="#fff" stroke="#e0521d" stroke-width="${px(P,3)}"/>`}
+    return `<g class="it" data-id="${i.id}">${g}</g>`}
   if(i.t==='zona')return `<g class="it" data-id="${i.id}"><rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" fill="${fill(i.floor||r.floor)}" fill-opacity=".8" stroke="${on?'#e0521d':'#0005'}" stroke-width="${on?5:1}" stroke-dasharray="12 8"/><text x="${i.x+w/2}" y="${i.y+28}" text-anchor="middle" font-size="18" font-weight="600" fill="#fff" stroke="#000a" stroke-width="4" paint-order="stroke">${esc(i.name)}${cotas?' · '+(w*h/1e4).toFixed(1)+' m²':''}</text></g>`;
   let g=ROUND.includes(i.t)?`<ellipse cx="${i.x+w/2}" cy="${i.y+h/2}" rx="${w/2}" ry="${h/2}" ${st}/>`:`<rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" rx="${isOpening(i)?0:6}" ${st}/>`;
   if(i.t==='tabique'&&i.door){const a=doorAt(i),dw=doorW(i),v=i.r%180;g+=`<rect x="${v?i.x-1:i.x+a}" y="${v?i.y+a:i.y-1}" width="${v?w+2:dw}" height="${v?dw:h+2}" fill="#fff" stroke="#8b6b4a" stroke-width="3"/>`}
@@ -199,7 +216,6 @@ function itemsSvg(r,labels){return [...r.items].sort((a,b)=>layer(a)-layer(b)).m
   if(labels&&!isOpening(i)&&i.t!=='tabique')g+=`<text x="${i.x+w/2}" y="${i.y+h/2+5}" text-anchor="middle" font-size="14" fill="#fff" stroke="#0009" stroke-width="3" paint-order="stroke">${CAT[i.t][0]}</text>`;
   if(on&&i.t==='tabique'&&cotas)g+=`<text x="${i.x+w/2}" y="${i.y-12}" text-anchor="middle" font-size="16" fill="var(--ink)">${(i.w/100).toFixed(2)} m</text>`;
   if(on){const P=$('plan');g+=`<circle class="grip" cx="${i.x+w}" cy="${i.y+h}" r="${px(P,22)}" fill="transparent"/><circle class="grip" cx="${i.x+w}" cy="${i.y+h}" r="${px(P,10)}" fill="#fff" stroke="#e0521d" stroke-width="${px(P,3)}"/>`}
-  if(!labels&&isOpening(i)){const m=px($('casa'),12);g+=`<rect x="${i.x-m}" y="${i.y-m}" width="${w+2*m}" height="${h+2*m}" fill="transparent"/>`}
   return `<g class="it" data-id="${i.id}">${g}</g>`}).join('')}
 function slopeSvg(r){if(r.roof==='plano'||!cotas)return '';const W=r.w*100,L=r.l*100,x=r.axis==='x',D=x?W:L,line=(p,dash,c)=>x?`<path d="M${p} 0V${L}" stroke="${c}" stroke-width="3" stroke-dasharray="${dash}" fill="none"/>`:`<path d="M0 ${p}H${W}" stroke="${c}" stroke-width="3" stroke-dasharray="${dash}" fill="none"/>`,
     text=(p,h)=>`<text x="${x?p:W/2}" y="${x?L-12:p}" text-anchor="middle" font-size="18" font-weight="700" fill="#111" stroke="#fff" stroke-width="4" paint-order="stroke">alto ${h.toFixed(2)} m</text>`;
@@ -210,10 +226,13 @@ function slopeSvg(r){if(r.roof==='plano'||!cotas)return '';const W=r.w*100,L=r.l
 function drawPlan(){const r=room(),W=r.w*100,L=r.l*100,p=$('plan');requestAnimationFrame(()=>{if(view===2&&!tool&&!p.querySelector('.rh'))p.insertAdjacentHTML('beforeend',roomHandles(p,W,L))});
   frame(p,[-45,-45,W+90,L+90]);
   let g='';if(grid){for(let x=50;x<W;x+=50)g+=`<path d="M${x} 0V${L}"/>`;for(let y=50;y<L;y+=50)g+=`<path d="M0 ${y}H${W}"/>`}
-  p.innerHTML=DEFS+`<rect width="${W}" height="${L}" fill="${fill(r.floor)}" opacity=".55"/><g stroke="#0002">${g}</g><rect x="-6" y="-6" width="${W+12}" height="${L+12}" fill="none" stroke="var(--ink)" stroke-width="12"/>
+  p.innerHTML=DEFS+`<rect width="${W}" height="${L}" fill="${fill(r.floor)}" opacity=".55"/><g stroke="#0002">${g}</g><rect x="-7.5" y="-7.5" width="${W+15}" height="${L+15}" fill="none" stroke="var(--ink)" stroke-width="15"/>
   <g fill="var(--mut)" font-size="17" text-anchor="middle" display="${cotas?'inline':'none'}"><text x="${W/2}" y="-20">${r.w.toFixed(2)} m</text><text transform="translate(-20 ${L/2}) rotate(-90)">${r.l.toFixed(2)} m</text></g>`+itemsSvg(r,true)+slopeSvg(r);
   p.insertAdjacentHTML('beforeend',r.items.filter(i=>tooTall(i,r)).map(i=>{const [w,h]=size(i);return `<g pointer-events="none"><rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" fill="#e0000022" stroke="#e00000" stroke-width="5" stroke-dasharray="12 6"/><text x="${i.x+w/2}" y="${i.y+18}" text-anchor="middle" font-size="16" font-weight="700" fill="#c00" stroke="#fff" stroke-width="4" paint-order="stroke">¡No cabe!</text></g>`}).join(''));
-  if(cotas)p.insertAdjacentHTML('beforeend',r.items.filter(i=>i.t!=='zona').map(i=>{const [w,h]=size(i);return `<text x="${i.x+w/2}" y="${i.y+h/2+(isOpening(i)?5:22)}" text-anchor="middle" font-size="13" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${i.t==='tabique'?(i.w/100).toFixed(2)+' m':i.t==='alfombra'?Math.round(i.w)+' × '+Math.round(i.d):isOpening(i)?Math.round(i.w)+' · alto '+Math.round(hgt(i)):Math.round(i.w)+' × '+Math.round(i.d)+' × '+Math.round(hgt(i))}</text>`}).join(''));
+  if(cotas)p.insertAdjacentHTML('beforeend',r.items.filter(i=>i.t!=='zona').map(i=>{const [w,h]=size(i);
+    if(isOpening(i)){const n=wallOf(i,r),cx=n===3?20:n===1?r.w*100-12:i.x+w/2,cy=n===0?24:n===2?r.l*100-14:n<0?i.y+h/2-12:i.y+h/2;
+      return `<text ${i.r%180?`transform="rotate(-90 ${cx} ${cy})"`:''} x="${cx}" y="${cy}" text-anchor="middle" font-size="13" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${Math.round(i.w)} · alto ${Math.round(hgt(i))}</text>`}
+    return `<text x="${i.x+w/2}" y="${i.y+h/2+(isOpening(i)?5:22)}" text-anchor="middle" font-size="13" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${i.t==='tabique'?(i.w/100).toFixed(2)+' m':i.t==='alfombra'?Math.round(i.w)+' × '+Math.round(i.d):isOpening(i)?Math.round(i.w)+' · alto '+Math.round(hgt(i)):Math.round(i.w)+' × '+Math.round(i.d)+' × '+Math.round(hgt(i))}</text>`}).join(''));
   if(ruler&&ruler.room===r.id){const [a,b]=ruler.p,d=Math.hypot(b[0]-a[0],b[1]-a[1])/100;p.insertAdjacentHTML('beforeend',`<g pointer-events="none"><path d="M${a}L${b}" stroke="#e0521d" stroke-width="4"/><circle cx="${a[0]}" cy="${a[1]}" r="7" fill="#e0521d"/><circle cx="${b[0]}" cy="${b[1]}" r="7" fill="#e0521d"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-12}" text-anchor="middle" font-size="24" fill="#111" stroke="#fff" stroke-width="5" paint-order="stroke">${d.toFixed(2)} m</text></g>`)}}
 let box=null;
 function place(){const x={};S.rooms.forEach(r=>{if(r.px!=null)x[r.level]=Math.max(x[r.level]||0,r.px+r.w*100)});S.rooms.forEach(r=>{if(r.px==null){r.px=x[r.level]||0;r.py=0;x[r.level]=r.px+r.w*100}})}
@@ -223,7 +242,8 @@ function drawCasa(){place();const P=S.plan,c=$('casa'),rooms=S.rooms.filter(r=>r
     box=[Math.min(...xs)-80,Math.min(...ys)-80,Math.max(...xs)-Math.min(...xs)+160,Math.max(...ys)-Math.min(...ys)+160]}
   frame(c,box);
   c.innerHTML=DEFS+(P?`<image href="${P.src}" x="0" y="0" width="${P.w*100}" height="${P.w*100*P.ratio}"/>`:'')+below+rooms.map(r=>{const W=r.w*100,L=r.l*100,on=r.id===S.cur&&!wallSel;
-    return `<g class="rm" data-id="${r.id}" transform="translate(${r.px} ${r.py})"><rect width="${W}" height="${L}" fill="${fill(r.floor)}" opacity="${P?.4:.55}"/>${itemsSvg(r,false)}<rect width="${W}" height="${L}" fill="none" stroke="${on?'#e0521d':'var(--ink)'}" stroke-width="10"/><text x="${W/2}" y="${L/2}" text-anchor="middle" font-size="26" fill="#fff" stroke="#000b" stroke-width="5" paint-order="stroke">${esc(r.name)}${cotas?` · ${r.w.toFixed(2)} × ${r.l.toFixed(2)} m`:''}</text></g>`}).join('')
+    return `<g class="rm" data-id="${r.id}" transform="translate(${r.px} ${r.py})"><rect width="${W}" height="${L}" fill="${fill(r.floor)}" opacity="${P?.4:.55}"/>${itemsSvg(r,false,false)}<rect width="${W}" height="${L}" fill="none" stroke="${on?'#e0521d':'var(--ink)'}" stroke-width="10"/><text x="${W/2}" y="${L/2}" text-anchor="middle" font-size="26" fill="#fff" stroke="#000b" stroke-width="5" paint-order="stroke">${esc(r.name)}${cotas?` · ${r.w.toFixed(2)} × ${r.l.toFixed(2)} m`:''}</text></g>`}).join('')
+  +rooms.map(r=>`<g class="rm" data-id="${r.id}" transform="translate(${r.px} ${r.py})">${itemsSvg(r,false,true)}</g>`).join('')
   +walls.map(w=>{const W=w.v?w.t:w.len,H=w.v?w.len:w.t,on=w.id===wallSel,m=px(c,14);return `<g class="wl" data-id="${w.id}"><rect x="${w.x-m}" y="${w.y-m}" width="${W+2*m}" height="${H+2*m}" fill="transparent"/><rect x="${w.x}" y="${w.y}" width="${W}" height="${H}" fill="${on?'#e0521d':'var(--ink)'}"/>${w.ops.map((o,k)=>{const len=Math.min(o.w,w.len),a=Math.max(0,Math.min(w.len-len,o.pos)),x=w.v?w.x-2:w.x+a,y=w.v?w.y+a:w.y-2,ow=w.v?w.t+4:len,oh=w.v?len:w.t+4,m=px(c,14),sel=on&&k===opSel;
     return `<g class="wo" data-k="${k}"><rect x="${x-(w.v?m:0)}" y="${y-(w.v?0:m)}" width="${ow+(w.v?2*m:0)}" height="${oh+(w.v?0:2*m)}" fill="transparent"/><rect x="${x}" y="${y}" width="${ow}" height="${oh}" fill="${o.t==='ventana'?'#8cc4de':o.t==='puerta'?'#c89a6a':'#fff'}" stroke="${sel?'#e0521d':'#333'}" stroke-width="${px(c,sel?3:1)}"/></g>`}).join('')}${cotas&&(on||w.len>=100)?`<text x="${w.x+W/2+(w.v?px(c,18):0)}" y="${w.y+(w.v?H/2:-px(c,6))}" font-size="${px(c,13)}" text-anchor="${w.v?'start':'middle'}" fill="var(--ink)">${(w.len/100).toFixed(2)} m</text>`:''}</g>`}).join('');
   const w=walls.find(w=>w.id===wallSel),r=room();
@@ -268,7 +288,7 @@ function parts(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,H=r.h*100,z=Math
     pieces(i,r,Math.min(i.hz||H,H)).forEach(([a,b,z0,z1])=>put(a,b,z0,z1,r.wall,0));
     for(const [a,b,z0,z1,o] of holes(i,r)){const zt=Math.min(H,z1);put(a,a+5,z0,zt,'#fbf9f4');put(b-5,b,z0,zt,'#fbf9f4');put(a+5,b-5,zt-5,zt,'#fbf9f4');
       if(o.t==='ventana'){put(a+5,b-5,z0,z0+5,'#fbf9f4');put(a+5,b-5,z0+5,zt-5,'#cfe8fb',-4)}
-      if(o.t==='puerta')out.push([v?rect(X,y+a+5,X+b-a-10,y+a+9):rect(x+a+5,Y,x+a+9,Y+b-a-10),0,zt-5,o.color||'#8b6b4a'])}
+      if(o.t==='puerta'){const c=o.color||'#8b6b4a';put(a+5,b-5,0,zt-5,c,-3);put(b-20,b-12,96,106,'#d9ad3c',1)}}
     return out}
   if(['mesa','centro','silla','escritorio','taifor'].includes(i.t)){const top=i.t==='silla'?Math.min(45,z):z,o=[[x+6,y+6],[X-14,y+6],[x+6,Y-14],[X-14,Y-14]].map(([a,b])=>[rect(a,b,a+8,b+8),0,top-6,c]);
     o.push([ROUND.includes(i.t)?oval():rect(x,y,X,Y),top-6,top,c]);if(i.t==='silla'&&z>top){const b=back(i,r);o.push([rect(b===1?X-6:x,b===2?Y-6:y,b===3?x+6:X,b===0?y+6:Y),top,z,c])}return o}
@@ -289,8 +309,12 @@ function drawWalk(){const r=room(),W=r.w*100,L=r.l*100,H=r.h*100,EYE=Math.min(16
   r.items.filter(i=>i.t==='alfombra'||i.t==='ducha').forEach(i=>{const [w,h]=size(i);s+=flat(i.x,i.y,i.x+w,i.y+h,1,color(i,r))});
   const walls=[[0,[0,0],[W,0],.97],[1,[W,0],[W,L],.86],[2,[W,L],[0,L],.92],[3,[0,L],[0,0],.82]];
   for(const [n,p,q,k] of walls){s+=poly([[...p,0],[...q,0],...profile(r,p,q).reverse()],shade(r.wall,k));
-    r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).forEach(i=>{const [w,h]=size(i),[z,t]=openingZ(i,r),o=n%2?[[n===1?W-1:1,i.y],[n===1?W-1:1,i.y+h]]:[[i.x,n===2?L-1:1],[i.x+w,n===2?L-1:1]];
-      s+=poly([[...o[0],z],[...o[1],z],[...o[1],t],[...o[0],t]],color(i,r))})}
+    r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).forEach(i=>{const [w,h]=size(i),[z,t]=openingZ(i,r),len=n%2?h:w,c=color(i,r),
+      P=(d,zz)=>n%2?[n===1?W-1:1,i.y+d,zz]:[i.x+d,n===2?L-1:1,zz],Q=(a,b,za,zb,f)=>s+=poly([P(a,za),P(b,za),P(b,zb),P(a,zb)],f);
+      if(i.t==='arco'){const R=Math.min(len/2,t);s+=poly([P(0,0),...Array.from({length:13},(_,m)=>P(len/2-Math.cos(m*Math.PI/12)*R,t-R+Math.sin(m*Math.PI/12)*R)),P(len,0)],'#4a4038');return}
+      Q(-8,len+8,i.t==='ventana'?z-8:0,t+8,'#fff');
+      if(i.t==='ventana'){Q(0,len,z,t,shade(r.wall,.5));Q(8,len/2-3,z+8,t-8,'#8cc4de');Q(len/2+3,len-8,z+8,t-8,'#8cc4de')}
+      else{Q(0,len,0,t,shade(r.wall,.5));Q(4,len-4,0,t-4,c);Q(14,len-14,18,t*.45,shade(c,1.3));Q(14,len-14,t*.53,t-16,shade(c,1.3));Q(len-20,len-10,96,106,'#ffd24d')}})}
   const objs=[];r.items.filter(i=>!isOpening(i)&&!['zona','alfombra','ducha'].includes(i.t)).forEach(i=>parts(i,r).forEach(([base,z0,z1,c])=>{const xs=base.map(p=>p[0]),ys=base.map(p=>p[1]),
       dx=Math.max(Math.min(...xs)-walk.x,0,walk.x-Math.max(...xs)),dy=Math.max(Math.min(...ys)-walk.y,0,walk.y-Math.max(...ys));objs.push({d:Math.hypot(dx,dy,Math.max(0,Z(z0,base[0])-EYE)),base,z0,z1,c})}));
   objs.sort((a,b)=>b.d-a.d).forEach(o=>{o.base.forEach((p,n)=>{const q=o.base[(n+1)%o.base.length],nx=q[1]-p[1],ny=p[0]-q[0],m=Math.hypot(nx,ny)||1;
@@ -319,26 +343,41 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
   s+=poly([[0,0],[W,0],[W,L],[0,L]],patt?`url(#${r.floor}-iso)`:FLOORS[r.floor][1]);
   // solo las paredes del fondo, para poder ver dentro. 0 arriba, 1 derecha, 2 abajo, 3 izquierda
   const walls=[[0,[0,0],[W,0],0,1],[1,[W,0],[W,L],-1,0],[2,[W,L],[0,L],0,-1],[3,[0,L],[0,0],1,0]];
-  for(const [n,a,b,nx,ny] of walls){if(near(nx,ny)<=0.001)continue;
+  const T=15,seen=n=>near(walls[n][3],walls[n][4])>0.001;
+  // canto superior del muro (y laterales libres) para que se vea su grosor
+  function thick(n){const [,a,b,nx,ny]=walls[n],d=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/d,dy=(b[1]-a[1])/d,prof=profile(r,a,b),
+    out=prof.map((p,k)=>{const e=k===0?-T:k===prof.length-1?T:0;return [p[0]-nx*T+dx*e,p[1]-ny*T+dy*e,p[2]]});
+    let o=poly([...prof,...out.slice().reverse()],shade(r.wall,1.07));
+    for(const [k,adj] of [[0,(n+3)%4],[prof.length-1,(n+1)%4]])if(!seen(adj)){const p=prof[k],q=out[k];o+=poly([[p[0],p[1],0],[q[0],q[1],0],q,p],shade(r.wall,.7))}
+    return o}
+  for(const [n,a,b,nx,ny] of walls){if(!seen(n))continue;
     s+=poly([[...a,0],[...b,0],...profile(r,a,b).reverse()],shade(r.wall,.8+.2*near(nx,ny)));
-    s+=openingsOn(n)}
-  function openingsOn(n){return r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).map(i=>{const [w,h]=size(i),len=n%2?h:w,[z0,z1]=openingZ(i,r),F=7;
-    const P=(d,z)=>n%2?[n===1?W:0,i.y+d,z]:[i.x+d,n===2?L:0,z],q=(a,b,za,zb,f)=>poly([P(a,za),P(b,za),P(b,zb),P(a,zb)],f);
-    if(i.t==='arco'){const R=Math.min(len/2,z1),arch=(a,rad,top)=>[P(a,0),...Array.from({length:13},(_,k)=>P(len/2-Math.cos(k*Math.PI/12)*rad,top-rad+Math.sin(k*Math.PI/12)*rad)),P(len-a,0)];
-      return poly(arch(0,R,z1),color(i,r))+poly(arch(F+3,Math.max(5,R-F-3),z1-F-3),'#4a4038')}
-    let o=q(0,len,z0,z1,'#fbf9f4');
-    if(i.t==='ventana')return o+q(F,len/2-3,z0+F,z1-F,'#8cc4de')+q(len/2+3,len-F,z0+F,z1-F,'#8cc4de')+q(-6,len+6,z0-7,z0,'#d8d2c6');
-    return o+q(F,len-F,0,z1-F,color(i,r))+q(F+10,len-F-10,20,z1*.45,shade(color(i,r),1.15))+q(F+10,len-F-10,z1*.52,z1-F-12,shade(color(i,r),1.15))+q(len-F-14,len-F-7,95,106,'#e0b64a')}).join('')}
+    s+=openingsOn(n)+thick(n)}
+  function openingsOn(n,front){return r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).map((i,k)=>{const [w,h]=size(i),len=n%2?h:w,[z0,z1]=openingZ(i,r),F=8,[,,,nx,ny]=walls[n],face=front?T:0,D=front?2:13;
+    // dep = cuánto se mete hacia dentro del muro
+    const P=(d,z,dep)=>n%2?[(n===1?W:0)-nx*dep,i.y+d,z]:[i.x+d,(n===2?L:0)-ny*dep,z],q=(a,b,za,zb,f,dep=face)=>poly([P(a,za,dep),P(b,za,dep),P(b,zb,dep),P(a,zb,dep)],f);
+    const R=Math.min(len/2,z1),shape=dep=>i.t==='arco'?[P(0,0,dep),...Array.from({length:13},(_,m)=>P(len/2-Math.cos(m*Math.PI/12)*R,z1-R+Math.sin(m*Math.PI/12)*R,dep)),P(len,0,dep)]:[P(0,z0,dep),P(len,z0,dep),P(len,z1,dep),P(0,z1,dep)];
+    const id=`hueco${n}_${k}`,c=color(i,r);let inside;
+    if(i.t==='arco')inside=poly(shape(D),'#4a4038');
+    else if(i.t==='ventana')inside=q(0,len,z0,z1,'#fbf9f4',D)+q(F,len/2-3,z0+F,z1-F,'#8cc4de',D)+q(len/2+3,len-F,z0+F,z1-F,'#8cc4de',D);
+    else inside=q(0,len,0,z1,c,D)+q(12,len-12,18,z1*.45,shade(c,1.3),D)+q(12,len-12,z1*.53,z1-14,shade(c,1.3),D)+q(len-20,len-8,96,106,'#ffd24d',D+(front?3:-3));
+    let stub='';if(front){const at=n%2?i.y:i.x,full=n%2?r.l*100:r.w*100,a=-Math.min(22,at),b=len+Math.min(22,full-at-len),top=Math.min(z1+22,H),col=shade(r.wall,.9),
+      piece=(a,b,za,zb)=>b-a<1||zb-za<1?'':q(a,b,za,zb,col,T)+poly([P(a,zb,0),P(b,zb,0),P(b,zb,T),P(a,zb,T)],shade(r.wall,1.07));
+      stub=piece(a,0,0,top)+piece(len,b,0,top)+piece(0,len,z1,top)+piece(0,len,0,z0)}
+    let o=stub+`<clipPath id="${id}">${poly(shape(face),'#000')}</clipPath>`+poly(shape(face),shade(r.wall,.5))+`<g clip-path="url(#${id})">${inside}</g>`;
+    // marco sobre la cara del muro
+    if(i.t!=='arco')o+=q(-F,0,z0,z1,'#fff')+q(len,len+F,z0,z1,'#fff')+q(-F,len+F,z1,z1+F,'#fff')+(i.t==='ventana'?q(-F-4,len+F+4,z0-9,z0,'#d8d2c6',front?T+4:-4):'');
+    return o}).join('')}
   const draw=i=>{const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,z=Math.min(H,hgt(i)),c=color(i,r);
     if(i.t==='claraboya')return `<g opacity=".7">${poly(rect(x,y,X,Y).map(p=>[...p,ceilAt(r,...p)]),c)}</g>`;
     if(i.t==='viga')return `<g opacity=".85">${prism(rect(x,y,X,Y),(a,b)=>ceilAt(r,a,b)-hgt(i),(a,b)=>ceilAt(r,a,b),c)}</g>`;
     if(i.t==='altillo'){const t=hgt(i);return [[x,y],[X-10,y],[x,Y-10],[X-10,Y-10]].sort((a,b)=>near(...a)-near(...b)).map(([a,b])=>prism(rect(a,b,a+10,b+10),0,t-12,shade(c,.8))).join('')+prism(rect(x,y,X,Y),t-12,t,c)}
     if(i.t==='zona'){const f=i.floor||r.floor;return poly([[x,y],[X,y],[X,Y],[x,Y]],FLOORS[f][1])}
-    if(i.t==='tabique'){const v=i.r%180,top=Math.min(i.hz||H,low?110:H),out=[],
+    if(i.t==='tabique'){const v=i.r%180,top=Math.min(i.hz||H,low?(holes(i,r).some(q=>q[4].t!=='ventana')?Math.max(...holes(i,r).map(q=>q[3]))+15:110):H),out=[],
       put=(a,b,z0,z1,c,t=0,op)=>{const q=v?rect(x+t,y+a,X-t,y+b):rect(x+a,y+t,x+b,Y-t),o=prism(q,z0,(px_,py_)=>Math.max(z0,Math.min(z1,ceilAt(r,px_,py_))),c);out.push([near((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2),op?`<g opacity="${op}">${o}</g>`:o])};
       pieces(i,r,top).forEach(([a,b,z0,z1])=>put(a,b,z0,z1,shade(r.wall,.93)));
-      for(const [a,b,z0,z1,o] of holes(i,r)){const zt=Math.min(z1,minCeil(r,v?x:x+a,v?y+a:y,v?X:x+b,v?y+b:Y));if(zt-z0<15)continue;
-        if(o.t==='puerta')put(a+5,b-5,0,zt-5,o.color||'#8b6b4a',3);if(o.t==='ventana'){put(a+5,b-5,z0+5,zt-5,'#8cc4de',4,.75);put(a,b,z0,z0+5,'#fbf9f4')}
+      for(const [a,b,z0,z1,o] of holes(i,r)){const zt=Math.min(z1,top,minCeil(r,v?x:x+a,v?y+a:y,v?X:x+b,v?y+b:Y));if(zt-z0<15)continue;
+        if(o.t==='puerta'){const c=o.color||'#8b6b4a';put(a+5,b-5,0,zt-5,c,3);put(a+14,b-14,18,zt*.45,shade(c,1.3),2.5);put(a+14,b-14,zt*.53,zt-17,shade(c,1.3),2.5);put(b-22,b-12,96,106,'#ffd24d',1)}if(o.t==='ventana'){put(a+5,b-5,z0+5,zt-5,'#8cc4de',4,.75);put(a,b,z0,z0+5,'#fbf9f4')}
         put(a,a+5,z0,zt,'#fbf9f4');put(b-5,b,z0,zt,'#fbf9f4')}
       return out.sort((p,q)=>p[0]-q[0]).map(p=>p[1]).join('')}
     if(['mesa','centro','silla','escritorio','taifor'].includes(i.t)){const t=8,g=Math.min(8,w/5,h/5);
@@ -360,7 +399,7 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
     if(p[3]<=q[1]+1&&Math.abs(ca)>1e-3)return ca>0;if(q[3]<=p[1]+1&&Math.abs(ca)>1e-3)return ca<0;
     return near((p[0]+p[2])/2,(p[1]+p[3])/2)<near((q[0]+q[2])/2,(q[1]+q[3])/2)};
   while(left.length){let n=left.findIndex(a=>!left.some(b=>b!==a&&behind(b,a)&&!behind(a,b)));if(n<0)n=0;s+=draw(left.splice(n,1)[0])}
-  for(const [n,a,b,nx,ny] of walls)if(near(nx,ny)<=0.001){const o=openingsOn(n);if(o)s+=`<g opacity=".55">${o}</g>`}
+  for(const [n] of walls)if(!seen(n))s+=openingsOn(n,true);
   const R=Math.hypot(W,L)/2,svg=$('iso');frame(svg,[-R-20,-R*se-H*ce-20,2*R+40,2*R*se+H*ce+40]);svg.innerHTML=s}
 function drawSel(){const i=room().items.find(i=>i.id===selId),b=$('sel');
   if(!i){b.innerHTML='<span class="note">Haz clic en un mueble del plano 2D para cambiar su tamaño, girarlo o quitarlo.</span>';return}
@@ -658,7 +697,7 @@ function solid(base,z0,z1,m,bevel){
   pts.forEach(([a,c],n)=>n?sh.lineTo(a/100,c/100):sh.moveTo(a/100,c/100));
   const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(.002,(z1-z0)/100-2*b),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:3});g.rotateX(Math.PI/2);
   const me=new THREE.Mesh(g,m);me.position.y=z1/100-b;me.castShadow=me.receiveShadow=true;return me}
-function buildScene(){const r=room(),W=r.w,L=r.l,H=r.h,sc=new THREE.Scene(),walls=[],opens=[];sc.background=col('#dfe6ee');
+function buildScene(){const r=room(),W=r.w,L=r.l,H=r.h,sc=new THREE.Scene(),walls=[],opens=[],stubs=[];sc.background=col('#dfe6ee');
   const rect=(x,y,X,Y)=>[[x,y],[X,y],[X,Y],[x,Y]];
   const plane=(w,h,m)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);p.receiveShadow=true;return p};
   const ground=(x,y,w,d,f,up)=>{const t=floorTex(f);t.repeat.set(w/2,d/2);const p=plane(w,d,new THREE.MeshStandardMaterial({map:t,roughness:['marmol','zellige','porcelanico'].includes(f)?.25:.6}));p.rotation.x=-Math.PI/2;p.position.set(x+w/2,up,y+d/2);sc.add(p)};
@@ -669,15 +708,31 @@ function buildScene(){const r=room(),W=r.w,L=r.l,H=r.h,sc=new THREE.Scene(),wall
   [[W/2,0,0,W],[W,L/2,-Math.PI/2,L],[W/2,L,Math.PI,W],[0,L/2,Math.PI/2,L]].forEach(([x,z,rot,len],n)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;
     const og=new THREE.Group();og.position.copy(g.position);og.rotation.copy(g.rotation);const ends=[[[0,0],[W,0]],[[W,0],[W,L]],[[W,L],[0,L]],[[0,L],[0,0]]][n].map(p=>[p[0]*100,p[1]*100]),top=profile(r,...ends),shp=new THREE.Shape();shp.moveTo(-len/2,0);shp.lineTo(len/2,0);
     top.slice().reverse().forEach((p,k)=>{const t=top.length>2?1-k/2:1-k;shp.lineTo(t*len-len/2,p[2]/100)});
-    const w=new THREE.Mesh(new THREE.ShapeGeometry(shp),wallM);w.receiveShadow=true;g.add(w);const sk=new THREE.Mesh(new THREE.BoxGeometry(len,.08,.02),mat('#f4f1ea'));sk.position.set(0,.04,.011);g.add(sk);
-    r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).forEach(i=>{const [a,b]=size(i),c=(n%2?i.y+b/2:i.x+a/2)/100,off=[c-W/2,c-L/2,W/2-c,L/2-c][n],wd=i.w/100;
+    const list=r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).map(i=>{const [a,b]=size(i),c=(n%2?i.y+b/2:i.x+a/2)/100,off=[c-W/2,c-L/2,W/2-c,L/2-c][n],[z0,z1]=openingZ(i,r);return {i,off,wd:i.w/100,z0:z0/100,z1:z1/100}});
+    for(const o of list){const a=Math.max(-len/2+.003,o.off-o.wd/2),b=Math.min(len/2-.003,o.off+o.wd/2),lo=Math.max(.003,o.z0),p=new THREE.Path();p.moveTo(a,lo);p.lineTo(a,o.z1);p.lineTo(b,o.z1);p.lineTo(b,lo);p.closePath();shp.holes.push(p)}
+    const w=new THREE.Mesh(new THREE.ShapeGeometry(shp),wallM);w.receiveShadow=true;g.add(w);
+    // rodapié, cortado en puertas y arcos
+    let from=-len/2;for(const [a,b] of [...list.filter(o=>o.i.t!=='ventana').map(o=>[o.off-o.wd/2,o.off+o.wd/2]).sort((p,q)=>p[0]-q[0]),[len/2,len/2]]){
+      if(a-from>.02){const sk=new THREE.Mesh(new THREE.BoxGeometry(a-from,.08,.02),mat('#f4f1ea'));sk.position.set((from+a)/2,.04,.011);g.add(sk)}from=Math.max(from,b)}
+    const sg=new THREE.Group();sg.position.copy(g.position);sg.rotation.copy(g.rotation);stubs.push(sg);sc.add(sg);
+    for(const {i,off,wd,z0,z1} of list){const h=z1-z0,y=z0+h/2,D=.14;
+      const top=Math.min(z1+.22,H),a=Math.max(-len/2,off-wd/2-.22),b=Math.min(len/2,off+wd/2+.22),
+        stub=(a,b,za,zb)=>{if(b-a<.01||zb-za<.01)return;const q=new THREE.Mesh(new THREE.BoxGeometry(b-a,zb-za,D),mat(shade(r.wall,.95),{roughness:.95}));q.position.set((a+b)/2,(za+zb)/2,-D/2);q.castShadow=q.receiveShadow=true;sg.add(q)};
+      stub(a,off-wd/2,0,top);stub(off+wd/2,b,0,top);stub(off-wd/2,off+wd/2,z1,top);stub(off-wd/2,off+wd/2,0,z0);
       const box=(bw,bh,bd,m,px,py,pz)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),m);q.position.set(off+px,py,pz);q.receiveShadow=true;og.add(q)};
-      if(i.t==='ventana'){const [z0,z1]=openingZ(i,r),h=(z1-z0)/100,y=z0/100+h/2,fr=mat(i.color||'#f4f1ea');box(wd,h,.01,new THREE.MeshBasicMaterial({color:col('#cfe8fb')}),0,y,.008);
-        [[wd+.1,.06,0,z0/100],[wd+.1,.06,0,z0/100+h],[.06,h,-wd/2,y],[.06,h,wd/2,y],[.04,h,0,y]].forEach(([bw,bh,px,py])=>box(bw,bh,.07,fr,px,py,.035))}
-      else{const h=openingZ(i,r)[1]/100,fr=mat('#efe9dd');
-        if(i.t==='puerta'){box(wd,h,.05,mat(color(i,r),{roughness:.45}),0,h/2,.025);box(.04,.14,.05,mat('#c9a24b',{metalness:.8,roughness:.3}),wd*.35,1,.07)}
-        else box(wd,h,.01,mat('#3b332c',{roughness:1}),0,h/2,.008);
-        [[.08,h,-wd/2,h/2],[.08,h,wd/2,h/2],[wd+.16,.08,0,h]].forEach(([bw,bh,px,py])=>box(bw,bh,.08,fr,px,py,.04))}});
+      const jamb=mat(shade(r.wall,.8),{roughness:.9}),fr=mat(i.t==='ventana'?i.color||'#fbfaf6':'#fbfaf6');
+      // jambas: el grosor del muro
+      box(.02,h,D,jamb,-wd/2-.01,y,-D/2);box(.02,h,D,jamb,wd/2+.01,y,-D/2);box(wd+.04,.02,D,jamb,0,z1+.01,-D/2);
+      if(i.t==='ventana')box(wd+.04,.02,D,jamb,0,z0-.01,-D/2);
+      // marco a ras de la pared
+      box(.07,h,.025,fr,-wd/2-.035,y,.012);box(.07,h,.025,fr,wd/2+.035,y,.012);box(wd+.14,.07,.025,fr,0,z1+.035,.012);
+      if(i.t==='ventana'){box(wd,h,.01,new THREE.MeshBasicMaterial({color:col('#cfe8fb')}),0,y,-.12);
+        [[wd,.06,0,z0+.03],[wd,.06,0,z1-.03],[.06,h,-wd/2+.03,y],[.06,h,wd/2-.03,y],[.04,h,0,y]].forEach(([bw,bh,px,py])=>box(bw,bh,.04,fr,px,py,-.095));
+        box(wd+.18,.05,.1,fr,0,z0-.025,.02)}
+      else if(i.t==='puerta'){const c=color(i,r),m=mat(c,{roughness:.45}),m2=mat(shade(c,1.3),{roughness:.45});box(wd,h,.04,m,0,h/2,-.09);
+        box(wd*.66,h*.34,.012,m2,0,h*.26,-.066);box(wd*.66,h*.34,.012,m2,0,h*.73,-.066);
+        const gold=mat('#e0b64a',{metalness:.6,roughness:.3});box(.05,.16,.03,gold,wd*.36,1,-.055);box(.05,.16,.03,gold,wd*.36,1,-.125);box(.12,.03,.03,gold,wd*.32,1.02,-.035)}
+      else box(wd,h,.01,mat('#3b332c',{roughness:1}),0,h/2,-D)}
     walls.push(g);opens.push(og);sc.add(g,og)});
   let lamps=0;
   for(const i of r.items){if(isOpening(i)||i.t==='zona')continue;const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,c=color(i,r),cx=(x+w/2)/100,cz=(y+h/2)/100,top=Math.min(r.h*100,hgt(i));
@@ -700,18 +755,18 @@ function buildScene(){const r=room(),W=r.w,L=r.l,H=r.h,sc=new THREE.Scene(),wall
   const ceil=new THREE.Group(),cm=mat('#f7f5f0',{roughness:1,side:THREE.DoubleSide});
   for(const q of ceilingQuads(r)){const g=new THREE.BufferGeometry(),v=k=>[q[k][0]/100,q[k][2]/100,q[k][1]/100];g.setAttribute('position',new THREE.Float32BufferAttribute([0,1,2,0,2,3].flatMap(v),3));g.computeVertexNormals();ceil.add(new THREE.Mesh(g,cm))}
   sc.add(ceil);
-  return {sc,walls,opens,ceil}}
+  return {sc,walls,opens,stubs,ceil}}
 function drawReal(){if(!R)return;const r=room(),cam=R.cam,b=$('real').getBoundingClientRect();R.ren.setSize(b.width,b.height);cam.aspect=b.width/b.height;cam.fov=R.inside?72:42;cam.updateProjectionMatrix();
   if(R.inside){cam.position.set(r.w/2,Math.min(1.6,ceilAt(r,r.w*50,r.l*100-15)/100-.15),r.l-.15);cam.rotation.set(R.pitch,R.yaw,0,'YXZ')}
   else{const d=Math.max(r.w,r.l,r.h)*1.75*R.zoom;cam.position.set(r.w/2+d*Math.sin(R.az)*Math.cos(R.el),.6+d*Math.sin(R.el),r.l/2+d*Math.cos(R.az)*Math.cos(R.el));cam.lookAt(r.w/2,.6,r.l/2)}
   R.ceil.visible=R.inside;const v=new THREE.Vector3(),n=new THREE.Vector3();R.walls.forEach(g=>{n.set(0,0,1).applyQuaternion(g.quaternion);v.copy(cam.position).sub(g.position);g.visible=R.inside||v.dot(n)>0});
-  R.opens.forEach((o,k)=>o.traverse(q=>{if(q.material){const see=R.walls[k].visible;q.material.transparent=!see;q.material.opacity=see?1:.45;q.material.depthWrite=see}}));
+  R.stubs.forEach((o,k)=>o.visible=!R.walls[k].visible);
   R.ren.render(R.sc,cam);$('rmode').textContent=R.inside?'Ver desde fuera':'Ver desde dentro'}
 function closeReal(){if(!R)return;R.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.ren.dispose();R.ren.forceContextLoss();R.ren.domElement.remove();R=null;$('real').hidden=true}
 function openReal(){closeReal();$('real').hidden=false;let ren;
   try{ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){$('real').hidden=true;$('hint').textContent='Este equipo no permite gráficos 3D (WebGL).';return}
   ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1;
-  $('real').prepend(ren.domElement);const {sc,walls,opens,ceil}=buildScene();R={ren,sc,walls,opens,ceil,cam:new THREE.PerspectiveCamera(42,1,.05,200),az:.55,el:.75,zoom:1,inside:false,yaw:0,pitch:-.2};drawReal();
+  $('real').prepend(ren.domElement);const {sc,walls,opens,stubs,ceil}=buildScene();R={ren,sc,walls,opens,stubs,ceil,cam:new THREE.PerspectiveCamera(42,1,.05,200),az:.55,el:.75,zoom:1,inside:false,yaw:0,pitch:-.2};drawReal();
   const c=ren.domElement;c.onpointerdown=e=>{let x=e.clientX,y=e.clientY;c.setPointerCapture(e.pointerId);c.onpointermove=m=>{const dx=m.clientX-x,dy=m.clientY-y;x=m.clientX;y=m.clientY;
       if(R.inside){R.yaw+=dx*.005;R.pitch=Math.max(-1,Math.min(.8,R.pitch+dy*.004))}else{R.az-=dx*.008;R.el=Math.max(.15,Math.min(1.45,R.el+dy*.006))}drawReal()};c.onpointerup=c.onpointercancel=()=>{c.onpointermove=null}};
   c.addEventListener('wheel',e=>{e.preventDefault();R.zoom=Math.max(.4,Math.min(2.5,R.zoom*(e.deltaY<0?.9:1.1)));drawReal()},{passive:false})}
