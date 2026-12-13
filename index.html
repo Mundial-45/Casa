@@ -2607,11 +2607,11 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
-  $('insout').onclick=printSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2636,6 +2636,39 @@ function printSheet(){finish();closeSheet();
   document.body.insertAdjacentHTML('beforeend',`<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>${h}</div>`);
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
 
+// --- plano eléctrico independiente, mediciones y guía de materiales ---
+function printElectricSheet(){
+  finish();closeSheet();
+  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===EL)||C(r).some(l=>LN[l.k]?.[1]===EL));
+  if(!rooms.length){live('Coloca primero puntos eléctricos o recorridos de cable.',2500);return}
+  const pointTotals={},lineTotals={};
+  const sheets=rooms.map(r=>{
+    const original=r.ins,ep=P(r).filter(q=>PT[q.t]?.[1]===EL),ec=C(r).filter(l=>LN[l.k]?.[1]===EL);
+    r.ins={p:ep,c:ec};let svg='';
+    try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
+    const totalsRoom=totals([r]),p=totalsRoom.p,c=totalsRoom.c;
+    Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
+    Object.entries(c).forEach(([k,v])=>lineTotals[k]=(lineTotals[k]||0)+v);
+    const hs=t=>[...new Set(ep.filter(q=>q.t===t).map(q=>Math.round(zOf(q,r))))].sort((a,b)=>a-b).join(', ');
+    let rows=Object.keys(PT).filter(t=>PT[t][1]===EL&&p[t]).map(t=>'<tr><td>'+icon(t)+' '+PT[t][0]+'</td><td>'+p[t]+'</td><td>'+(hs(t)||'Según plano')+'</td></tr>').join('');
+    rows+=Object.keys(LN).filter(k=>LN[k][1]===EL&&c[k]).map(k=>'<tr><td>'+lineIcon(k)+' '+LN[k][0]+'</td><td>'+mt(c[k])+'</td><td>'+[...new Set(ec.filter(l=>l.k===k).map(l=>l.h??'techo'))].join(', ')+'</td></tr>').join('');
+    return '<section><h2 style="font-size:16px;color:#222">Plano eléctrico · '+esc(r.name)+' ('+esc(S.pname)+')</h2>'+svg+'<table><tr><th>Símbolo</th><th>Unidades / longitud</th><th>Altura (cm)</th></tr>'+rows+'</table><p class="note">Las rutas son recorridos dibujados en planta; no determinan por sí solas el paso real dentro de paredes, techos o suelos.</p></section>';
+  }).join('');
+  const cableMetres=Object.values(lineTotals).reduce((a,b)=>a+b,0);
+  const pointCount=Object.values(pointTotals).reduce((a,b)=>a+b,0);
+  const wallPoints=Object.entries(pointTotals).filter(([k])=>k!=='techo').reduce((a,[,v])=>a+v,0);
+  const materials=Object.entries(pointTotals).map(([k,v])=>({name:PT[k][0]+' (punto/mecanismo)',qty:v,unit:'ud.'}));
+  materials.push({name:'Cajas de empotrar para puntos de pared (estimación)',qty:wallPoints,unit:'ud.'});
+  materials.push({name:'Conducto protector para recorridos eléctricos (+10 % orientativo)',qty:Math.ceil(cableMetres*1.1*10)/10,unit:'m'});
+  Object.entries(lineTotals).forEach(([k,v])=>materials.push({name:LN[k][0]+' (+10 % margen)',qty:Math.ceil(v*1.1*10)/10,unit:'m'}));
+  materials.push({name:'Cajas de derivación, curvas, manguitos y fijaciones',qty:'A definir en visita',unit:''});
+  materials.push({name:'Cuadro, diferenciales y disyuntores',qty:'A dimensionar por profesional',unit:''});
+  materials.push({name:'Etiquetas e identificación de circuitos',qty:'1 lote',unit:''});
+  const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
+  const guide='<section><h2>Materiales orientativos y preparación de obra</h2><p>Estimación a partir de los símbolos y recorridos dibujados. No contempla obstáculos, reservas adicionales ni todos los pasos verticales.</p><table><tr><th>Material</th><th>Cantidad estimada</th><th>Unidad</th></tr>'+matRows+'</table><p><b>Puntos registrados:</b> '+pointCount+'. <b>Longitud de recorridos:</b> '+mt(cableMetres)+' antes del margen.</p><h3>Familias de materiales que debe definir el instalador</h3><ul><li>Cables conductores certificados y adecuados a cada circuito y método de instalación.</li><li>Conductos apropiados, cajas de empotrar, cajas de derivación y accesorios compatibles.</li><li>Enchufes, interruptores, salidas de cable, puntos de iluminación, placas y soportes.</li><li>Cuadro eléctrico, interruptores diferenciales, disyuntores y protecciones específicas según circuitos y equipos.</li><li>Conectores homologados, fijaciones, etiquetas y material de identificación.</li></ul><h3>Guía de preparación y coordinación</h3><ol><li>Definir usos y potencia de los equipos; localizar cuadro, puntos, luminarias y necesidades de datos.</li><li>Revisar el plano con el instalador y acordar trazados, alturas, pasos por tabiques y zonas prohibidas.</li><li>El profesional calcula circuitos, secciones de conductores, canalizaciones, protecciones y puesta a tierra conforme a NF C 15-100 y sus enmiendas vigentes.</li><li>Antes de cerrar rozas o tabiques, comprobar recorridos, cajas accesibles y separación respecto a otras redes.</li><li>Realizar ensayos y verificaciones reglamentarias, identificar circuitos y actualizar el plano conforme a obra.</li></ol><h3>Comprobaciones imprescindibles</h3><ul><li>Protección diferencial y contra sobreintensidades coordinada con cada circuito.</li><li>Continuidad de tierra y conductores de protección; equipotencialidad cuando corresponda.</li><li>Volúmenes y distancias de seguridad en baños y otras zonas especiales.</li><li>Compatibilidad de cables, tubos, cajas, mecanismos y condiciones de instalación.</li><li>Pruebas, mediciones y documentación final realizadas por personal competente.</li></ul><p><b>Importante:</b> este documento no calcula secciones de cable, calibres de protecciones, número de circuitos ni cumplimiento normativo. No es una instrucción para conectar o energizar la instalación. No trabajes con circuitos bajo tensión; deja dimensionamiento, conexiones, pruebas y puesta en servicio a un electricista cualificado.</p><p>En Francia, la referencia es NF C 15-100 en la edición y enmiendas aplicables al proyecto. La solución debe verificarse según tipo de vivienda, superficie, distribución, equipos y estado de la instalación existente.</p></section>';
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
+  document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+}
 // el dosier dibuja el plano normal: se sale antes de abrirlo
 $('dsbtn')?.addEventListener('click',()=>toggle(false));
 // teclado: en esta capa las teclas no deben mover ni borrar muebles
