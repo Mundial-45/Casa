@@ -1641,6 +1641,57 @@ function iaInit(){document.head.insertAdjacentHTML('beforeend',`<style>#ia{width
   $('iaback').onclick=()=>{if(!iaUndo)return;$('undo').click();iaUndo--;$('iaback').hidden=!iaUndo;iaSay('ai','Cambio deshecho.')};
   $('iafoto').onchange=e=>{const f=e.target.files[0];iaPhoto=null;if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);iaPhoto=c.toDataURL('image/jpeg',.85).split(',')[1]};img.onerror=()=>iaSay('err','No puedo abrir esa foto.');img.src=URL.createObjectURL(f)}}
 iaInit();
+// ---------- elegir varios objetos, copiar y pegar (plano 2D) ----------
+let multi=false,msel=new Set(),mclip=[],mdrag=null;
+const mItems=()=>room().items.filter(i=>msel.has(i.id));
+function mBounds(list){const x=Math.min(...list.map(i=>i.x)),y=Math.min(...list.map(i=>i.y));return {x,y,X:Math.max(...list.map(i=>i.x+size(i)[0])),Y:Math.max(...list.map(i=>i.y+size(i)[1]))}}
+function mBar(){const b=$('multibar'),on=view===2&&(multi||mclip.length);b.hidden=!on;$('mbtn').className=multi?'on':'';if(!on)return;const n=mItems().length,
+  btn=(id,t,dis)=>`<button data-m="${id}"${dis?' disabled':''}>${t}</button>`;
+  b.innerHTML=(multi?`<b>${n} elegido${n===1?'':'s'}</b>${btn('all','Todo')}${btn('copy','Copiar',!n)}${btn('dup','Duplicar',!n)}${btn('rot','Girar',!n)}${btn('left','⇤ Alinear',n<2)}${btn('top','⤒ Alinear',n<2)}${btn('lock','🔒',!n)}${btn('del','🗑 Quitar',!n)}`:'')+btn('paste',`Pegar (${mclip.length})`,!mclip.length)+btn('end',multi?'Listo':'✕')}
+function mPaste(list){const r=room(),b=mBounds(list),same=list.every(c=>r.items.some(i=>i.t===c.t&&i.x===c.x&&i.y===c.y)),dx=same?30:0,
+  sx=Math.max(-b.x,Math.min(dx,r.w*100-b.X)),sy=Math.max(-b.y,Math.min(dx,r.l*100-b.Y));
+  const made=list.map(c=>({...c,id:uid(),lock:false,x:c.x+sx,y:c.y+sy}));r.items.push(...made);made.forEach(i=>fit(i,r));multi=true;selId=null;msel=new Set(made.map(i=>i.id))}
+function mDo(a){const r=room(),list=mItems();
+  if(a==='end'){if(multi){multi=false;msel.clear()}else mclip=[]}
+  else if(a==='all')msel=new Set(r.items.filter(i=>i.t!=='zona').map(i=>i.id));
+  else if(a==='copy'){mclip=list.map(i=>({...i}));live(`${list.length} copiados. Ve a la habitación que quieras y pulsa «Pegar».`,3000)}
+  else if(a==='dup')mPaste(list.map(i=>({...i})));
+  else if(a==='paste')mPaste(mclip);
+  else if(a==='del'){const gone=new Set(list);r.items=r.items.filter(i=>!gone.has(i));msel.clear()}
+  else if(a==='lock'){const all=list.every(i=>i.lock);list.forEach(i=>i.lock=!all)}
+  else if(a==='left'||a==='top'){const b=mBounds(list);list.filter(i=>!i.lock).forEach(i=>{if(a==='left')i.x=b.x;else i.y=b.y;fit(i,r)})}
+  else if(a==='rot'){const b=mBounds(list),cx=(b.x+b.X)/2,cy=(b.y+b.Y)/2;list.filter(i=>!i.lock).forEach(i=>{const [w,h]=size(i),px_=i.x+w/2,py_=i.y+h/2;i.r=(i.r+90)%360;const [c,d]=size(i);i.x=cx-(py_-cy)-c/2;i.y=cy+(px_-cx)-d/2;fit(i,r)})}
+  render()}
+function mMove(dx,dy){const r=room(),list=mItems().filter(i=>!i.lock);if(!list.length)return;const b=mBounds(list);
+  dx=Math.max(-b.x,Math.min(dx,r.w*100-b.X));dy=Math.max(-b.y,Math.min(dy,r.l*100-b.Y));list.forEach(i=>{i.x+=dx;i.y+=dy})}
+function mInit(){document.head.insertAdjacentHTML('beforeend','<style>#live{max-width:min(300px,86%);width:max-content;white-space:normal}#multibar{position:absolute;left:8px;top:8px;right:8px;z-index:3;display:flex;gap:5px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--acc);border-radius:8px;padding:6px 8px;box-shadow:0 2px 10px #0003;width:max-content;max-width:calc(100% - 16px)}</style>');
+  $('stage').insertAdjacentHTML('beforeend','<div id="multibar" hidden></div>');$('buildbar').insertAdjacentHTML('afterbegin','<button id="mbtn" title="También con Mayús + clic">☑ Elegir varios</button>');
+  $('mbtn').onclick=()=>{multi=!multi;msel=new Set(multi&&selId?[selId]:[]);selId=null;if(multi)live('Toca los objetos, o arrastra un recuadro sobre ellos',3000);render()};
+  $('multibar').onclick=e=>{const a=e.target.dataset.m;if(a)mDo(a)};
+  const p=$('plan'),down=p.onpointerdown,move=p.onpointermove,up=p.onpointerup;
+  p.onpointerdown=e=>{if(e.button)return;if(!(multi||e.shiftKey)||tool||e.target.closest('.rh'))return down(e);
+    if(!multi){multi=true;msel=new Set(selId?[selId]:[])}selId=null;const g=e.target.closest('.it'),a=at(e);p.setPointerCapture(e.pointerId);
+    if(g)mdrag={id:g.dataset.id,had:msel.has(g.dataset.id),x:a.x,y:a.y,sx:e.clientX,sy:e.clientY,moved:false};else mdrag={box:true,x:a.x,y:a.y,sx:e.clientX,sy:e.clientY,moved:false};
+    if(g)msel.add(g.dataset.id);drawPlan();mBar()};
+  p.onpointermove=e=>{if(!mdrag)return move(e);if(!mdrag.moved&&Math.hypot(e.clientX-mdrag.sx,e.clientY-mdrag.sy)<6)return;mdrag.moved=true;const a=at(e);
+    if(mdrag.box){const x=Math.min(a.x,mdrag.x),y=Math.min(a.y,mdrag.y),X=Math.max(a.x,mdrag.x),Y=Math.max(a.y,mdrag.y);
+      msel=new Set(room().items.filter(i=>{const [w,h]=size(i);return i.t!=='zona'&&i.x<X&&i.x+w>x&&i.y<Y&&i.y+h>y}).map(i=>i.id));drawPlan();
+      p.insertAdjacentHTML('beforeend',`<rect x="${x}" y="${y}" width="${X-x}" height="${Y-y}" fill="#e0521d22" stroke="#e0521d" stroke-width="${px(p,2)}" pointer-events="none"/>`)}
+    else{const dx=Math.round((a.x-mdrag.x)/5)*5,dy=Math.round((a.y-mdrag.y)/5)*5;if(dx||dy){mMove(dx,dy);mdrag.x+=dx;mdrag.y+=dy;drawPlan()}}};
+  p.onpointerup=p.onpointercancel=e=>{if(!mdrag)return up(e);
+    // un toque sin arrastrar sobre algo ya elegido lo quita de la selección
+    if(!mdrag.box&&!mdrag.moved&&mdrag.had)msel.delete(mdrag.id);if(mdrag.box&&!mdrag.moved)msel.clear();if(!mdrag.box)room().items.forEach(i=>{if(msel.has(i.id))fit(i,room())});mdrag=null;render()};
+  const plan0=drawPlan;drawPlan=()=>{plan0();for(const i of mItems()){const [w,h]=size(i);p.insertAdjacentHTML('beforeend',`<rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" fill="#e0521d22" stroke="#e0521d" stroke-width="${px(p,3)}" stroke-dasharray="${px(p,6)} ${px(p,4)}" pointer-events="none"/>`)}};
+  const render0=render;render=()=>{render0();mBar()};
+  document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||view!==2)return;const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey,n=mItems().length,one=room().items.find(i=>i.id===selId);
+    if(c&&k==='a'){e.preventDefault();multi=true;selId=null;mDo('all')}
+    else if(c&&k==='c'&&(n||one)){mclip=(n?mItems():[one]).map(i=>({...i}));mBar();live(`${mclip.length} copiado(s)`,1500)}
+    else if(c&&k==='v'&&mclip.length){e.preventDefault();mDo('paste')}
+    else if(n&&c&&k==='d'){e.preventDefault();mDo('dup')}
+    else if(n&&(k==='delete'||k==='backspace')){e.preventDefault();mDo('del')}
+    else if(n&&k==='escape')mDo('end');
+    else if(n&&k.startsWith('arrow')){e.preventDefault();const s=e.shiftKey?20:5;mMove(k==='arrowleft'?-s:k==='arrowright'?s:0,k==='arrowup'?-s:k==='arrowdown'?s:0);render()}})}
+mInit();
 render();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
