@@ -2416,7 +2416,7 @@ mInit();
 // ---------- luz y agua: capa de instalaciones sobre el plano 2D ----------
 // datos: room.ins={p:[{id,t,x,y,z}],c:[{id,k,h,pts:[[x,y]...]}]}  (cm; z/h null = en el techo)
 (()=>{
-const EL='Electricidad',FO='Fontanería y calefacción',
+const EL='Electricidad',FO='Fontanería y calefacción',NET='Red y datos',
 // tipo: [nombre, grupo, altura cm (null=techo), €/ud. de ejemplo, color, dibujo, texto]
 PT={
   enc:['Enchufe',EL,30,8,'#c0392b','M-8 3A8 8 0 0 1 8 3M-9 3H9M0 -5V-10'],
@@ -2425,7 +2425,9 @@ PT={
   techo:['Punto de luz en techo',EL,null,15,'#b07800','M-8 -8L8 8M8 -8L-8 8'],
   aplique:['Aplique de pared',EL,180,30,'#b07800','M-9 5H9M-8 5A8 8 0 0 1 8 5M-5 -1L5 5M5 -1L-5 5'],
   tv:['Toma de TV',EL,40,12,'#444444','','TV'],
-  red:['Toma de internet',EL,30,14,'#444444','','RED'],
+  red:['Toma de internet / TV',EL,30,14,'#444444','','TV'],
+  rj45:['Toma RJ45 Cat 6',NET,30,18,'#087f8c','','RJ45'],
+  router:['Router / ONT / armario de red',NET,160,90,'#087f8c','','LAN'],
   cuadro:['Cuadro eléctrico',EL,160,180,'#222222','M3 -10L-5 1H1L-3 10L6 -2H0Z'],
   fria:['Toma de agua fría',FO,55,15,'#1668c5','','AF'],
   caliente:['Toma de agua caliente',FO,55,15,'#d0342c','','AC'],
@@ -2438,6 +2440,7 @@ LN={
   luz:['Cable de luz',EL,null,1.2,'#d18b00',''],
   fuerza:['Cable de enchufes',EL,30,1.8,'#c0392b','14 6'],
   datos:['Cable de TV / internet',EL,30,.8,'#555555','3 6'],
+  red:['Cable de red RJ45 (Cat 6)',NET,30,1.1,'#087f8c','8 4'],
   tfria:['Tubería de agua fría',FO,50,3,'#1668c5',''],
   tcal:['Tubería de agua caliente',FO,50,3.5,'#d0342c','18 6 4 6'],
   tdes:['Tubería de desagüe',FO,0,5,'#7a5230','22 8'],
@@ -2485,7 +2488,7 @@ needs=()=>{const L=needs0(),{p,c}=totals(S.rooms);
 // la tabla del presupuesto solo pinta sus grupos: se añaden los nuestros
 const sum0=drawSum;
 drawSum=()=>{sum0();const L=needs().filter(m=>m.group===EL||m.group===FO),tb=$('sum').querySelector('table');if(!tb||!L.length)return;
-  let h='';for(const g of [EL,FO]){const rows=L.filter(m=>m.group===g);if(!rows.length)continue;
+  let h='';for(const g of [EL,FO,NET]){const rows=L.filter(m=>m.group===g);if(!rows.length)continue;
     h+=`<tr><th>${g}</th><th></th><th></th><th></th><th></th><th>${eur(rows.reduce((a,m)=>a+m.cost,0))}</th></tr>`+rows.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.q} ${m.unit}</td><td><input type="number" min="0" data-ih="${m.k}" value="${m.have}" aria-label="Ya tengo"></td><td><b>${m.miss}</b></td><td><input type="number" min="0" step="0.1" data-ip="${m.k}" value="${m.price}" aria-label="Precio"></td><td>${eur(m.cost)}</td></tr>`).join('')}
   (tb.tBodies[0]||tb).insertAdjacentHTML('beforeend',h);
   tb.querySelectorAll('[data-ip]').forEach(e=>e.onchange=()=>{S.prices[e.dataset.ip]=num(e.value,0,1e5,0);render()});
@@ -2525,7 +2528,7 @@ function segDist(a,u,v){const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,
 function down(e){if(!active())return;e.stopImmediatePropagation();e.preventDefault();if(e.button||drag)return;
   const p=$('plan'),r=room(),a=at(e),W=r.w*100,L=r.l*100,inRoom=a.x>=-20&&a.y>=-20&&a.x<=W+20&&a.y<=L+20;
   if(document.activeElement?.closest('#inssel'))document.activeElement.blur();
-  if(mode==='move'){const s=C(r).find(l=>l.id===sel),vi=s?s.pts.findIndex(v=>Math.hypot(v[0]-a.x,v[1]-a.y)<px(p,18)):-1,q=nearest(P(r),a,Math.max(16,px(p,22)));
+  if(mode==='move'){const s=C(r).find(l=>l.id===sel),vi=s?s.pts.findIndex(v=>Math.hypot(v[0]-a.x,v[1]-a.y)<px(p,18)):-1,q=nearest(P(r),a,Math.max(40,px(p,40)));
     if(vi>=0)drag={s,vi};
     else if(q){sel=q.id;drag={q,ends:C(r).flatMap(l=>l.pts.filter(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1))}}
     else{const l=[...C(r)].reverse().find(l=>l.pts.some((v,n)=>n&&segDist(a,l.pts[n-1],v)<px(p,14)));sel=l?l.id:null;if(!l){render();startPan({currentTarget:p,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY});return}}
@@ -2540,7 +2543,7 @@ function place_(a,r){const p=$('plan');
   if(PT[mode]){const [x,y]=inside(m5(a.x),m5(a.y),r),q={id:uid(),t:mode,x,y,z:PT[mode][2]};store(r).p.push(q);sel=q.id;render();return}
   const k=mode.slice(2);if(!LN[k])return;
   if(!draft||draft.room!==r.id)draft={id:uid(),k,h:LN[k][2],pts:[],room:r.id};
-  const q=nearest(P(r),a,Math.max(16,px(p,22))),last=draft.pts[draft.pts.length-1];
+  const q=nearest(P(r),a,Math.max(40,px(p,40))),last=draft.pts[draft.pts.length-1];
   let v=q?[q.x,q.y]:inside(m5(a.x),m5(a.y),r);
   // tramos rectos: si casi está alineado con el punto anterior, se alinea
   if(!q&&last){if(Math.abs(v[0]-last[0])<px(p,14))v[0]=last[0];if(Math.abs(v[1]-last[1])<px(p,14))v[1]=last[1]}
@@ -2589,31 +2592,33 @@ $('stage').insertAdjacentHTML('beforeend','<div id="inssel" hidden></div>');
 $('left').insertAdjacentHTML('beforeend','<div id="insleft" hidden></div>');
 $('right').insertAdjacentHTML('afterbegin','<div id="insright" hidden></div>');
 
-const SHORT={luz:'Cable de luz',fuerza:'Cable enchufes',datos:'Cable TV/red',tfria:'Agua fría',tcal:'Agua caliente',tdes:'Desagüe',tgas:'Gas',tcalef:'Calefacción'};
+const SHORT={luz:'Cable de luz',fuerza:'Cable enchufes',datos:'Cable TV/red',red:'Cable RJ45',tfria:'Agua fría',tcal:'Agua caliente',tdes:'Desagüe',tgas:'Gas',tcalef:'Calefacción'};
 function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
   const btn=(m,ic,t)=>`<button data-m="${m}" class="${mode===m?'on':''}" aria-pressed="${mode===m}">${ic}${t}</button>`,
     pts=g=>Object.entries(PT).filter(([,d])=>d[1]===g).map(([t,d])=>btn(t,icon(t),d[0])).join('');
   b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button data-m="exit">✕ Salir de luz y agua</button></div>
-    <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div>
+    <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div><div><b>Red RJ45</b>${pts(NET)}</div>
     <div><b>Líneas</b>${Object.entries(LN).map(([k,d])=>btn('c:'+k,lineIcon(k),SHORT[k])).join('')}</div>`;
   [...b.children].forEach((c,n)=>c.scrollLeft=scroll[n]||0)}
 function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r).find(l=>l.id===sel),close='<button class="insdel" data-a="del">🗑 Quitar</button>';
   if(draft)b.innerHTML=`${lineIcon(draft.k)}<b>${LN[draft.k][0]}</b><span>${draft.pts.length<2?'Toca el siguiente punto':mt(runLen(draft,r))}</span><button class="on" data-a="end"${draft.pts.length<2?' disabled':''}>✓ Terminar</button><button data-a="back">↶ Último punto</button><button data-a="cancel">✕ Cancelar</button>`;
-  else if(q)b.innerHTML=`${icon(q.t)}<b>${PT[q.t][0]}</b><label style="display:flex;gap:4px;align-items:center">Altura desde el suelo (cm)<input id="insz" type="number" min="0" max="600" step="5" value="${Math.round(zOf(q,r))}" style="width:74px"></label>${close}`;
+  else if(q)b.innerHTML=`${icon(q.t)}<b>${PT[q.t][0]}</b><label>X (cm)<input id="insx" type="number" min="0" max="${Math.round(r.w*100)}" step="1" value="${Math.round(q.x)}"></label><label>Y (cm)<input id="insy" type="number" min="0" max="${Math.round(r.l*100)}" step="1" value="${Math.round(q.y)}"></label><label>Altura (cm)<input id="insz" type="number" min="0" max="600" step="1" value="${Math.round(zOf(q,r))}" style="width:74px"></label>${close}`;
   else if(l)b.innerHTML=`${lineIcon(l.k)}<b>${LN[l.k][0]}: ${mt(runLen(l,r))}</b><label style="display:flex;gap:4px;align-items:center">Va a (cm del suelo)<input id="insh" type="number" min="0" max="600" step="5" value="${l.h??''}" placeholder="techo" style="width:74px"></label>${close}`;
   b.hidden=!active()||!(draft||q||l);
+  if($('insx'))$('insx').onchange=e=>{q.x=inside(num(e.target.value,0,r.w*100,q.x),q.y,r)[0];render()};
+  if($('insy'))$('insy').onchange=e=>{q.y=inside(q.x,num(e.target.value,0,r.l*100,q.y),r)[1];render()};
   if($('insz'))$('insz').onchange=e=>{if(e.target.value!=='')q.z=num(e.target.value,0,600,q.z);render()};
   if($('insh'))$('insh').onchange=e=>{l.h=e.target.value===''?null:num(e.target.value,0,600,0);render()}}
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
   const detected=detectedServices(r);
   if(detected.electric.length||detected.water.items.length){$('insright').insertAdjacentHTML('beforeend',`<section><h2>Conexiones detectadas en los aparatos</h2><p class="note">Se proponen puntos editables al abrir el editor. Revisa su posición y dibuja los recorridos; no se dimensionan circuitos ni tuberías.</p>${detected.electric.length?`<b>Electricidad</b><ul class="inslist">${detected.electric.map(q=>`<li><span>${esc(q.name)}</span><small>${esc(q.need)}</small></li>`).join('')}</ul>`:''}${detected.water.items.length?`<b>Agua y desagüe</b><ul class="inslist">${detected.water.items.map(q=>`<li><span>${esc(q.name)}</span><small>AF ${q.cold} · AC ${q.hot} · desagüe ${q.drain}</small></li>`).join('')}</ul>`:''}</section>`)}
-  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2723,6 +2728,20 @@ function printWaterSheet(){
   document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
 }
+// --- plano de datos RJ45 y memoria de materiales ---
+function printDataSheet(){
+  finish();closeSheet();
+  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===NET)||C(r).some(l=>LN[l.k]?.[1]===NET));
+  if(!rooms.length){live('Coloca al menos una toma RJ45 y dibuja su recorrido.',2500);return}
+  const points={},lines=[];
+  const sheets=rooms.map(r=>{const old=r.ins,pp=P(r).filter(q=>PT[q.t]?.[1]===NET),cc=C(r).filter(l=>LN[l.k]?.[1]===NET);r.ins={p:pp,c:cc};let svg='';try{svg=planShot(r)}finally{if(old===undefined)delete r.ins;else r.ins=old}
+    const z=totals([{...r,ins:{p:pp,c:cc}}]);Object.entries(z.p).forEach(([k,v])=>points[k]=(points[k]||0)+v);Object.entries(z.c).forEach(([k,v])=>lines.push({room:r.name,k,m:v}));
+    const rows=Object.keys(PT).filter(k=>PT[k][1]===NET&&z.p[k]).map(k=>'<tr><td>'+icon(k)+' '+PT[k][0]+'</td><td>'+z.p[k]+' ud.</td></tr>').join('')+Object.keys(LN).filter(k=>LN[k][1]===NET&&z.c[k]).map(k=>'<tr><td>'+lineIcon(k)+' '+LN[k][0]+'</td><td>'+mt(z.c[k])+'</td></tr>').join('');
+    return '<section><h2>Plano de red RJ45 · '+esc(r.name)+' ('+esc(S.pname)+')</h2>'+svg+'<table><tr><th>Punto / recorrido</th><th>Cantidad / longitud</th></tr>'+rows+'</table></section>';}).join('');
+  const mats=Object.entries(points).map(([k,v])=>'<tr><td>'+PT[k][0]+'</td><td>'+v+'</td><td>ud.</td></tr>').join('')+lines.map(x=>'<tr><td>'+LN[x.k][0]+' · '+esc(x.room)+' (+10 %)</td><td>'+Math.ceil(x.m*1.1*10)/10+'</td><td>m</td></tr>').join('');
+  const len=lines.reduce((a,x)=>a+x.m,0);const guide='<section><h2>Materiales y previsión de red</h2><table><tr><th>Material</th><th>Cantidad</th><th>Unidad</th></tr>'+mats+'</table><p>Longitud dibujada: '+mt(len)+'. Se añade un 10 % orientativo al cable.</p><ul><li>Prever router/ONT o armario de comunicaciones como punto central.</li><li>Dibujar una línea independiente desde el origen a cada toma (topología en estrella recomendada).</li><li>Usar cable y mecanismos compatibles con la categoría prevista, identificar extremos y comprobar cada enlace.</li><li>Separar canalizaciones de datos y energía y respetar radios de curvatura y requisitos aplicables.</li></ul><p><b>Importante:</b> el plano es orientativo: no certifica categoría, velocidad, pérdidas ni cumplimiento ICT/REBT. Revisión por profesional.</p></section>';
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+}
 // el dosier dibuja el plano normal: se sale antes de abrirlo
 $('dsbtn')?.addEventListener('click',()=>toggle(false));
 // teclado: en esta capa las teclas no deben mover ni borrar muebles
@@ -2733,7 +2752,8 @@ addEventListener('keydown',e=>{if($('dossier'))return;
   e.stopPropagation();
   if(k==='delete'||k==='backspace'){e.preventDefault();if(draft){draft.pts.pop();if(!draft.pts.length)draft=null;render()}else removeSel()}
   else if(k==='enter'&&draft){finish();render()}
-  else if(k==='escape'){if(draft)draft=null;else if(sel)sel=null;else mode='move';render()}},true);
+  else if(k==='escape'){if(draft)draft=null;else if(sel)sel=null;else mode='move';render()}
+  else if(sel&&k.startsWith('arrow')){const q=P(room()).find(x=>x.id===sel);if(q){e.preventDefault();const step=e.shiftKey?20:1;if(k==='arrowleft')q.x=Math.max(0,q.x-step);if(k==='arrowright')q.x=Math.min(room().w*100,q.x+step);if(k==='arrowup')q.y=Math.max(0,q.y-step);if(k==='arrowdown')q.y=Math.min(room().l*100,q.y+step);render()}}},true);
 
 const render0=render;
 render=()=>{const r=room();
@@ -2745,7 +2765,7 @@ render=()=>{const r=room();
   const a=active();$('insbtn').hidden=view!==2;$('insbtn').className=on?'on':'';for(const id of ['insbar','insleft','insright'])$(id).hidden=!a;
   if(!a){$('inssel').hidden=true;return}
   bar();side();
-  $('hint').textContent=mode==='move'?'Toca un símbolo o línea para elegirlo y arrástralo · arrastra el fondo: mover el plano':mode.startsWith('c:')?'Toca punto a punto (se engancha a los símbolos) · Terminar o Enter':'Toca el plano para colocar: '+PT[mode][0].toLowerCase()};
+  $('hint').textContent=mode==='move'?'Selecciona una toma (zona amplia) y arrástrala; edita X/Y o usa las flechas del teclado · arrastra el fondo para mover el plano':mode.startsWith('c:')?'Toca punto a punto (se engancha a los símbolos) · Terminar o Enter':'Toca el plano para colocar: '+PT[mode][0].toLowerCase()};
 })();
 // ---------- Obra: calendario por habitación, gastos, gremios, fotos antes/después y compras ----------
 (()=>{
