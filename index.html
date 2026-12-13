@@ -138,7 +138,7 @@ const hex=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'#cccccc';
 function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;
   s.rooms=s.rooms.map(r=>({id:uid(),_old:r.id,name:String(r.name||'Habitación'),px:r.px==null?null:num(r.px,-20000,20000,0),py:num(r.py,-20000,20000,0),w:num(r.w,1,20,4),l:num(r.l,1,20,4),h:num(r.h,1.8,6,2.6),wall:hex(r.wall),accent:hex(r.accent),floor:FLOORS[r.floor]?r.floor:'roble',
     photos:(r.photos||[]).filter(p=>String(p).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(p)),
-    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,dp:num(i.dp,0,1,.5),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
+    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,dp:num(i.dp,0,1,.5),hz:i.hz?num(i.hz,5,600,0):0,color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
   s.cur=(s.rooms.find(r=>r._old===s.cur)||s.rooms[0]).id;s.rooms.forEach(r=>delete r._old);const P=s.plan;s.plan=P&&String(P.src).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(P.src)?{src:P.src,w:num(P.w,2,100,10),ratio:num(P.ratio,.05,20,1)}:null;s.pname=String(s.pname||'Mi casa');s.labor=!!s.labor;s.walls=(Array.isArray(s.walls)?s.walls:[]).map(w=>({id:uid(),x:num(w.x,-20000,20000,0),y:num(w.y,-20000,20000,0),len:num(w.len,10,5000,200),v:!!w.v,t:num(w.t,5,60,10),h:num(w.h,50,600,250)}));s.checks=s.checks||{};s.prices=s.prices||{};s.have=s.have||{};s.extra=(Array.isArray(s.extra)?s.extra:[]).map(x=>({id:uid(),_o:x.id,name:String(x.name),q:num(x.q,0,1e5,1),p:num(x.p,0,1e5,0)}));
   s.extra.forEach(x=>{for(const o of [s.have,s.prices])if('x:'+x._o in o){o['x:'+x.id]=o['x:'+x._o];delete o['x:'+x._o]}delete x._o});return s}
 let S,DB,selId=null,view=2,drag=null,zoom=1;
@@ -148,6 +148,7 @@ const room=()=>S.rooms.find(r=>r.id===S.cur);
 let past=[],future=[],last=null;
 const snap=()=>JSON.stringify(S,(k,v)=>k==='cur'?undefined:v);
 const save=()=>{const now=snap();if(last!==null&&now!==last){past.push(last);if(past.length>60)past.shift();future=[]}last=now;$('undo').disabled=!past.length;$('redo').disabled=!future.length;try{DB.list[DB.i]=S;localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){$('saved').textContent='No se pudo guardar en este navegador. Usa «Copiar proyecto» para no perder los cambios.'}};
+const hgt=i=>i.hz||CAT[i.t][3];
 const size=i=>i.r%180?[i.d,i.w]:[i.w,i.d];
 const isOpening=i=>['puerta','ventana','arco'].includes(i.t);
 function fit(i,r){const W=r.w*100,L=r.l*100;
@@ -175,7 +176,7 @@ function drawPlan(){const r=room(),W=r.w*100,L=r.l*100,p=$('plan');requestAnimat
   let g='';if(grid){for(let x=50;x<W;x+=50)g+=`<path d="M${x} 0V${L}"/>`;for(let y=50;y<L;y+=50)g+=`<path d="M0 ${y}H${W}"/>`}
   p.innerHTML=DEFS+`<rect width="${W}" height="${L}" fill="${fill(r.floor)}" opacity=".55"/><g stroke="#0002">${g}</g><rect x="-6" y="-6" width="${W+12}" height="${L+12}" fill="none" stroke="var(--ink)" stroke-width="12"/>
   <g fill="var(--mut)" font-size="17" text-anchor="middle" display="${cotas?'inline':'none'}"><text x="${W/2}" y="-20">${r.w.toFixed(2)} m</text><text transform="translate(-20 ${L/2}) rotate(-90)">${r.l.toFixed(2)} m</text></g>`+itemsSvg(r,true);
-  if(cotas)p.insertAdjacentHTML('beforeend',r.items.filter(i=>i.t!=='zona').map(i=>{const [w,h]=size(i);return `<text x="${i.x+w/2}" y="${i.y+h/2+(isOpening(i)?5:22)}" text-anchor="middle" font-size="13" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${i.t==='tabique'?(i.w/100).toFixed(2)+' m':Math.round(i.w)+' × '+Math.round(i.d)}</text>`}).join(''));
+  if(cotas)p.insertAdjacentHTML('beforeend',r.items.filter(i=>i.t!=='zona').map(i=>{const [w,h]=size(i);return `<text x="${i.x+w/2}" y="${i.y+h/2+(isOpening(i)?5:22)}" text-anchor="middle" font-size="13" fill="#111" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${i.t==='tabique'?(i.w/100).toFixed(2)+' m':i.t==='alfombra'?Math.round(i.w)+' × '+Math.round(i.d):isOpening(i)?Math.round(i.w)+' · alto '+Math.round(hgt(i)):Math.round(i.w)+' × '+Math.round(i.d)+' × '+Math.round(hgt(i))}</text>`}).join(''));
   if(ruler&&ruler.room===r.id){const [a,b]=ruler.p,d=Math.hypot(b[0]-a[0],b[1]-a[1])/100;p.insertAdjacentHTML('beforeend',`<g pointer-events="none"><path d="M${a}L${b}" stroke="#e0521d" stroke-width="4"/><circle cx="${a[0]}" cy="${a[1]}" r="7" fill="#e0521d"/><circle cx="${b[0]}" cy="${b[1]}" r="7" fill="#e0521d"/><text x="${(a[0]+b[0])/2}" y="${(a[1]+b[1])/2-12}" text-anchor="middle" font-size="24" fill="#111" stroke="#fff" stroke-width="5" paint-order="stroke">${d.toFixed(2)} m</text></g>`)}}
 let box=null;
 function place(){let x=0;S.rooms.forEach(r=>{if(r.px!=null)x=Math.max(x,r.px+r.w*100)});S.rooms.forEach(r=>{if(r.px==null){r.px=x;r.py=0;x+=r.w*100}})}
@@ -211,15 +212,15 @@ const px=(svg,n)=>n/(svg.getScreenCTM()?.a||1);
 const handle=(svg,x,y,h,label)=>`<g class="rh" data-h="${h}"><circle cx="${x}" cy="${y}" r="${px(svg,22)}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${px(svg,11)}" fill="#fff" stroke="#e0521d" stroke-width="${px(svg,3)}"/><text x="${x}" y="${y+px(svg,4)}" text-anchor="middle" font-size="${px(svg,13)}" fill="#e0521d" pointer-events="none">${label}</text></g>`;
 const roomHandles=(svg,W,L)=>handle(svg,W,L/2,'w','↔')+handle(svg,W/2,L,'l','↕')+handle(svg,W,L,'wl','⤡');
 function frame(svg,b){if(hold&&hold.svg===svg)b=hold.b;else svg._base=b;const c=cams[view],w=b[2]/c.z,h=b[3]/c.z;svg.setAttribute('viewBox',[b[0]+b[2]/2+c.x-w/2,b[1]+b[3]/2+c.y-h/2,w,h].join(' '))}
-function parts(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,H=r.h*100,z=Math.min(H,CAT[i.t][3]),c=color(i,r),rect=(a,b,A,B)=>[[a,b],[A,b],[A,B],[a,B]],
+function parts(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,H=r.h*100,z=Math.min(H,hgt(i)),c=color(i,r),rect=(a,b,A,B)=>[[a,b],[A,b],[A,B],[a,B]],
     oval=()=>Array.from({length:14},(_,n)=>[x+w/2+w/2*Math.cos(n*Math.PI/7),y+h/2+h/2*Math.sin(n*Math.PI/7)]);
   if(i.t==='tabique'){const v=i.r%180,a=doorAt(i),dw=doorW(i),seg=(a,b,z0,z1)=>[v?rect(x,y+a,X,y+b):rect(x+a,y,x+b,Y),z0,z1,r.wall];
     const bar=(a0,a1,z0,z1)=>[v?rect(x-1,y+a0,X+1,y+a1):rect(x+a0,y-1,x+a1,Y+1),z0,z1,'#fbf9f4'];
     return (i.door?[seg(0,a,0,H),seg(a+dw,i.w,0,H),seg(a,a+dw,212,H),bar(a,a+5,0,212),bar(a+dw-5,a+dw,0,212),bar(a+5,a+dw-5,205,212),[v?rect(X,y+a+5,X+dw-10,y+a+9):rect(x+a+5,Y,x+a+9,Y+dw-10),0,205,'#8b6b4a']]:[seg(0,i.w,0,H)]).filter(q=>Math.abs(q[0][2][v?1:0]-q[0][0][v?1:0])>1&&q[2]>q[1])}
-  if(['mesa','centro','silla','escritorio','taifor'].includes(i.t)){const top=i.t==='silla'?45:z,o=[[x+6,y+6],[X-14,y+6],[x+6,Y-14],[X-14,Y-14]].map(([a,b])=>[rect(a,b,a+8,b+8),0,top-6,c]);
-    o.push([ROUND.includes(i.t)?oval():rect(x,y,X,Y),top-6,top,c]);if(i.t==='silla'){const b=back(i,r);o.push([rect(b===1?X-6:x,b===2?Y-6:y,b===3?x+6:X,b===0?y+6:Y),45,z,c])}return o}
-  if(SEAT.includes(i.t)){const b=back(i,r),t=18;return [[rect(b===3?x+t:x,b===0?y+t:y,b===1?X-t:X,b===2?Y-t:Y),0,42,c],[rect(b===1?X-t:x,b===2?Y-t:y,b===3?x+t:X,b===0?y+t:Y),0,z,shade(c,.9)]]}
-  if(['cama','cama1','litera'].includes(i.t))return [[rect(x,y,X,Y),0,25,'#8a6a4a'],[rect(x+4,y+4,X-4,Y-4),25,z,'#eeeae2']];
+  if(['mesa','centro','silla','escritorio','taifor'].includes(i.t)){const top=i.t==='silla'?Math.min(45,z):z,o=[[x+6,y+6],[X-14,y+6],[x+6,Y-14],[X-14,Y-14]].map(([a,b])=>[rect(a,b,a+8,b+8),0,top-6,c]);
+    o.push([ROUND.includes(i.t)?oval():rect(x,y,X,Y),top-6,top,c]);if(i.t==='silla'&&z>top){const b=back(i,r);o.push([rect(b===1?X-6:x,b===2?Y-6:y,b===3?x+6:X,b===0?y+6:Y),top,z,c])}return o}
+  if(SEAT.includes(i.t)){const b=back(i,r),t=18;return [[rect(b===3?x+t:x,b===0?y+t:y,b===1?X-t:X,b===2?Y-t:Y),0,Math.min(42,z*.6),c],[rect(b===1?X-t:x,b===2?Y-t:y,b===3?x+t:X,b===0?y+t:Y),0,z,shade(c,.9)]]}
+  if(['cama','cama1','litera'].includes(i.t))return [[rect(x,y,X,Y),0,Math.min(25,z*.45),'#8a6a4a'],[rect(x+4,y+4,X-4,Y-4),Math.min(25,z*.45),z,'#eeeae2']];
   return [[ROUND.includes(i.t)?oval():rect(x,y,X,Y),0,z,c]]}
 function drawWalk(){const r=room(),W=r.w*100,L=r.l*100,H=r.h*100,EYE=Math.min(160,H-20),F=430,N=8,a=walk.yaw*Math.PI/180,fx=Math.sin(a),fy=-Math.cos(a),rx=Math.cos(a),ry=Math.sin(a);
   const cam=([x,y,z])=>{const dx=x-walk.x,dy=y-walk.y;return [dx*rx+dy*ry,z-EYE,dx*fx+dy*fy]};
@@ -234,7 +235,7 @@ function drawWalk(){const r=room(),W=r.w*100,L=r.l*100,H=r.h*100,EYE=Math.min(16
   r.items.filter(i=>i.t==='alfombra'||i.t==='ducha').forEach(i=>{const [w,h]=size(i);s+=flat(i.x,i.y,i.x+w,i.y+h,1,color(i,r))});
   const walls=[[0,[0,0],[W,0],.97],[1,[W,0],[W,L],.86],[2,[W,L],[0,L],.92],[3,[0,L],[0,0],.82]];
   for(const [n,p,q,k] of walls){s+=poly([[...p,0],[...q,0],[...q,H],[...p,H]],shade(r.wall,k));
-    r.items.filter(i=>isOpening(i)&&back(i,{...r,items:[]})===n).forEach(i=>{const [w,h]=size(i),z=i.t==='ventana'?95:0,t=Math.min(H,z+CAT[i.t][3]),o=n%2?[[n===1?W-1:1,i.y],[n===1?W-1:1,i.y+h]]:[[i.x,n===2?L-1:1],[i.x+w,n===2?L-1:1]];
+    r.items.filter(i=>isOpening(i)&&back(i,{...r,items:[]})===n).forEach(i=>{const [w,h]=size(i),z=i.t==='ventana'?95:0,t=Math.min(H,z+hgt(i)),o=n%2?[[n===1?W-1:1,i.y],[n===1?W-1:1,i.y+h]]:[[i.x,n===2?L-1:1],[i.x+w,n===2?L-1:1]];
       s+=poly([[...o[0],z],[...o[1],z],[...o[1],t],[...o[0],t]],color(i,r))})}
   const objs=[];r.items.filter(i=>!isOpening(i)&&!['zona','alfombra','ducha'].includes(i.t)).forEach(i=>parts(i,r).forEach(([base,z0,z1,c])=>{const xs=base.map(p=>p[0]),ys=base.map(p=>p[1]),
       dx=Math.max(Math.min(...xs)-walk.x,0,walk.x-Math.max(...xs)),dy=Math.max(Math.min(...ys)-walk.y,0,walk.y-Math.max(...ys));objs.push({d:Math.hypot(dx,dy,Math.max(0,z0-EYE)),base,z0,z1,c})}));
@@ -266,14 +267,14 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
   for(const [n,a,b,nx,ny] of walls){if(near(nx,ny)<=0.001)continue;
     s+=poly([[...a,0],[...b,0],[...b,H],[...a,H]],shade(r.wall,.8+.2*near(nx,ny)));
     s+=openingsOn(n)}
-  function openingsOn(n){return r.items.filter(i=>isOpening(i)&&back(i,{...r,items:[]})===n).map(i=>{const [w,h]=size(i),len=n%2?h:w,z0=i.t==='ventana'?95:0,z1=Math.min(H,z0+CAT[i.t][3]),F=7;
+  function openingsOn(n){return r.items.filter(i=>isOpening(i)&&back(i,{...r,items:[]})===n).map(i=>{const [w,h]=size(i),len=n%2?h:w,z0=i.t==='ventana'?95:0,z1=Math.min(H,z0+hgt(i)),F=7;
     const P=(d,z)=>n%2?[n===1?W:0,i.y+d,z]:[i.x+d,n===2?L:0,z],q=(a,b,za,zb,f)=>poly([P(a,za),P(b,za),P(b,zb),P(a,zb)],f);
     if(i.t==='arco'){const R=Math.min(len/2,z1),arch=(a,rad,top)=>[P(a,0),...Array.from({length:13},(_,k)=>P(len/2-Math.cos(k*Math.PI/12)*rad,top-rad+Math.sin(k*Math.PI/12)*rad)),P(len-a,0)];
       return poly(arch(0,R,z1),color(i,r))+poly(arch(F+3,Math.max(5,R-F-3),z1-F-3),'#4a4038')}
     let o=q(0,len,z0,z1,'#fbf9f4');
     if(i.t==='ventana')return o+q(F,len/2-3,z0+F,z1-F,'#8cc4de')+q(len/2+3,len-F,z0+F,z1-F,'#8cc4de')+q(-6,len+6,z0-7,z0,'#d8d2c6');
     return o+q(F,len-F,0,z1-F,color(i,r))+q(F+10,len-F-10,20,z1*.45,shade(color(i,r),1.15))+q(F+10,len-F-10,z1*.52,z1-F-12,shade(color(i,r),1.15))+q(len-F-14,len-F-7,95,106,'#e0b64a')}).join('')}
-  const draw=i=>{const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,z=Math.min(H,CAT[i.t][3]),c=color(i,r);
+  const draw=i=>{const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,z=Math.min(H,hgt(i)),c=color(i,r);
     if(i.t==='zona'){const f=i.floor||r.floor;return poly([[x,y],[X,y],[X,Y],[x,Y]],FLOORS[f][1])}
     if(i.t==='tabique'){const v=i.r%180,top=low?Math.min(H,110):H,seg=(a,b,z0,z1)=>{if(b-a<1||z1<=z0)return null;const q=v?rect(x,y+a,X,y+b):rect(x+a,y,x+b,Y);return [near((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2),prism(q,z0,z1,shade(r.wall,.93))]};
       const a=doorAt(i),dw=doorW(i),parts=i.door?[seg(0,a,0,top),seg(a+dw,i.w,0,top),seg(a,a+dw,210,top)]:[seg(0,i.w,0,top)];
@@ -281,15 +282,15 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
         bar(a+5,a+dw-5,0,205,'#8b6b4a',true);bar(a,a+5,0,212,'#fbf9f4');bar(a+dw-5,a+dw,0,212,'#fbf9f4')}
       return parts.filter(Boolean).sort((p,q)=>p[0]-q[0]).map(p=>p[1]).join('')}
     if(['mesa','centro','silla','escritorio','taifor'].includes(i.t)){const t=8,g=Math.min(8,w/5,h/5);
-      let o=[[x+g,y+g],[X-g-t,y+g],[x+g,Y-g-t],[X-g-t,Y-g-t]].sort((a,b)=>near(...a)-near(...b)).map(([a,b])=>prism(rect(a,b,a+t,b+t),0,(i.t==='silla'?45:z)-6,shade(c,.75))).join('');
-      const top=(i.t==='silla'?45:z);o+=prism(ROUND.includes(i.t)?oval(x,y,w,h):rect(x,y,X,Y),top-6,top,c);
-      if(i.t==='silla'){const b=back(i,r);o+=prism(rect(b===1?X-6:x,b===2?Y-6:y,b===3?x+6:X,b===0?y+6:Y),45,z,c)}return o}
+      let o=[[x+g,y+g],[X-g-t,y+g],[x+g,Y-g-t],[X-g-t,Y-g-t]].sort((a,b)=>near(...a)-near(...b)).map(([a,b])=>prism(rect(a,b,a+t,b+t),0,(i.t==='silla'?Math.min(45,z):z)-6,shade(c,.75))).join('');
+      const top=(i.t==='silla'?Math.min(45,z):z);o+=prism(ROUND.includes(i.t)?oval(x,y,w,h):rect(x,y,X,Y),top-6,top,c);
+      if(i.t==='silla'&&z>top){const b=back(i,r);o+=prism(rect(b===1?X-6:x,b===2?Y-6:y,b===3?x+6:X,b===0?y+6:Y),top,z,c)}return o}
     if(ROUND.includes(i.t))return prism(oval(x,y,w,h),0,z,c);
     if(SEAT.includes(i.t)){const b=back(i,r),t=18,seat=rect(b===3?x+t:x,b===0?y+t:y,b===1?X-t:X,b===2?Y-t:Y),bk=rect(b===1?X-t:x,b===2?Y-t:y,b===3?x+t:X,b===0?y+t:Y),
         mid=q=>near((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2);
-      const parts=[[seat,prism(seat,0,30,shade(c,.8))+prism(seat,30,42,c)],[bk,prism(bk,0,z,shade(c,.92))]];
+      const sh=Math.min(42,z*.6),parts=[[seat,prism(seat,0,sh*.72,shade(c,.8))+prism(seat,sh*.72,sh,c)],[bk,prism(bk,0,z,shade(c,.92))]];
       return parts.sort((p,q)=>mid(p[0])-mid(q[0])).map(p=>p[1]).join('')}
-    if(['cama','cama1','litera'].includes(i.t)){let o=prism(rect(x,y,X,Y),0,25,'#8a6a4a')+prism(rect(x+4,y+4,X-4,Y-4),25,z,'#eeeae2');
+    if(['cama','cama1','litera'].includes(i.t)){const base=Math.min(25,z*.45);let o=prism(rect(x,y,X,Y),0,base,'#8a6a4a')+prism(rect(x+4,y+4,X-4,Y-4),base,z,'#eeeae2');
       return o+prism(rect(x+w*.12,y+8,X-w*.12,y+Math.min(45,h*.25)),z,z+10,c)}
     return prism(rect(x,y,X,Y),0,z,c)};
   // orden de pintado: alfombras primero y después de lo más lejano a lo más cercano
@@ -306,10 +307,11 @@ function drawSel(){const i=room().items.find(i=>i.id===selId),b=$('sel');
   if(i.t==='zona'){b.innerHTML=`<b>Habitación construida</b><label style="width:100%">Nombre<input id="zn" value="${esc(i.name)}"></label><label style="width:100%">Suelo<select id="zf">${Object.entries(FLOORS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><span class="note">${(i.w/100).toFixed(2)} × ${(i.d/100).toFixed(2)} m. Arrástrala para moverla con sus tabiques.</span><button id="rm">Quitar habitación</button>`;
     $('zf').value=i.floor||room().floor;$('zn').onchange=e=>{i.name=e.target.value.trim()||'Habitación';render()};$('zf').onchange=e=>{i.floor=e.target.value;render()};
     $('rm').onclick=()=>{remove(i);render()};return}
-  b.innerHTML=`<b>${CAT[i.t][0]}</b><button id="less">− Reducir mueble</button><button id="more">+ Agrandar mueble</button><label>Ancho cm <input id="iw" type="number" value="${i.w}"></label>${isOpening(i)?'':`<label>Fondo cm <input id="id" type="number" value="${i.d}"></label><button id="rot">Girar 90°</button>`}<button id="rm">Quitar</button>`;
+  b.innerHTML=`<b>${CAT[i.t][0]}</b><button id="less">− Reducir mueble</button><button id="more">+ Agrandar mueble</button><label>Ancho cm <input id="iw" type="number" value="${i.w}"></label>${isOpening(i)?'':`<label>Fondo cm <input id="id" type="number" value="${i.d}"></label>`}${['tabique','alfombra'].includes(i.t)?'':`<label>Alto cm <input id="ih" type="number" inputmode="numeric" min="5" max="600" value="${hgt(i)}"></label>`}${isOpening(i)?'':'<button id="rot">Girar 90°</button>'}<button id="rm">Quitar</button>`;
   const set=(k,v,a)=>{i[k]=num(v,a,2000,i[k]);fit(i,room());render();live(sizeText(i),2500)};
   const scale=k=>{i.w=Math.round(num(i.w*k,10,2000,i.w));if(!isOpening(i)&&i.t!=='tabique')i.d=Math.round(num(i.d*k,5,2000,i.d));fit(i,room());render();live(sizeText(i),2500)};
   $('less').onclick=()=>scale(1/1.1);$('more').onclick=()=>scale(1.1);
+  if($('ih'))$('ih').onchange=e=>{i.hz=Math.round(num(e.target.value,5,600,hgt(i)));render();live(sizeText(i),2500)};
   $('iw').onchange=e=>set('w',e.target.value,10);if($('id'))$('id').onchange=e=>set('d',e.target.value,5);
   if($('rot'))$('rot').onclick=()=>{i.r=(i.r+90)%360;fit(i,room());render()};
   $('rm').onclick=()=>{remove(i);render()};
@@ -321,7 +323,7 @@ function remove(i){const r=room();r.items=r.items.filter(x=>x!==i&&!(i.t==='zona
 const PRICE={paint:9,white:7,primer:6,skirt:4};for(const k in CAT)PRICE[k]=CAT[k][6];
 const eur=v=>Math.round(v).toLocaleString('es-ES')+' €';
 function needs(){const M=new Map(),add=(k,group,name,unit,q,def,sw)=>{const m=M.get(k)||{k,group,name,unit,q:0,def,sw};m.q+=q;M.set(k,m)};
-  for(const r of S.rooms){const floor=r.w*r.l,op=r.items.filter(isOpening),walls=Math.max(0,2*(r.w+r.l)*r.h-op.reduce((a,i)=>a+i.w*CAT[i.t][3]/1e4,0));
+  for(const r of S.rooms){const floor=r.w*r.l,op=r.items.filter(isOpening),walls=Math.max(0,2*(r.w+r.l)*r.h-op.reduce((a,i)=>a+i.w*hgt(i)/1e4,0));
     add('paint:'+r.wall,'Pintura','Pintura de paredes, 2 manos','L',walls/5,null,r.wall);
     add('white','Pintura','Pintura blanca de techo, 2 manos','L',floor/5,PRICE.white);
     add('primer','Pintura','Imprimación, 1 mano','L',(walls+floor)/10,PRICE.primer);
@@ -333,7 +335,7 @@ function needs(){const M=new Map(),add=(k,group,name,unit,q,def,sw)=>{const m=M.
       if(S.labor){add('l:wall','Mano de obra','Levantar tabiques','m²',face,30);add('l:paint','Mano de obra','Pintar paredes y techo','m²',face*2,10)}}
     add('skirt','Suelo','Rodapié','m',Math.max(0,2*(r.w+r.l)-op.filter(i=>i.t==='puerta').reduce((a,i)=>a+i.w/100,0)),PRICE.skirt);
     r.items.filter(i=>i.t!=='zona'&&i.t!=='tabique').forEach(i=>add(i.t,CAT[i.t][5]===CAT.puerta[5]?'Puertas y paredes':'Muebles',CAT[i.t][0],'ud.',1,PRICE[i.t]))}
-  if(S.labor)for(const r of S.rooms){const op=r.items.filter(isOpening),walls=Math.max(0,2*(r.w+r.l)*r.h-op.reduce((a,i)=>a+i.w*CAT[i.t][3]/1e4,0));
+  if(S.labor)for(const r of S.rooms){const op=r.items.filter(isOpening),walls=Math.max(0,2*(r.w+r.l)*r.h-op.reduce((a,i)=>a+i.w*hgt(i)/1e4,0));
     add('l:paint','Mano de obra','Pintar paredes y techo','m²',walls+r.w*r.l,10);add('l:floor','Mano de obra','Colocar suelo','m²',r.w*r.l,25);
     add('l:skirt','Mano de obra','Colocar rodapié','m',2*(r.w+r.l),6);if(op.length)add('l:open','Mano de obra','Instalar puertas y ventanas','ud.',op.length,120)}
   for(const w of S.walls){const len=w.len/100,face=len*w.h/100;
@@ -459,7 +461,7 @@ $('cotas').onclick=()=>{cotas=!cotas;try{localStorage.setItem('mireforma-cotas',
 let liveTimer;
 function live(text,fade){const l=$('live');clearTimeout(liveTimer);l.hidden=!text;l.textContent=text||'';if(text&&fade)liveTimer=setTimeout(()=>l.hidden=true,fade)}
 const m2=v=>(v/100).toFixed(2)+' m';
-function sizeText(i){const n=CAT[i.t][0];return i.t==='tabique'||isOpening(i)?`${n}: ${m2(i.w)} de ancho`:`${n}: ${m2(i.w)} × ${m2(i.d)}`}
+function sizeText(i){const n=CAT[i.t][0],h=i.t==='tabique'||i.t==='alfombra'?'':` · alto ${m2(hgt(i))}`;return (i.t==='tabique'||isOpening(i)?`${n}: ${m2(i.w)} de ancho`:`${n}: ${m2(i.w)} × ${m2(i.d)}`)+h}
 // mantiene al día las casillas del panel mientras se arrastra
 function syncSize(i){if($('iw'))$('iw').value=i.w;if($('id'))$('id').value=i.d}$('grid').onclick=()=>{grid=!grid;render()};
 $('files').hidden=window!==window.top;
@@ -575,20 +577,20 @@ function buildScene(){const r=room(),W=r.w,L=r.l,H=r.h,sc=new THREE.Scene(),wall
     const og=new THREE.Group();og.position.copy(g.position);og.rotation.copy(g.rotation);const w=plane(len,H,wallM);w.position.y=H/2;g.add(w);const sk=new THREE.Mesh(new THREE.BoxGeometry(len,.08,.02),mat('#f4f1ea'));sk.position.set(0,.04,.011);g.add(sk);
     r.items.filter(i=>isOpening(i)&&back(i,{...r,items:[]})===n).forEach(i=>{const [a,b]=size(i),c=(n%2?i.y+b/2:i.x+a/2)/100,off=[c-W/2,c-L/2,W/2-c,L/2-c][n],wd=i.w/100;
       const box=(bw,bh,bd,m,px,py,pz)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),m);q.position.set(off+px,py,pz);q.receiveShadow=true;og.add(q)};
-      if(i.t==='ventana'){const h=Math.min(1.2,H-1),y=.95+h/2,fr=mat(i.color||'#f4f1ea');box(wd,h,.01,new THREE.MeshBasicMaterial({color:col('#cfe8fb')}),0,y,.008);
+      if(i.t==='ventana'){const h=Math.max(.1,Math.min(hgt(i)/100,H-1)),y=.95+h/2,fr=mat(i.color||'#f4f1ea');box(wd,h,.01,new THREE.MeshBasicMaterial({color:col('#cfe8fb')}),0,y,.008);
         [[wd+.1,.06,0,.95],[wd+.1,.06,0,.95+h],[.06,h,-wd/2,y],[.06,h,wd/2,y],[.04,h,0,y]].forEach(([bw,bh,px,py])=>box(bw,bh,.07,fr,px,py,.035))}
-      else{const h=Math.min(H-.02,CAT[i.t][3]/100),fr=mat('#efe9dd');
+      else{const h=Math.min(H-.02,hgt(i)/100),fr=mat('#efe9dd');
         if(i.t==='puerta'){box(wd,h,.05,mat(color(i,r),{roughness:.45}),0,h/2,.025);box(.04,.14,.05,mat('#c9a24b',{metalness:.8,roughness:.3}),wd*.35,1,.07)}
         else box(wd,h,.01,mat('#3b332c',{roughness:1}),0,h/2,.008);
         [[.08,h,-wd/2,h/2],[.08,h,wd/2,h/2],[wd+.16,.08,0,h]].forEach(([bw,bh,px,py])=>box(bw,bh,.08,fr,px,py,.04))}});
     walls.push(g);opens.push(og);sc.add(g,og)});
   let lamps=0;
-  for(const i of r.items){if(isOpening(i)||i.t==='zona')continue;const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,c=color(i,r),cx=(x+w/2)/100,cz=(y+h/2)/100,top=Math.min(r.h*100,CAT[i.t][3]);
+  for(const i of r.items){if(isOpening(i)||i.t==='zona')continue;const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,c=color(i,r),cx=(x+w/2)/100,cz=(y+h/2)/100,top=Math.min(r.h*100,hgt(i));
     const ball=(rad,m,px,py,pz)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(rad,18,14),m);q.position.set(px,py,pz);q.castShadow=true;sc.add(q)};
     if(i.t==='alfombra'){const t=canvasTex(512,(g,p)=>{g.fillStyle=c;g.fillRect(0,0,p,p);[[20,'#e8d5a8'],[36,shade(c,.6)],[60,'#e8d5a8']].forEach(([o,s])=>{g.strokeStyle=s;g.lineWidth=8;g.strokeRect(o,o,p-2*o,p-2*o)});
           g.fillStyle='#e8d5a8';for(let a=120;a<400;a+=70)for(let b=120;b<400;b+=70){g.save();g.translate(a,b);g.rotate(Math.PI/4);g.fillRect(-12,-12,24,24);g.restore()}noise(g,25000,p,.2)});
       const p=plane(w/100,h/100,new THREE.MeshStandardMaterial({map:t,roughness:1}));p.rotation.x=-Math.PI/2;p.position.set(cx,.012,cz);sc.add(p);continue}
-    if(i.t==='planta'){sc.add(solid(parts(i,r)[0][0],0,32,mat('#b5653c'),3));for(let k=0;k<14;k++)ball(.07+Math.random()*.09,mat(shade(c,.75+Math.random()*.5),{roughness:.9}),cx+(Math.random()-.5)*w/160,.4+Math.random()*.55,cz+(Math.random()-.5)*h/160);continue}
+    if(i.t==='planta'){const hk=hgt(i)/100;sc.add(solid(parts(i,r)[0][0],0,Math.min(32,top*.4),mat('#b5653c'),3));for(let k=0;k<14;k++)ball(.07+Math.random()*.09,mat(shade(c,.75+Math.random()*.5),{roughness:.9}),cx+(Math.random()-.5)*w/160,(.4+Math.random()*.55)*hk,cz+(Math.random()-.5)*h/160);continue}
     if(i.t==='farol'||i.t==='lampara'){const pole=top/100;sc.add(solid(rect(x+w/2-2,y+h/2-2,x+w/2+2,y+h/2+2),0,top-30,mat('#4a3b28',{metalness:.7,roughness:.4}),0));
       ball(Math.min(w,h)/220,mat(c,{emissive:col('#ffbf66'),emissiveIntensity:.9}),cx,pole-.15,cz);if(lamps++<4){const l=new THREE.PointLight(col('#ffbf7a'),.5,4,2);l.position.set(cx,pole-.1,cz);sc.add(l)}continue}
     const soft=SEAT.includes(i.t)||['puf','cama','cama1','litera'].includes(i.t),metal=['nevera','lavadora','fregadero','horno','radiador','termo'].includes(i.t),gloss=['banera','inodoro','lavabo','ducha'].includes(i.t);
@@ -596,7 +598,7 @@ function buildScene(){const r=room(),W=r.w,L=r.l,H=r.h,sc=new THREE.Scene(),wall
     for(const [base,z0,z1,cc] of parts(i,r))sc.add(solid(base,z0,z1,mat(cc,opt),soft?9:1.5));
     if(SEAT.includes(i.t)){const b=back(i,r),alongX=b%2===0,len=alongX?w:h,n=Math.max(1,Math.round(len/70));
       for(let k=0;k<n;k++){const a=k*len/n+3,e=(k+1)*len/n-3,q=alongX?rect(x+a,b===2?Y-34:y+18,x+e,b===2?Y-18:y+34):rect(b===1?X-34:x+18,y+a,b===1?X-18:x+34,y+e);
-        sc.add(solid(q,42,Math.max(62,top-4),mat(k%2?shade(c,1.25):'#e8d5a8',{roughness:1}),7))}}}
+        sc.add(solid(q,Math.min(42,top*.6),Math.max(Math.min(62,top),top-4),mat(k%2?shade(c,1.25):'#e8d5a8',{roughness:1}),7))}}}
   sc.add(new THREE.HemisphereLight(col('#fff6ea'),col('#8d7b66'),.75));
   const sun=new THREE.DirectionalLight(col('#fff0d8'),.85),m=Math.max(W,L);sun.position.set(W*.2,H+m*.8,L*.85);sun.target.position.set(W/2,0,L/2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.radius=4;
   Object.assign(sun.shadow.camera,{left:-m,right:m,top:m,bottom:-m,near:.1,far:m*4});sc.add(sun,sun.target);
