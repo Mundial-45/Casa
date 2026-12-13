@@ -2434,7 +2434,7 @@ PT={
   desague:['Desagüe',FO,10,12,'#7a5230','M-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
   gas:['Toma de gas',FO,60,25,'#8a7a00','','GAS'],
   radiador:['Radiador',FO,15,120,'#c25a00','M-9 -7H9V7H-9ZM-4 -7V7M1 -7V7M5 -7V7'],
-  caldera:['Caldera o termo',FO,150,1200,'#c25a00','','CAL'],split:['Unidad interior de climatización',HV,220,650,'#168a83','','A/C'],rejilla:['Rejilla de impulsión / retorno',HV,230,45,'#168a83','','AIRE'],extractor:['Extractor de ventilación',HV,220,95,'#168a83','','EXT'],termostato:['Termostato / control',HV,150,55,'#168a83','','TH'],condensados:['Desagüe de condensados',HV,0,18,'#168a83','','COND']},
+  caldera:['Caldera o termo',FO,150,1200,'#c25a00','','CAL'],split:['Unidad interior de climatización',HV,220,650,'#168a83','','A/C'],rejilla:['Rejilla de impulsión / retorno',HV,230,45,'#168a83','','AIRE'],extractor:['Extractor de ventilación',HV,220,95,'#168a83','','EXT'],termostato:['Termostato / control',HV,150,55,'#168a83','','TH'],condensados:['Desagüe de condensados',HV,0,18,'#168a83','','COND'],unidadext:['Unidad exterior de climatización',HV,50,420,'#168a83','','EXT']},
 // línea: [nombre, grupo, altura por la que va (null=techo), €/m de ejemplo, color, trazo]
 LN={
   luz:['Cable de luz',EL,null,1.2,'#d18b00',''],
@@ -2483,7 +2483,7 @@ needs=()=>{const L=needs0(),{p,c}=totals(S.rooms);
   let n=0,m=0;
   for(const [t,d] of Object.entries(PT))if(p[t]){row('i:'+t,d[1],d[0],'ud.',p[t],d[3]);n+=p[t]}
   for(const [k,d] of Object.entries(LN))if(c[k]){row('ic:'+k,d[1],d[0]+' (+10 % de margen)','m',Math.ceil(c[k]*1.1-1e-9),d[3]);m+=c[k]}
-  if(S.labor){row('l:ipoint','Mano de obra','Instalar puntos de luz, agua y gas','ud.',n,35);row('l:irun','Mano de obra','Tirar cables y tuberías','m',Math.ceil(m-1e-9),6)}
+  if(S.labor){row('l:ipoint','Mano de obra','Instalar puntos de electricidad, agua, datos y clima','ud.',n,35);row('l:irun','Mano de obra','Instalar recorridos de cables, tuberías y conductos','m',Math.ceil(m-1e-9),6)}
   return L};
 // la tabla del presupuesto solo pinta sus grupos: se añaden los nuestros
 const sum0=drawSum;
@@ -2651,7 +2651,7 @@ function syncDetectedPoints(){
   for(const r of S.rooms){const d=detectedServices(r);
     for(const q of d.water.items){if(q.cold)add(r,'fria',q.x-12,q.y);if(q.hot)add(r,'caliente',q.x+12,q.y);if(q.drain)add(r,'desague',q.x,q.y+15)}
     for(const q of d.electric)add(r,'enc',q.x,q.y);
-    for(const q of d.hvac){add(r,'split',q.x,q.y);add(r,'condensados',q.x+18,q.y+12);}
+    for(const q of d.hvac){if(q.kind==='exterior')add(r,'unidadext',q.x,q.y);else if(q.kind==='interior'){add(r,'split',q.x,q.y);add(r,'condensados',q.x+18,q.y+12)}else add(r,'techo',q.x,q.y);}
   }
   if(added)live('Se han añadido '+added+' puntos sugeridos desde los aparatos. Revisa y mueve cada símbolo.',4000);
 }
@@ -2663,8 +2663,8 @@ function detectedServices(r){
     lavabo:{cold:1,hot:1,drain:1},x_lavabo_doble:{cold:2,hot:2,drain:2},ducha:{cold:1,hot:1,drain:1},x_mampara:{cold:1,hot:1,drain:1},banera:{cold:1,hot:1,drain:1},
     inodoro:{cold:1,hot:0,drain:1},lavadora:{cold:1,hot:0,drain:1},lavavajillas:{cold:1,hot:0,drain:1},termo:{cold:1,hot:0,drain:0},caldera:{cold:1,hot:0,drain:0}
   };
-  const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',campana:'Alimentación de campana'};
-  for(const i of (r.items||[])){const key=i.t,rule=rules[key],wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key])electric.push({name:CAT[key]?.[0]||key,need:elec[key],x:cx,y:cy});if(/aire|split|clima|vent|extractor|rejilla|radiador|caldera/i.test(key))hvac.push({name:CAT[key]?.[0]||key,key,x:cx,y:cy})}
+  const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',x_split_exterior:'Alimentación de unidad exterior de climatización',x_ventilador_techo:'Alimentación de ventilador de techo',campana:'Alimentación de campana'};
+  for(const i of (r.items||[])){const key=i.t,rule=rules[key],wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key])electric.push({name:CAT[key]?.[0]||key,need:elec[key],x:cx,y:cy});if(['aire','x_split_exterior','x_ventilador_techo'].includes(key))hvac.push({name:CAT[key]?.[0]||key,key,kind:key==='x_split_exterior'?'exterior':key==='x_ventilador_techo'?'ventilador':'interior',x:cx,y:cy})}
   return {water,electric,hvac};
 }
 // --- plano eléctrico independiente, mediciones y guía de materiales ---
