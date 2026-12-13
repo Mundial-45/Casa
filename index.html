@@ -2514,7 +2514,7 @@ drawPlan=()=>{plan0();$('plan').classList.toggle('insplan',active());if(active()
 // --- acciones ---
 function finish(){const d=draft;draft=null;if(!d||d.pts.length<2)return;const r=S.rooms.find(r=>r.id===d.room);if(!r)return;store(r).c.push({id:d.id,k:d.k,h:d.h,pts:d.pts});sel=d.id}
 function setMode(m){finish();mode=m;if(m!=='move')sel=null;render()}
-function toggle(v){if(v===on)return;if(!v)finish();on=v;mode='move';sel=null;drag=null;
+function toggle(v){if(v===on)return;if(!v)finish();if(v)syncDetectedPoints();on=v;mode='move';sel=null;drag=null;
   if(on){tool=null;ruler=null;selId=null;if(typeof multi!=='undefined'){multi=false;msel.clear();}
     for(const id of ['dsnbtn','dsabtn'])if($(id)?.className==='on')$(id).click()}
   render()}
@@ -2607,11 +2607,13 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
-  $('insout').onclick=printSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
+  const detected=detectedServices(r);
+  if(detected.electric.length||detected.water.items.length){$('insright').insertAdjacentHTML('beforeend',`<section><h2>Conexiones detectadas en los aparatos</h2><p class="note">Se proponen puntos editables al abrir el editor. Revisa su posición y dibuja los recorridos; no se dimensionan circuitos ni tuberías.</p>${detected.electric.length?`<b>Electricidad</b><ul class="inslist">${detected.electric.map(q=>`<li><span>${esc(q.name)}</span><small>${esc(q.need)}</small></li>`).join('')}</ul>`:''}${detected.water.items.length?`<b>Agua y desagüe</b><ul class="inslist">${detected.water.items.map(q=>`<li><span>${esc(q.name)}</span><small>AF ${q.cold} · AC ${q.hot} · desagüe ${q.drain}</small></li>`).join('')}</ul>`:''}</section>`)}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2636,6 +2638,91 @@ function printSheet(){finish();closeSheet();
   document.body.insertAdjacentHTML('beforeend',`<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>${h}</div>`);
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
 
+// Al abrir el editor, convierte las necesidades detectadas en símbolos sugeridos y editables.
+// No dibuja conexiones ni decide circuitos: el trazado se revisa manualmente.
+function syncDetectedPoints(){
+  let added=0;
+  const add=(r,t,x,y)=>{const list=P(r),hit=list.some(q=>q.t===t&&Math.hypot(q.x-x,q.y-y)<55);if(hit)return;const xx=Math.max(0,Math.min(r.w*100,x)),yy=Math.max(0,Math.min(r.l*100,y));store(r).p.push({id:uid(),t,x:xx,y:yy,z:PT[t][2]});added++};
+  for(const r of S.rooms){const d=detectedServices(r);
+    for(const q of d.water.items){if(q.cold)add(r,'fria',q.x-12,q.y);if(q.hot)add(r,'caliente',q.x+12,q.y);if(q.drain)add(r,'desague',q.x,q.y+15)}
+    for(const q of d.electric)add(r,'enc',q.x,q.y);
+  }
+  if(added)live('Se han añadido '+added+' puntos sugeridos desde los aparatos. Revisa y mueve cada símbolo.',4000);
+}
+// Requisitos derivados del mobiliario/equipos colocados: son previsiones, no conexiones ejecutadas.
+function detectedServices(r){
+  const water={cold:0,hot:0,drain:0,items:[]},electric=[];
+  const rules={
+    fregadero:{cold:1,hot:1,drain:1},k_base_fregadero:{cold:1,hot:1,drain:1},k_fregadero_enc:{cold:1,hot:1,drain:1},x_fregadero_doble:{cold:1,hot:1,drain:1},
+    lavabo:{cold:1,hot:1,drain:1},x_lavabo_doble:{cold:2,hot:2,drain:2},ducha:{cold:1,hot:1,drain:1},x_mampara:{cold:1,hot:1,drain:1},banera:{cold:1,hot:1,drain:1},
+    inodoro:{cold:1,hot:0,drain:1},lavadora:{cold:1,hot:0,drain:1},lavavajillas:{cold:1,hot:0,drain:1},termo:{cold:1,hot:0,drain:0},caldera:{cold:1,hot:0,drain:0}
+  };
+  const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',campana:'Alimentación de campana'};
+  for(const i of (r.items||[])){const key=i.t,rule=rules[key];if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;const wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key]){const wh=size(i);electric.push({name:CAT[key]?.[0]||key,need:elec[key],x:i.x+wh[0]/2,y:i.y+wh[1]/2})}}
+  return {water,electric};
+}
+// --- plano eléctrico independiente, mediciones y guía de materiales ---
+function printElectricSheet(){
+  finish();closeSheet();
+  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===EL)||C(r).some(l=>LN[l.k]?.[1]===EL)||detectedServices(r).electric.length);
+  if(!rooms.length){live('Coloca primero puntos eléctricos o recorridos de cable.',2500);return}
+  const pointTotals={},lineTotals={},detected=[];
+  const sheets=rooms.map(r=>{
+    const original=r.ins,ep=P(r).filter(q=>PT[q.t]?.[1]===EL),ec=C(r).filter(l=>LN[l.k]?.[1]===EL);
+    r.ins={p:ep,c:ec};let svg='';
+    try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
+    const deviceNeeds=detectedServices(r).electric;deviceNeeds.forEach(x=>detected.push({room:r.name,...x}));
+    const totalsRoom=totals([{...r,ins:{p:ep,c:ec}}]),p=totalsRoom.p,c=totalsRoom.c;
+    Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
+    Object.entries(c).forEach(([k,v])=>lineTotals[k]=(lineTotals[k]||0)+v);
+    const hs=t=>[...new Set(ep.filter(q=>q.t===t).map(q=>Math.round(zOf(q,r))))].sort((a,b)=>a-b).join(', ');
+    let rows=Object.keys(PT).filter(t=>PT[t][1]===EL&&p[t]).map(t=>'<tr><td>'+icon(t)+' '+PT[t][0]+'</td><td>'+p[t]+'</td><td>'+(hs(t)||'Según plano')+'</td></tr>').join('');
+    rows+=Object.keys(LN).filter(k=>LN[k][1]===EL&&c[k]).map(k=>'<tr><td>'+lineIcon(k)+' '+LN[k][0]+'</td><td>'+mt(c[k])+'</td><td>'+[...new Set(ec.filter(l=>l.k===k).map(l=>l.h??'techo'))].join(', ')+'</td></tr>').join('');
+    return '<section><h2 style="font-size:16px;color:#222">Plano eléctrico · '+esc(r.name)+' ('+esc(S.pname)+')</h2>'+svg+'<table><tr><th>Símbolo</th><th>Unidades / longitud</th><th>Altura (cm)</th></tr>'+rows+'</table><p class="note">Las rutas son recorridos dibujados en planta; no determinan por sí solas el paso real dentro de paredes, techos o suelos.</p></section>';
+  }).join('');
+  const cableMetres=Object.values(lineTotals).reduce((a,b)=>a+b,0);
+  const pointCount=Object.values(pointTotals).reduce((a,b)=>a+b,0);
+  const wallPoints=Object.entries(pointTotals).filter(([k])=>k!=='techo').reduce((a,[,v])=>a+v,0);
+  const materials=Object.entries(pointTotals).map(([k,v])=>({name:PT[k][0]+' (punto/mecanismo)',qty:v,unit:'ud.'}));
+  materials.push({name:'Cajas de empotrar para puntos de pared (estimación)',qty:wallPoints,unit:'ud.'});
+  materials.push({name:'Conducto protector para recorridos eléctricos (+10 % orientativo)',qty:Math.ceil(cableMetres*1.1*10)/10,unit:'m'});
+  Object.entries(lineTotals).forEach(([k,v])=>materials.push({name:LN[k][0]+' (+10 % margen)',qty:Math.ceil(v*1.1*10)/10,unit:'m'}));
+  materials.push({name:'Cajas de derivación, curvas, manguitos y fijaciones',qty:'A definir en visita',unit:''});
+  materials.push({name:'Cuadro, diferenciales y disyuntores',qty:'A dimensionar por profesional',unit:''});
+  materials.push({name:'Etiquetas e identificación de circuitos',qty:'1 lote',unit:''});
+  const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
+  const deviceRows=detected.map(x=>'<tr><td>'+esc(x.room)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.need)+'</td></tr>').join('');
+  const guide='<section><h2>Equipos detectados y previsión del cuadro</h2><p>Al colocar electrodomésticos y equipos en el plano, la aplicación detecta necesidades de alimentación para que se revisen en el diseño eléctrico. No asigna automáticamente magnetotérmicos ni secciones.</p><table><tr><th>Estancia</th><th>Equipo</th><th>Necesidad a comprobar</th></tr>'+deviceRows+'</table><h3>Resumen que se actualiza con los puntos colocados</h3><p>Enchufes simples: '+(pointTotals.enc||0)+'. Enchufes dobles: '+(pointTotals.enc2||0)+'. Puntos de luz: '+((pointTotals.techo||0)+(pointTotals.aplique||0))+'. Cuadros eléctricos dibujados: '+(pointTotals.cuadro||0)+'. Equipos que requieren revisión de alimentación: '+detected.length+'.</p><p>El instalador debe decidir la distribución real de circuitos, previsión de cargas y protecciones del cuadro conforme a los usos y potencias de los equipos.</p><h2>Materiales orientativos y preparación de obra</h2><p>Estimación a partir de los símbolos y recorridos dibujados. No contempla obstáculos, reservas adicionales ni todos los pasos verticales.</p><table><tr><th>Material</th><th>Cantidad estimada</th><th>Unidad</th></tr>'+matRows+'</table><p><b>Puntos registrados:</b> '+pointCount+'. <b>Longitud de recorridos:</b> '+mt(cableMetres)+' antes del margen.</p><h3>Familias de materiales que debe definir el instalador</h3><ul><li>Cables conductores certificados y adecuados a cada circuito y método de instalación.</li><li>Conductos apropiados, cajas de empotrar, cajas de derivación y accesorios compatibles.</li><li>Enchufes, interruptores, salidas de cable, puntos de iluminación, placas y soportes.</li><li>Cuadro eléctrico, interruptores diferenciales, disyuntores y protecciones específicas según circuitos y equipos.</li><li>Conectores homologados, fijaciones, etiquetas y material de identificación.</li></ul><h3>Guía de preparación y coordinación</h3><ol><li>Definir usos y potencia de los equipos; localizar cuadro, puntos, luminarias y necesidades de datos.</li><li>Revisar el plano con el instalador y acordar trazados, alturas, pasos por tabiques y zonas prohibidas.</li><li>El profesional calcula circuitos, secciones de conductores, canalizaciones, protecciones y puesta a tierra conforme al REBT (Real Decreto 842/2002) y a las ITC-BT que correspondan en España.</li><li>Antes de cerrar rozas o tabiques, comprobar recorridos, cajas accesibles y separación respecto a otras redes.</li><li>Realizar ensayos y verificaciones reglamentarias, identificar circuitos y actualizar el plano conforme a obra.</li></ol><h3>Comprobaciones imprescindibles</h3><ul><li>Protección diferencial y contra sobreintensidades coordinada con cada circuito.</li><li>Continuidad de tierra y conductores de protección; equipotencialidad cuando corresponda.</li><li>Volúmenes y distancias de seguridad en baños y otras zonas especiales.</li><li>Compatibilidad de cables, tubos, cajas, mecanismos y condiciones de instalación.</li><li>Pruebas, mediciones y documentación final realizadas por personal competente.</li></ul><p><b>Importante:</b> este documento no calcula secciones de cable, calibres de protecciones, número de circuitos ni cumplimiento normativo. No es una instrucción para conectar o energizar la instalación. No trabajes con circuitos bajo tensión; deja dimensionamiento, conexiones, pruebas y puesta en servicio a un electricista cualificado.</p><p>En España, la referencia eléctrica es el REBT (Real Decreto 842/2002) y sus ITC-BT vigentes. La solución debe verificarse según tipo de vivienda, superficie, distribución, equipos y estado de la instalación existente, además de los requisitos autonómicos que correspondan.</p></section>';
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
+  document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+}
+// --- plano de fontanería independiente y memoria de materiales ---
+function printWaterSheet(){
+  finish();closeSheet();
+  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===FO)||C(r).some(l=>LN[l.k]?.[1]===FO)||detectedServices(r).water.items.length);
+  if(!rooms.length){live('Añade sanitarios/equipos o coloca puntos de agua en el plano.',2500);return}
+  const pointTotals={},lineTotals={},detected=[];
+  const sheets=rooms.map(r=>{
+    const original=r.ins,wp=P(r).filter(q=>PT[q.t]?.[1]===FO),wc=C(r).filter(l=>LN[l.k]?.[1]===FO),needs=detectedServices(r).water;
+    r.ins={p:wp,c:wc};let svg='';try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
+    const calc=totals([{...r,ins:{p:wp,c:wc}}]),p=calc.p,c=calc.c;
+    Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
+    Object.entries(c).forEach(([k,v])=>lineTotals[k]=(lineTotals[k]||0)+v);
+    needs.items.forEach(x=>detected.push({room:r.name,...x}));
+    const rows=Object.keys(PT).filter(t=>PT[t][1]===FO&&p[t]).map(t=>'<tr><td>'+icon(t)+' '+PT[t][0]+'</td><td>'+p[t]+'</td></tr>').join('')+Object.keys(LN).filter(k=>LN[k][1]===FO&&c[k]).map(k=>'<tr><td>'+lineIcon(k)+' '+LN[k][0]+'</td><td>'+mt(c[k])+'</td></tr>').join('');
+    return '<section><h2 style="font-size:16px;color:#222">Plano de fontanería · '+esc(r.name)+' ('+esc(S.pname)+')</h2>'+svg+'<table><tr><th>Punto / conducción dibujada</th><th>Cantidad / longitud</th></tr>'+rows+'</table></section>';
+  }).join('');
+  const detectedRows=detected.map(x=>'<tr><td>'+esc(x.room)+'</td><td>'+esc(x.name)+'</td><td>'+x.cold+'</td><td>'+x.hot+'</td><td>'+x.drain+'</td></tr>').join('');
+  const materials=[];
+  Object.entries(pointTotals).forEach(([k,v])=>materials.push({name:PT[k][0],qty:v,unit:'ud.'}));
+  Object.entries(lineTotals).forEach(([k,v])=>materials.push({name:LN[k][0]+' (+10 % orientativo)',qty:Math.ceil(v*1.1*10)/10,unit:'m'}));
+  const sums={cold:detected.reduce((a,x)=>a+x.cold,0),hot:detected.reduce((a,x)=>a+x.hot,0),drain:detected.reduce((a,x)=>a+x.drain,0)};
+  materials.push({name:'Válvulas de corte y llaves de aparato',qty:'A definir según distribución',unit:''},{name:'Sifones, manguitos, codos, tes y soportes',qty:'A definir según trazado',unit:''},{name:'Colectores, grupo de presión o tratamiento (si procede)',qty:'Según instalación existente',unit:''});
+  const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
+  const guide='<section><h2>Necesidades detectadas automáticamente en el mobiliario</h2><p>Al colocar fregaderos, lavabos, duchas, bañeras, inodoros, lavadoras o lavavajillas, Casa detecta previsiones de tomas. Son sugerencias de conexión para completar/revisar en el plano; no crean tuberías reales ni sustituyen el trazado manual.</p><table><tr><th>Estancia</th><th>Elemento</th><th>AF</th><th>AC</th><th>Desagüe</th></tr>'+detectedRows+'</table><p><b>Previsión detectada:</b> '+sums.cold+' tomas de agua fría, '+sums.hot+' de agua caliente y '+sums.drain+' desagües. Compara estas necesidades con los puntos dibujados para evitar duplicidades.</p><h2>Materiales y mediciones</h2><table><tr><th>Material</th><th>Cantidad</th><th>Unidad</th></tr>'+matRows+'</table><h3>Preparación y comprobaciones</h3><ul><li>Identificar acometida, contador, llaves generales, producción de ACS y puntos de consumo.</li><li>Definir recorridos de AF, ACS y evacuación, pendientes, diámetros y ventilación con un profesional.</li><li>Prever llaves de corte accesibles, sifones registrables, aislamiento cuando corresponda y protección frente a fugas.</li><li>Coordinar pasos con electricidad, estructura, impermeabilización y ventilación, especialmente en baños y cocinas.</li><li>Realizar pruebas de estanqueidad, limpieza y puesta en servicio antes de cerrar rozas o falsos techos.</li></ul><p><b>Importante:</b> el programa no calcula diámetros, pendientes, presión, caudales ni dimensiona la red. La solución debe revisarla un profesional según CTE, DB-HS 4 (suministro de agua), DB-HS 5 (evacuación de aguas) y normativa local aplicable.</p></section>';
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
+  document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+}
 // el dosier dibuja el plano normal: se sale antes de abrirlo
 $('dsbtn')?.addEventListener('click',()=>toggle(false));
 // teclado: en esta capa las teclas no deben mover ni borrar muebles
@@ -3451,6 +3538,133 @@ function proInit(){
 proInit();
 render();
 </script>
+
+<script id="mireforma-workbench">
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=document.createElement('style');
+st.textContent='#mr-command-btn,#mr-check-btn{font-weight:650;white-space:nowrap}#mr-command-btn kbd{font:11px ui-monospace,monospace;opacity:.8;margin-left:4px}.mr-overlay{position:fixed;inset:0;z-index:10000;background:#101820a8;display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 20px;backdrop-filter:blur(5px)}.mr-dialog{width:min(720px,100%);max-height:84vh;overflow:hidden;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0005;display:flex;flex-direction:column}.mr-head{padding:15px 18px 10px;border-bottom:1px solid var(--line)}.mr-head h2{font-size:14px;color:var(--ink);margin:0 0 9px;letter-spacing:0;text-transform:none}.mr-search{width:100%;padding:12px!important;font-size:16px!important;background:var(--surface-soft)!important}.mr-results{overflow:auto;padding:8px;display:grid;gap:4px}.mr-result{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 12px;border:1px solid transparent;background:transparent;border-radius:9px;gap:10px}.mr-result:hover,.mr-result:focus{background:var(--surface-soft);border-color:var(--line)}.mr-result small{color:var(--mut);font-size:11px}.mr-foot{padding:9px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--mut)}.mr-report{width:min(980px,100%);max-height:88vh}.mr-report-body{overflow:auto;padding:16px 18px}.mr-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.mr-metric{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft)}.mr-metric b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.mr-metric small{color:var(--mut)}.mr-issue{padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin:7px 0}.mr-issue.warn{border-left:4px solid #d38b34}.mr-issue.good{border-left:4px solid #459b6c}.mr-issue button{margin:6px 6px 0 0}.mr-report table{font-size:12px}.mr-report th,.mr-report td{padding:8px 7px}@media(max-width:600px){.mr-overlay{padding:5vh 8px 10px}.mr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mr-head,.mr-report-body{padding:12px}}';
+document.head.append(st);
+const header=$('header');
+if(header){
+ const b=document.createElement('button');b.id='mr-command-btn';b.innerHTML='⌘ Herramientas <kbd>Ctrl K</kbd>';b.title='Buscar herramientas y acciones (Ctrl+K)';
+ const c=document.createElement('button');c.id='mr-check-btn';c.textContent='✓ Revisar proyecto';c.title='Comprobar medidas, distribución y superficies';
+ const u=$('#undo');if(u)header.insertBefore(b,u);else header.append(b);if(u)header.insertBefore(c,u);else header.append(c);
+}
+const commands=[
+['Plano 2D','Dibujar, distribuir y seleccionar muebles','plano 2d dibujo distribución','#v2'],
+['Vista 3D','Ver la habitación en tres dimensiones','3d perspectiva','#v3'],
+['Casa completa','Plantas, habitaciones y muros','casa plantas muros','#vc'],
+['Presupuesto','Calcular materiales y costes','costes materiales presupuesto','#v5'],
+['Revisión y fotos','Fotos, mediciones y notas de obra','fotos revisión notas cámara','#v6'],
+['Dibujar tabique','Trazar una pared interior','pared tabique muro','#twall'],
+['Construir habitación','Dibujar una nueva estancia','habitación estancia construir','#troom'],
+['Medir plano','Medir distancias sobre el plano','medir regla distancia','#meas'],
+['Mostrar u ocultar medidas','Ver cotas del plano','cotas dimensiones','#cotas'],
+['Cuadrícula','Activar o desactivar la cuadrícula','rejilla grid','#grid'],
+['Vista realista','Materiales, luces y sombras 3D','realista render materiales','#breal'],
+['Recorrer por dentro','Caminar por la habitación','recorrido caminar interior','#walk'],
+['Ver casa en 3D','Vista tridimensional de la vivienda','casa completa render','#house3d'],
+['Nueva habitación','Añadir una estancia al proyecto','crear nueva habitación estancia','[data-id="new"]'],
+['Duplicar habitación','Crear una copia con sus muebles','copiar duplicar estancia','#dup'],
+['Montar cocina completa','Añadir módulos de cocina','cocina módulos','.kitall'],
+['Diseñar mueble a medida','Crear armarios, mesas y muebles propios','mueble armario personalizado','#dsbtn'],
+['Presupuesto profesional','Crear documento de presupuesto','oferta cliente pdf','#qbtn'],
+['Deshacer','Revertir el último cambio','atrás undo','#undo'],
+['Rehacer','Repetir el último cambio','adelante redo','#redo'],
+['Guardar proyecto en archivo','Descargar copia JSON del proyecto','guardar exportar backup json','#fsave'],
+['Abrir proyecto','Importar un proyecto guardado','abrir importar json','#fopen'],
+['Guardar imagen','Exportar el plano como imagen','png imagen captura','#png'],
+['Imprimir o PDF','Imprimir el plano','pdf imprimir','#print'],
+['Pantalla completa','Aprovechar toda la pantalla','fullscreen ampliar','#full'],
+['Después de la obra','Comparar el antes y el después','antes después reforma','#afterb'],
+['Copiar copia de seguridad','Generar copia de seguridad en texto','backup copia seguridad','#exp']
+];
+let overlay=null,results=[],active=0;
+function closePalette(){if(overlay){overlay.remove();overlay=null}}
+function catalogCommands(q){
+ const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(!$('#catalog'))return [];
+ return [...$('#catalog').querySelectorAll('details button')].filter(b=>!b.classList.contains('kitall')).map(b=>b.textContent.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i&&(!q||norm(v).includes(norm(q)))).slice(0,30).map(v=>({label:'Añadir: '+v,desc:'Colocar en la habitación activa',catalog:v}));
+}
+function run(c){
+ closePalette();
+ if(c.catalog){const field=$('#find');if(field){field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));const btn=[...$('#catalog').querySelectorAll('button')].find(x=>x.textContent.trim()===c.catalog);if(btn){btn.click();return}field.value=c.catalog;field.dispatchEvent(new Event('input',{bubbles:true}))}return}
+ if(['#twall','#troom','#meas','#cotas','#grid'].includes(c.selector))$('#v2')?.click();
+ if(['#breal','#walk'].includes(c.selector))$('#v3')?.click();
+ if(c.selector==='#house3d')$('#vc')?.click();
+ const el=$(c.selector);if(el)el.click();
+}
+function draw(){
+ if(!overlay)return;
+ const q=$('.mr-search',overlay).value.trim(),norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const a=commands.map(x=>({label:x[0],desc:x[1],keywords:x[2],selector:x[3]})).filter(x=>!q||norm(x.label+' '+x.desc+' '+x.keywords).includes(norm(q)));
+ results=[...a,...(q?catalogCommands(q):[])];active=Math.min(active,Math.max(0,results.length-1));
+ const box=$('.mr-results',overlay);
+ box.innerHTML=results.length?results.map((x,i)=>'<button class="mr-result" data-index="'+i+'"><span><b>'+esc(x.label)+'</b><br><small>'+esc(x.desc)+'</small></span><small>'+(x.catalog?'Catálogo':'Acción')+'</small></button>').join(''):'<p class="note" style="padding:14px">No hay resultados. Prueba con otra palabra.</p>';
+ box.querySelectorAll('[data-index]').forEach(btn=>{btn.classList.toggle('on',+btn.dataset.index===active);btn.onclick=()=>run(results[+btn.dataset.index])});
+}
+function openPalette(){
+ closePalette();overlay=document.createElement('div');overlay.className='mr-overlay';
+ overlay.innerHTML='<section class="mr-dialog" role="dialog" aria-modal="true" aria-label="Herramientas de Mi Reforma"><div class="mr-head"><h2>¿Qué quieres hacer?</h2><input class="mr-search" type="search" autocomplete="off" placeholder="Busca una herramienta, mueble o acción…" aria-label="Buscar herramientas"></div><div class="mr-results"></div><div class="mr-foot">↑ ↓ para moverte · Enter para abrir · Esc para cerrar · Ctrl+K para volver</div></section>';
+ document.body.append(overlay);overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)closePalette()});
+ const input=$('.mr-search',overlay);input.addEventListener('input',()=>{active=0;draw()});
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePalette()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=(active+(e.key==='ArrowDown'?1:-1)+Math.max(1,results.length))%Math.max(1,results.length);draw()}else if(e.key==='Enter'){e.preventDefault();if(results[active])run(results[active])}});
+ draw();input.focus();
+}
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+function review(){
+ let state;try{state=S}catch(e){alert('No se pudo leer el proyecto actual.');return}
+ const rooms=state.rooms||[],issues=[],rows=[];let area=0,wallArea=0,count=0,unpriced=0;
+ const round=n=>Math.round(n*100)/100;
+ for(const r of rooms){
+  const w=+r.w||0,l=+r.l||0,h=+r.h||0,a=w*l;area+=a;wallArea+=2*(w+l)*h;
+  const items=r.items||[];count+=items.length;rows.push({name:r.name||'Habitación',level:r.level??0,w,l,h,area:a,count:items.length,floor:r.floor||''});
+  if(w<1||l<1)issues.push({room:r.name,kind:'warn',msg:'La estancia tiene una dimensión inferior a 1 metro.'});
+  if(!items.some(i=>['puerta','arco'].includes(i.t)))issues.push({room:r.name,kind:'warn',msg:'No hay ninguna puerta o arco registrado. Comprueba los accesos.'});
+  for(const i of items){
+   if(['zona','alfombra','claraboya','viga','altillo'].includes(i.t)||(typeof isOpening==='function'&&isOpening(i)))continue;
+   let d;try{d=size(i)}catch(e){continue}
+   const x=+i.x||0,y=+i.y||0,iw=+d[0]||0,ih=+d[1]||0;
+   if(x< -1||y< -1||x+iw>w*100+1||y+ih>l*100+1)issues.push({room:r.name,kind:'warn',msg:(i.name||i.t)+': parece quedar fuera de los límites de la estancia.'});
+   try{if(typeof tooTall==='function'&&tooTall(i,r))issues.push({room:r.name,kind:'warn',msg:(i.name||i.t)+': supera la altura disponible del techo.'})}catch(e){}
+   if(i.price==null&&i.own!=='tengo'&&i.t!=='tabique')unpriced++;
+  }
+  const furniture=items.filter(i=>{try{return typeof plain==='function'?plain(i):!['zona','tabique','puerta','ventana','arco'].includes(i.t)}catch(e){return false}});
+  for(let a1=0;a1<furniture.length;a1++)for(let b1=a1+1;b1<furniture.length;b1++){
+   const x=furniture[a1],y=furniture[b1];let dx,dy;try{dx=size(x);dy=size(y)}catch(e){continue}
+   const overlap=Math.min(x.x+dx[0],y.x+dy[0])-Math.max(x.x,y.x)>4&&Math.min(x.y+dx[1],y.y+dy[1])-Math.max(x.y,y.y)>4;
+   if(overlap)issues.push({room:r.name,kind:'warn',msg:'Posible solapamiento: '+(x.name||x.t)+' y '+(y.name||y.t)+'.'});
+  }
+ }
+ const unique=[...new Map(issues.map(x=>[x.room+'|'+x.msg,x])).values()];
+ let html='<div class="mr-overlay" id="mr-report"><section class="mr-dialog mr-report" role="dialog" aria-modal="true" aria-label="Revisión del proyecto"><div class="mr-head"><div class="row"><div class="sp"><h2>Revisión inteligente del proyecto</h2><small class="note">Comprobación orientativa; no sustituye una revisión técnica ni mediciones en obra.</small></div><button id="mr-report-close">✕ Cerrar</button></div></div><div class="mr-report-body"><div class="mr-metrics"><div class="mr-metric"><b>'+rooms.length+'</b><small>Estancias</small></div><div class="mr-metric"><b>'+round(area)+' m²</b><small>Superficie de suelo</small></div><div class="mr-metric"><b>'+round(wallArea)+' m²</b><small>Paredes brutas estimadas</small></div><div class="mr-metric"><b>'+count+'</b><small>Elementos colocados</small></div></div><h3>Estancias y superficies</h3><div style="overflow:auto"><table><thead><tr><th>Estancia</th><th>Planta</th><th>Ancho</th><th>Largo</th><th>Alto</th><th>Suelo</th><th>Elementos</th></tr></thead><tbody>';
+ rows.forEach(r=>{html+='<tr><td>'+esc(r.name)+'</td><td>'+esc(String(r.level))+'</td><td>'+round(r.w)+' m</td><td>'+round(r.l)+' m</td><td>'+round(r.h)+' m</td><td>'+round(r.area)+' m²</td><td>'+r.count+'</td></tr>'});
+ html+='</tbody></table></div><h3 style="margin-top:20px">Comprobaciones</h3>';
+ html+=unique.length?unique.map(x=>'<div class="mr-issue warn"><b>'+esc(x.room)+'</b><div>'+esc(x.msg)+'</div></div>').join(''):'<div class="mr-issue good"><b>Sin incidencias geométricas detectadas</b><div>La revisión básica no ha encontrado elementos fuera de la estancia ni solapamientos evidentes.</div></div>';
+ html+='<div class="mr-issue"><b>Presupuesto</b><div>'+(unpriced?unpriced+' elemento(s) sin precio definido. Completa sus precios en el inspector para mejorar la estimación.':'Todos los elementos revisados tienen precio o están marcados como ya disponibles.')+'</div><div class="note">Paredes brutas estimadas: perímetro × altura. No descuenta puertas ni ventanas y no contempla huecos, pilares o geometrías especiales.</div></div><div class="row" style="margin-top:14px"><button id="mr-export-rooms">Exportar mediciones CSV</button><button id="mr-go-budget">Abrir presupuesto</button><button id="mr-go-review">Abrir revisión y fotos</button></div></div></section></div>';
+ $('#mr-report')?.remove();document.body.insertAdjacentHTML('beforeend',html);
+ $('#mr-report-close').onclick=()=>$('#mr-report')?.remove();
+ $('#mr-report').onclick=e=>{if(e.target.id==='mr-report')$('#mr-report')?.remove()};
+ $('#mr-go-budget').onclick=()=>{$('#mr-report')?.remove();$('#v5')?.click()};
+ $('#mr-go-review').onclick=()=>{$('#mr-report')?.remove();$('#v6')?.click()};
+ $('#mr-export-rooms').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>String(round(v)).replace('.',',');const csv=[['Estancia','Planta','Ancho m','Largo m','Alto m','Superficie suelo m2','Elementos','Suelo'],...rows.map(r=>[q(r.name),q(r.level),n(r.w),n(r.l),n(r.h),n(r.area),r.count,q(r.floor)])].map(r=>r.join(';')).join('\r\n');download('mediciones-'+(state.pname||'proyecto').replace(/[^\w-]+/g,'-')+'.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+}
+$('#mr-command-btn')?.addEventListener('click',openPalette);
+$('#mr-check-btn')?.addEventListener('click',review);
+document.addEventListener('keydown',e=>{
+ const t=e.target,editing=t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();return}
+ if(e.key==='Escape'&&overlay){closePalette();return}
+ if(editing)return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#fsave')?.click()}
+ if(e.key==='?'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openPalette()}
+});
+})();
+</script>
+
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
