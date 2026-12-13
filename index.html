@@ -2434,7 +2434,7 @@ PT={
   desague:['Desagüe',FO,10,12,'#7a5230','M-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
   gas:['Toma de gas',FO,60,25,'#8a7a00','','GAS'],
   radiador:['Radiador',FO,15,120,'#c25a00','M-9 -7H9V7H-9ZM-4 -7V7M1 -7V7M5 -7V7'],
-  caldera:['Caldera o termo',FO,150,1200,'#c25a00','','CAL'],split:['Unidad interior de climatización',HV,220,650,'#168a83','','A/C'],rejilla:['Rejilla de impulsión / retorno',HV,230,45,'#168a83','','AIRE'],extractor:['Extractor de ventilación',HV,220,95,'#168a83','','EXT'],termostato:['Termostato / control',HV,150,55,'#168a83','','TH'],condensados:['Desagüe de condensados',HV,0,18,'#168a83','','COND'],entrada:['Entrada / colector de agua',FO,60,35,'#1668c5','','AF'],unidadext:['Unidad exterior de climatización',HV,50,420,'#168a83','','EXT']},
+  caldera:['Caldera o termo',FO,150,1200,'#c25a00','','CAL'],split:['Unidad interior de climatización',HV,220,650,'#168a83','','A/C'],rejilla:['Rejilla de impulsión / retorno',HV,230,45,'#168a83','','AIRE'],extractor:['Extractor de ventilación',HV,220,95,'#168a83','','EXT'],termostato:['Termostato / control',HV,150,55,'#168a83','','TH'],condensados:['Desagüe de condensados',HV,0,18,'#168a83','','COND'],entrada:['Entrada / colector de agua',FO,60,35,'#1668c5','','AF'],bajante:['Bajante de saneamiento',FO,0,45,'#7a5230','','BAJ'],llave:['Llave de corte',FO,60,18,'#1668c5','','LC'],colectoracs:['Colector ACS',FO,60,45,'#d0342c','','ACS'],switchred:['Switch de red',NET,160,65,'#087f8c','','SW'],wifi:['Punto de acceso Wi-Fi',NET,220,75,'#087f8c','','WiFi'],fibra:['Roseta óptica',NET,30,25,'#087f8c','','FO'],aerotermia:['Bomba de calor aerotérmica',HV,0,4500,'#168a83','','BC'],suelo:['Colector suelo radiante',HV,60,180,'#168a83','','SR'],unidadext:['Unidad exterior de climatización',HV,50,420,'#168a83','','EXT']},
 // línea: [nombre, grupo, altura por la que va (null=techo), €/m de ejemplo, color, trazo]
 LN={
   luz:['Cable de luz',EL,null,1.2,'#d18b00',''],
@@ -2657,19 +2657,16 @@ function syncDetectedPoints(){
   if(added)live('Se han añadido '+added+' puntos sugeridos desde los aparatos. Revisa y mueve cada símbolo.',4000);
 }
 function suggestRoutes(){
-  finish();let count=0,waiting=0;
-  const same=(a,b)=>Math.hypot(a[0]-b.x,a[1]-b.y)<1;
-  const add=(r,k,a,b)=>{if(!a||!b||a.id===b.id)return;const exists=C(r).some(l=>l.k===k&&l.pts.length===2&&same(l.pts[0],a)&&same(l.pts[1],b));if(exists)return;store(r).c.push({id:uid(),k,h:LN[k][2],pts:[[a.x,a.y],[b.x,b.y]]});count++};
-  for(const r of S.rooms){const p=P(r),panel=p.find(q=>q.t==='cuadro'),water=p.find(q=>q.t==='entrada'),router=p.find(q=>q.t==='router'),outside=p.find(q=>q.t==='unidadext');
-    const electrical=p.filter(q=>['enc','enc2','int','techo','aplique','tv','red'].includes(q.t));
-    if(panel)for(const q of electrical)add(r,q.t==='techo'||q.t==='aplique'?'luz':q.t==='tv'||q.t==='red'?'datos':'fuerza',panel,q);else if(electrical.length)waiting++;
-    if(water){for(const q of p.filter(q=>['fria','caliente','desague'].includes(q.t)))add(r,q.t==='fria'?'tfria':q.t==='caliente'?'tcal':'tdes',water,q)}else if(p.some(q=>['fria','caliente','desague'].includes(q.t)))waiting++;
-    if(router){for(const q of p.filter(q=>q.t==='rj45'))add(r,'red',router,q)}else if(p.some(q=>q.t==='rj45'))waiting++;
-    if(outside){for(const q of p.filter(q=>q.t==='split'))add(r,'refrigerante',outside,q)}else if(p.some(q=>q.t==='split'))waiting++;
-    for(const q of p.filter(q=>q.t==='split')){const d=p.find(x=>x.t==='condensados'&&Math.hypot(x.x-q.x,x.y-q.y)<90);if(d)add(r,'descond',q,d);const th=p.find(x=>x.t==='termostato');if(th)add(r,'control',th,q)}
-    const ext=p.find(q=>q.t==='extractor');if(ext)for(const q of p.filter(q=>q.t==='rejilla'))add(r,'vent',ext,q);
-  }
-  render();live(count?'Se han creado '+count+' trazados preliminares. Revisa y edita cada recorrido. '+(waiting?'Faltan '+waiting+' puntos de origen en algunas estancias.':''):'No se han creado líneas. Coloca en cada estancia un cuadro, entrada/colector, router o unidad exterior como origen, según la instalación.',5500);
+ finish();let count=0,waiting=0;
+ for(const r of S.rooms){
+ const p=P(r),rules={enc:['cuadro','fuerza'],enc2:['cuadro','fuerza'],techo:['cuadro','luz'],aplique:['cuadro','luz'],fria:['entrada','tfria'],caliente:['caldera','tcal'],desague:['bajante','tdes'],rj45:['router','red'],split:['unidadext','refrigerante'],rejilla:['extractor','vent'],condensados:['split','descond'],termostato:['split','control']};
+ const valid=new Set(p.map(q=>q.id));store(r).c=C(r).filter(l=>!l.auto||valid.has(l.from)&&valid.has(l.to));
+ for(const q of p){if(!rules[q.t])continue;const [origin,k]=rules[q.t];const a=p.filter(x=>x.t===origin&&x.id!==q.id).sort((x,y)=>Math.hypot(x.x-q.x,x.y-q.y)-Math.hypot(y.x-q.x,y.y-q.y))[0];if(!a){waiting++;continue}
+ const existing=C(r).find(l=>l.auto&&l.to===q.id&&l.k===k);if(existing){existing.from=a.id;existing.pts[0]=[a.x,a.y];existing.pts[existing.pts.length-1]=[q.x,q.y];continue}
+ if(C(r).some(l=>l.k===k&&l.pts.some(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1)))continue;
+ store(r).c.push({id:uid(),k,h:LN[k][2],auto:true,from:a.id,to:q.id,pts:[[a.x,a.y],[q.x,q.y]]});count++;
+ }}
+ render();live('Trazados nuevos: '+count+'. Puntos sin origen local: '+waiting+'. Revisa los recorridos.',5500);
 }
 // Requisitos derivados del mobiliario/equipos colocados: son previsiones, no conexiones ejecutadas.
 function detectedServices(r){
