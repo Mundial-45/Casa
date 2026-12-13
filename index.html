@@ -189,6 +189,9 @@ const MOR=['sofam','esquina'],WHITE='#f7f4ee';
 // cojines de respaldo de 90 × 50 cm y cojines pequeños de 40 × 40 cm
 function backRow(len){let n=Math.floor((len+3)/90),rest=len-n*90;const out=[];if(rest>=35||!n){for(let k=0;k<n;k++)out.push([k*90,k*90+90]);out.push([n*90,len])}else{for(let k=0;k<n;k++)out.push([rest/2+k*90,rest/2+k*90+90])}return out}
 const smallAt=len=>len>=130?[4,len-44]:len>=44?[(len-40)/2]:[];
+// puntas de un tramo que llegan hasta una pared: ahí lleva un segundo respaldo
+function wallEnds(i,r){const [w,h]=size(i),b=back(i,r),z=zoneAt(i,r),B=z?[z.x,z.y,z.x+z.w,z.y+z.d]:[0,0,r.w*100,r.l*100];
+  return b%2?[i.y-B[1]<=6,B[3]-i.y-h<=6]:[i.x-B[0]<=6,B[2]-i.x-w<=6]}
 function msofa(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,T=hgt(i),c=i.color||CAT[i.t][4],hi=shade(c,1.09),lo=shade(c,.86),out=[],
   add=(a,z0,z1,col)=>{if(a[2]-a[0]>1&&a[3]-a[1]>1)out.push([...a,z0,z1,col])},z3=Math.max(20,T-50),z1=z3*.52,z2=z3*.62,top=z3+50,small=z3+40;
   if(i.t==='esquina'){const z=zoneAt(i,r),B=z?[z.x,z.y,z.x+z.w,z.y+z.d]:[0,0,r.w*100,r.l*100],left=x-B[0]<=B[2]-X,up=y-B[1]<=B[3]-Y,D=Math.min(19,w*.3,h*.3);
@@ -198,16 +201,17 @@ function msofa(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,T=hgt(i),c=i.col
   const b=back(i,r),len=b%2?h:w,dep=b%2?w:h,map=(u0,u1,v0,v1)=>b===0?[x+u0,y+v0,x+u1,y+v1]:b===2?[x+u0,Y-v1,x+u1,Y-v0]:b===3?[x+v0,y+u0,x+v1,y+u1]:[X-v1,y+u0,X-v0,y+u1];
   // hay reposabrazos solo en las puntas que no tocan otro tramo del salón
   const free=u=>{const [a,c2,d,e]=map(u-3,u+3,8,dep-8);return !r.items.some(o=>{if(o===i||!MOR.includes(o.t))return false;const [ow,oh]=size(o);return o.x<d&&o.x+ow>a&&o.y<e&&o.y+oh>c2})};
-  const A=Math.min(10,len*.08),s=free(0)?A:0,e=len-(free(len)?A:0),D=Math.min(19,dep*.3);
+  const D=Math.min(19,dep*.3),A=Math.min(10,len*.08),[w0,w1]=wallEnds(i,r),a0=!w0&&free(0),a1=!w1&&free(len),s=w0?D:a0?A:0,e=len-(w1?D:a1?A:0);
   add(map(0,len,0,D),0,z1,WHITE);add(map(s,e,D,dep),0,z1,WHITE);add(map(s,e,D,dep),z1,z2,shade(WHITE,.93));add(map(0,len,0,D),z1,z3,lo);
   const n=Math.max(1,Math.round((e-s)/95));for(let k=0;k<n;k++)add(map(s+k*(e-s)/n+.8,s+(k+1)*(e-s)/n-.8,D,dep-4),z2,z3,c);
   backRow(len).forEach(([a,f],k)=>add(map(a+1,f-1,1,D),z3,top,k%2?c:hi));
   for(const u of smallAt(e-s))add(map(s+u,s+u+Math.min(40,e-s),D,D+12),z3,small,lo);
-  if(s)add(map(0,s,D,dep),0,z3+22,WHITE);if(e<len)add(map(e,len,D,dep),0,z3+22,WHITE);
+  if(a0)add(map(0,s,D,dep),0,z3+22,WHITE);if(a1)add(map(e,len,D,dep),0,z3+22,WHITE);
+  for(const [on,u,v] of [[w0,0,s],[w1,e,len]])if(on){add(map(u,v,D,dep),0,z1,WHITE);add(map(u,v,D,dep),z1,z3,lo);add(map(u+1,v-1,D,dep-1),z3,top,hi)}
   return out}
 // cuántos cojines lleva un tramo
 function cushions(i,r){if(i.t!=='sofam')return '';const [w,h]=size(i),b=back(i,r),len=b%2?h:w,row=backRow(len),big=row.filter(([a,f])=>f-a===90).length;
-  return ` · cojines: ${big} de 90×50${row.length>big?' + 1 a medida':''} y ${smallAt(len-20).length} de 40×40`}
+  const side=wallEnds(i,r).filter(Boolean).length;return ` · cojines: ${big} de 90×50${row.length>big?' + 1 a medida':''}${side?` + ${side} de lateral`:''} y ${smallAt(len-20).length} de 40×40`}
 const color=(i,r)=>i.color||CAT[i.t][4]||r.accent;
 const DEFS=`<defs><pattern id="zellige" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#2f7f86"/><path d="M20 3L25 15L37 20L25 25L20 37L15 25L3 20L15 15Z" fill="#f2e9d8"/><circle cx="20" cy="20" r="5" fill="#a3322c"/></pattern><pattern id="hidraulico" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#8fa6a3"/><path d="M20 2L38 20L20 38L2 20Z" fill="#dfe6e2"/><circle cx="20" cy="20" r="7" fill="#476b73"/></pattern></defs>`;
 const fill=f=>f==='zellige'||f==='hidraulico'?`url(#${f})`:FLOORS[f][1];
