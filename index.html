@@ -3451,6 +3451,129 @@ function proInit(){
 proInit();
 render();
 </script>
+
+<script id="mireforma-workbench">
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st=document.createElement('style');
+st.textContent='#mr-command-btn,#mr-check-btn{font-weight:650;white-space:nowrap}#mr-command-btn kbd{font:11px ui-monospace,monospace;opacity:.8;margin-left:4px}.mr-overlay{position:fixed;inset:0;z-index:10000;background:#101820a8;display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 20px;backdrop-filter:blur(5px)}.mr-dialog{width:min(720px,100%);max-height:84vh;overflow:hidden;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0005;display:flex;flex-direction:column}.mr-head{padding:15px 18px 10px;border-bottom:1px solid var(--line)}.mr-head h2{font-size:14px;color:var(--ink);margin:0 0 9px;letter-spacing:0;text-transform:none}.mr-search{width:100%;padding:12px!important;font-size:16px!important;background:var(--surface-soft)!important}.mr-results{overflow:auto;padding:8px;display:grid;gap:4px}.mr-result{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:10px 12px;border:1px solid transparent;background:transparent;border-radius:9px;gap:10px}.mr-result:hover,.mr-result:focus{background:var(--surface-soft);border-color:var(--line)}.mr-result small{color:var(--mut);font-size:11px}.mr-foot{padding:9px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--mut)}.mr-report{width:min(980px,100%);max-height:88vh}.mr-report-body{overflow:auto;padding:16px 18px}.mr-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.mr-metric{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-soft)}.mr-metric b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.mr-metric small{color:var(--mut)}.mr-issue{padding:10px 12px;border:1px solid var(--line);border-radius:9px;margin:7px 0}.mr-issue.warn{border-left:4px solid #d38b34}.mr-issue.good{border-left:4px solid #459b6c}.mr-issue button{margin:6px 6px 0 0}.mr-report table{font-size:12px}.mr-report th,.mr-report td{padding:8px 7px}@media(max-width:600px){.mr-overlay{padding:5vh 8px 10px}.mr-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.mr-head,.mr-report-body{padding:12px}}';
+document.head.append(st);
+const header=$('header');
+if(header){
+ const b=document.createElement('button');b.id='mr-command-btn';b.innerHTML='⌘ Herramientas <kbd>Ctrl K</kbd>';b.title='Buscar herramientas y acciones (Ctrl+K)';
+ const c=document.createElement('button');c.id='mr-check-btn';c.textContent='✓ Revisar proyecto';c.title='Comprobar medidas, distribución y superficies';
+ const u=$('#undo');if(u)header.insertBefore(b,u);else header.append(b);if(u)header.insertBefore(c,u);else header.append(c);
+}
+const commands=[
+['Plano 2D','Dibujar, distribuir y seleccionar muebles','plano 2d dibujo distribución','#v2'],
+['Vista 3D','Ver la habitación en tres dimensiones','3d perspectiva','#v3'],
+['Casa completa','Plantas, habitaciones y muros','casa plantas muros','#vc'],
+['Presupuesto','Calcular materiales y costes','costes materiales presupuesto','#v5'],
+['Revisión y fotos','Fotos, mediciones y notas de obra','fotos revisión notas cámara','#v6'],
+['Dibujar tabique','Trazar una pared interior','pared tabique muro','#twall'],
+['Construir habitación','Dibujar una nueva estancia','habitación estancia construir','#troom'],
+['Medir plano','Medir distancias sobre el plano','medir regla distancia','#meas'],
+['Mostrar u ocultar medidas','Ver cotas del plano','cotas dimensiones','#cotas'],
+['Cuadrícula','Activar o desactivar la cuadrícula','rejilla grid','#grid'],
+['Vista realista','Materiales, luces y sombras 3D','realista render materiales','#breal'],
+['Recorrer por dentro','Caminar por la habitación','recorrido caminar interior','#walk'],
+['Ver casa en 3D','Vista tridimensional de la vivienda','casa completa render','#house3d'],
+['Duplicar habitación','Crear una copia con sus muebles','copiar duplicar estancia','#dup'],
+['Montar cocina completa','Añadir módulos de cocina','cocina módulos','.kitall'],
+['Diseñar mueble a medida','Crear armarios, mesas y muebles propios','mueble armario personalizado','#dsbtn'],
+['Presupuesto profesional','Crear documento de presupuesto','oferta cliente pdf','#qbtn'],
+['Deshacer','Revertir el último cambio','atrás undo','#undo'],
+['Rehacer','Repetir el último cambio','adelante redo','#redo'],
+['Guardar proyecto en archivo','Descargar copia JSON del proyecto','guardar exportar backup json','#fsave'],
+['Abrir proyecto','Importar un proyecto guardado','abrir importar json','#fopen'],
+['Guardar imagen','Exportar el plano como imagen','png imagen captura','#png'],
+['Imprimir o PDF','Imprimir el plano','pdf imprimir','#print'],
+['Pantalla completa','Aprovechar toda la pantalla','fullscreen ampliar','#full'],
+['Después de la obra','Comparar el antes y el después','antes después reforma','#afterb'],
+['Copiar copia de seguridad','Generar copia de seguridad en texto','backup copia seguridad','#exp']
+];
+let overlay=null,results=[],active=0;
+function closePalette(){if(overlay){overlay.remove();overlay=null}}
+function catalogCommands(q){
+ const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ if(!$('#catalog'))return [];
+ return [...$('#catalog').querySelectorAll('details button')].filter(b=>!b.classList.contains('kitall')&&!b.hidden).map(b=>b.textContent.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i&&(!q||norm(v).includes(norm(q)))).slice(0,30).map(v=>({label:'Añadir: '+v,desc:'Colocar en la habitación activa',catalog:v}));
+}
+function run(c){
+ closePalette();
+ if(c.catalog){const field=$('#find');if(field){field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));const btn=[...$('#catalog').querySelectorAll('button')].find(x=>x.textContent.trim()===c.catalog);if(btn){btn.click();return}field.value=c.catalog;field.dispatchEvent(new Event('input',{bubbles:true}))}return}
+ const el=$(c.selector);if(el)el.click();
+}
+function draw(){
+ if(!overlay)return;
+ const q=$('.mr-search',overlay).value.trim(),norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const a=commands.map(x=>({label:x[0],desc:x[1],keywords:x[2],selector:x[3]})).filter(x=>!q||norm(x.label+' '+x.desc+' '+x.keywords).includes(norm(q)));
+ results=[...a,...(q?catalogCommands(q):[])];active=Math.min(active,Math.max(0,results.length-1));
+ const box=$('.mr-results',overlay);
+ box.innerHTML=results.length?results.map((x,i)=>'<button class="mr-result" data-index="'+i+'"><span><b>'+esc(x.label)+'</b><br><small>'+esc(x.desc)+'</small></span><small>'+(x.catalog?'Catálogo':'Acción')+'</small></button>').join(''):'<p class="note" style="padding:14px">No hay resultados. Prueba con otra palabra.</p>';
+ box.querySelectorAll('[data-index]').forEach(btn=>{btn.classList.toggle('on',+btn.dataset.index===active);btn.onclick=()=>run(results[+btn.dataset.index])});
+}
+function openPalette(){
+ closePalette();overlay=document.createElement('div');overlay.className='mr-overlay';
+ overlay.innerHTML='<section class="mr-dialog" role="dialog" aria-modal="true" aria-label="Herramientas de Mi Reforma"><div class="mr-head"><h2>¿Qué quieres hacer?</h2><input class="mr-search" type="search" autocomplete="off" placeholder="Busca una herramienta, mueble o acción…" aria-label="Buscar herramientas"></div><div class="mr-results"></div><div class="mr-foot">↑ ↓ para moverte · Enter para abrir · Esc para cerrar · Ctrl+K para volver</div></section>';
+ document.body.append(overlay);overlay.addEventListener('pointerdown',e=>{if(e.target===overlay)closePalette()});
+ const input=$('.mr-search',overlay);input.addEventListener('input',()=>{active=0;draw()});
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closePalette()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=(active+(e.key==='ArrowDown'?1:-1)+Math.max(1,results.length))%Math.max(1,results.length);draw()}else if(e.key==='Enter'){e.preventDefault();if(results[active])run(results[active])}});
+ draw();input.focus();
+}
+function download(name,content,type){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)}
+function review(){
+ let state;try{state=S}catch(e){alert('No se pudo leer el proyecto actual.');return}
+ const rooms=state.rooms||[],issues=[],rows=[];let area=0,wallArea=0,count=0,unpriced=0;
+ const round=n=>Math.round(n*100)/100;
+ for(const r of rooms){
+  const w=+r.w||0,l=+r.l||0,h=+r.h||0,a=w*l;area+=a;wallArea+=2*(w+l)*h;
+  const items=r.items||[];count+=items.length;rows.push({name:r.name||'Habitación',level:r.level??0,w,l,h,area:a,count:items.length,floor:r.floor||''});
+  if(w<1||l<1)issues.push({room:r.name,kind:'warn',msg:'La estancia tiene una dimensión inferior a 1 metro.'});
+  if(!items.some(i=>['puerta','arco'].includes(i.t)))issues.push({room:r.name,kind:'warn',msg:'No hay ninguna puerta o arco registrado. Comprueba los accesos.'});
+  for(const i of items){
+   if(['zona','alfombra','claraboya','viga','altillo'].includes(i.t)||(typeof isOpening==='function'&&isOpening(i)))continue;
+   let d;try{d=size(i)}catch(e){continue}
+   const x=+i.x||0,y=+i.y||0,iw=+d[0]||0,ih=+d[1]||0;
+   if(x< -1||y< -1||x+iw>w*100+1||y+ih>l*100+1)issues.push({room:r.name,kind:'warn',msg:(i.name||i.t)+': parece quedar fuera de los límites de la estancia.'});
+   try{if(typeof tooTall==='function'&&tooTall(i,r))issues.push({room:r.name,kind:'warn',msg:(i.name||i.t)+': supera la altura disponible del techo.'})}catch(e){}
+   if(i.price==null&&i.own!=='tengo'&&i.t!=='tabique')unpriced++;
+  }
+  const furniture=items.filter(i=>{try{return typeof plain==='function'?plain(i):!['zona','tabique','puerta','ventana','arco'].includes(i.t)}catch(e){return false}});
+  for(let a1=0;a1<furniture.length;a1++)for(let b1=a1+1;b1<furniture.length;b1++){
+   const x=furniture[a1],y=furniture[b1];let dx,dy;try{dx=size(x);dy=size(y)}catch(e){continue}
+   const overlap=Math.min(x.x+dx[0],y.x+dy[0])-Math.max(x.x,y.x)>4&&Math.min(x.y+dx[1],y.y+dy[1])-Math.max(x.y,y.y)>4;
+   if(overlap)issues.push({room:r.name,kind:'warn',msg:'Posible solapamiento: '+(x.name||x.t)+' y '+(y.name||y.t)+'.'});
+  }
+ }
+ const unique=[...new Map(issues.map(x=>[x.room+'|'+x.msg,x])).values()];
+ let html='<div class="mr-overlay" id="mr-report"><section class="mr-dialog mr-report" role="dialog" aria-modal="true" aria-label="Revisión del proyecto"><div class="mr-head"><div class="row"><div class="sp"><h2>Revisión inteligente del proyecto</h2><small class="note">Comprobación orientativa; no sustituye una revisión técnica ni mediciones en obra.</small></div><button id="mr-report-close">✕ Cerrar</button></div></div><div class="mr-report-body"><div class="mr-metrics"><div class="mr-metric"><b>'+rooms.length+'</b><small>Estancias</small></div><div class="mr-metric"><b>'+round(area)+' m²</b><small>Superficie de suelo</small></div><div class="mr-metric"><b>'+round(wallArea)+' m²</b><small>Paredes brutas estimadas</small></div><div class="mr-metric"><b>'+count+'</b><small>Elementos colocados</small></div></div><h3>Estancias y superficies</h3><div style="overflow:auto"><table><thead><tr><th>Estancia</th><th>Planta</th><th>Ancho</th><th>Largo</th><th>Alto</th><th>Suelo</th><th>Elementos</th></tr></thead><tbody>';
+ rows.forEach(r=>{html+='<tr><td>'+esc(r.name)+'</td><td>'+esc(String(r.level))+'</td><td>'+round(r.w)+' m</td><td>'+round(r.l)+' m</td><td>'+round(r.h)+' m</td><td>'+round(r.area)+' m²</td><td>'+r.count+'</td></tr>'});
+ html+='</tbody></table></div><h3 style="margin-top:20px">Comprobaciones</h3>';
+ html+=unique.length?unique.map(x=>'<div class="mr-issue warn"><b>'+esc(x.room)+'</b><div>'+esc(x.msg)+'</div></div>').join(''):'<div class="mr-issue good"><b>Sin incidencias geométricas detectadas</b><div>La revisión básica no ha encontrado elementos fuera de la estancia ni solapamientos evidentes.</div></div>';
+ html+='<div class="mr-issue"><b>Presupuesto</b><div>'+(unpriced?unpriced+' elemento(s) sin precio definido. Completa sus precios en el inspector para mejorar la estimación.':'Todos los elementos revisados tienen precio o están marcados como ya disponibles.')+'</div><div class="note">Paredes brutas estimadas: perímetro × altura. No descuenta puertas ni ventanas y no contempla huecos, pilares o geometrías especiales.</div></div><div class="row" style="margin-top:14px"><button id="mr-export-rooms">Exportar mediciones CSV</button><button id="mr-go-budget">Abrir presupuesto</button><button id="mr-go-review">Abrir revisión y fotos</button></div></div></section></div>';
+ $('#mr-report')?.remove();document.body.insertAdjacentHTML('beforeend',html);
+ $('#mr-report-close').onclick=()=>$('#mr-report')?.remove();
+ $('#mr-report').onclick=e=>{if(e.target.id==='mr-report')$('#mr-report')?.remove()};
+ $('#mr-go-budget').onclick=()=>{$('#mr-report')?.remove();$('#v5')?.click()};
+ $('#mr-go-review').onclick=()=>{$('#mr-report')?.remove();$('#v6')?.click()};
+ $('#mr-export-rooms').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',n=v=>String(round(v)).replace('.',',');const csv=[['Estancia','Planta','Ancho m','Largo m','Alto m','Superficie suelo m2','Elementos','Suelo'],...rows.map(r=>[q(r.name),q(r.level),n(r.w),n(r.l),n(r.h),n(r.area),r.count,q(r.floor)])].map(r=>r.join(';')).join('\r\n');download('mediciones-'+(state.pname||'proyecto').replace(/[^\w-]+/g,'-')+'.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+}
+$('#mr-command-btn')?.addEventListener('click',openPalette);
+$('#mr-check-btn')?.addEventListener('click',review);
+document.addEventListener('keydown',e=>{
+ const t=e.target,editing=t&&(/INPUT|TEXTAREA|SELECT/.test(t.tagName)||t.isContentEditable);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPalette();return}
+ if(e.key==='Escape'&&overlay){closePalette();return}
+ if(editing)return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#fsave')?.click()}
+ if(e.key==='?'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openPalette()}
+});
+})();
+</script>
+
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
 </body>
 </html>
