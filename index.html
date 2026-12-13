@@ -632,7 +632,7 @@ function regCustom(s){s.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c
 function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;regCustom(s);
   s.rooms=s.rooms.map(r=>({id:uid(),_old:r.id,name:String(r.name||'Habitación'),px:r.px==null?null:num(r.px,-20000,20000,0),py:num(r.py,-20000,20000,0),w:num(r.w,1,20,4),l:num(r.l,1,20,4),h:num(r.h,1.8,6,2.6),h2:Math.min(num(r.h2,.3,6,1.2),num(r.h,1.8,6,2.6)),roof:['un','dos'].includes(r.roof)?r.roof:'plano',axis:r.axis==='y'?'y':'x',flip:!!r.flip,wc:[0,1,2,3].map(n=>/^#[0-9a-f]{6}$/i.test(r.wc&&r.wc[n])?r.wc[n]:''),level:Math.round(num(r.level,-1,3,0)),wall:hex(r.wall),accent:hex(r.accent),floor:FLOORS[r.floor]?r.floor:'roble',
     photos:(r.photos||[]).filter(p=>String(p).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(p)),
-    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),st:i.st&&typeof i.st==='object'?{shape:String(i.st.shape||''),n:+i.st.n||0,rail:String(i.st.rail||''),open:!!i.st.open,turn:i.st.turn==='izq'?'izq':'der',nh:+i.st.nh||0,fit:i.st.fit==null?undefined:+i.st.fit}:undefined,floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,lock:!!i.lock,sh:i.sh?String(i.sh).slice(0,20):undefined,tw:!!i.tw||undefined,dp:num(i.dp,0,1,.5),hg:!!(i.hg??(i.t==='puerta'&&i.dp>=.99)),out:!!i.out,v:VAR.puerta[i.v]&&i.t==='tabique'||VAR[i.t]?.[i.v]?i.v:'',blind:!!i.blind,bars:!!i.bars,demo:!!i.demo,hz:i.hz?num(i.hz,5,600,0):0,z0:i.z0==null?null:num(i.z0,0,500,95),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
+    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),st:i.st&&typeof i.st==='object'?{shape:String(i.st.shape||''),n:+i.st.n||0,rail:String(i.st.rail||''),open:!!i.st.open,land:i.st.land==null?undefined:Math.max(0,Math.min(2,Math.round(+i.st.land)||0)),l1:+i.st.l1||undefined,l2:+i.st.l2||undefined,w1:+i.st.w1||undefined,w2:+i.st.w2||undefined,ld:+i.st.ld||undefined,gap:i.st.gap==null?undefined:+i.st.gap||0,wn:+i.st.wn||undefined,per:Array.isArray(i.st.per)?i.st.per.slice(0,3).map(Number):undefined,turn:i.st.turn==='izq'?'izq':'der',nh:+i.st.nh||0,fit:i.st.fit==null?undefined:+i.st.fit}:undefined,floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,lock:!!i.lock,sh:i.sh?String(i.sh).slice(0,20):undefined,tw:!!i.tw||undefined,dp:num(i.dp,0,1,.5),hg:!!(i.hg??(i.t==='puerta'&&i.dp>=.99)),out:!!i.out,v:VAR.puerta[i.v]&&i.t==='tabique'||VAR[i.t]?.[i.v]?i.v:'',blind:!!i.blind,bars:!!i.bars,demo:!!i.demo,hz:i.hz?num(i.hz,5,600,0):0,z0:i.z0==null?null:num(i.z0,0,500,95),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
   s.cur=(s.rooms.find(r=>r._old===s.cur)||s.rooms[0]).id;s.rooms.forEach(r=>delete r._old);const P=s.plan;s.plan=P&&String(P.src).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(P.src)?{src:P.src,w:num(P.w,2,100,10),ratio:num(P.ratio,.05,20,1)}:null;s.pname=String(s.pname||'Mi casa');s.labor=!!s.labor;s.walls=(Array.isArray(s.walls)?s.walls:[]).map(w=>({id:uid(),x:num(w.x,-20000,20000,0),y:num(w.y,-20000,20000,0),len:num(w.len,10,5000,200),v:!!w.v,t:num(w.t,5,60,10),h:num(w.h,50,600,250),demo:!!w.demo,level:Math.round(num(w.level,-1,3,0)),ops:(Array.isArray(w.ops)?w.ops:[]).filter(o=>isOpening(o)).map(o=>({t:o.t,pos:num(o.pos,0,5000,0),w:num(o.w,30,500,90),hg:!!o.hg,out:!!o.out,v:VAR[o.t]?.[o.v]?o.v:''}))}));s.checks=s.checks||{};s.prices=s.prices||{};s.have=s.have||{};s.extra=(Array.isArray(s.extra)?s.extra:[]).map(x=>({id:uid(),_o:x.id,name:String(x.name),q:num(x.q,0,1e5,1),p:num(x.p,0,1e5,0)}));
   s.extra.forEach(x=>{for(const o of [s.have,s.prices])if('x:'+x._o in o){o['x:'+x.id]=o['x:'+x._o];delete o['x:'+x._o]}delete x._o});return s}
 let S,DB,selId=null,view=2,drag=null,zoom=1;
@@ -2796,43 +2796,83 @@ const isStair=i=>['escalera','escalera_l','escalera_u','x_escalera_caracol'].inc
 // peldaños de unos 18 cm como máximo para la altura que hay que subir
 const autoSteps=h=>Math.max(3,Math.ceil(h/18)),stepRange=h=>[Math.max(3,Math.ceil(h/20.5)),Math.max(3,Math.floor(h/14))];
 const STAIRS={recta:'Recta',L:'En L',U:'En U (ida y vuelta)',caracol:'De caracol'};
-function stairOpt(i){const s=i.st||{},h=Math.min(600,hgt(i));return {shape:STAIRS[s.shape]?s.shape:{x_escalera_caracol:'caracol',escalera_l:'L',escalera_u:'U'}[i.t]||'recta',
+// largo de cada tramo y ancho de paso, según el tamaño de la pieza
+function stairLay(i,shape,land){const s=i.st||{},W=i.w,D=i.d,q=(v,a,b)=>Math.max(a,Math.min(v,b));
+  if(shape==='recta'){if(!land)return {w1:W,w2:W,ld:0,gap:0,lens:[D]};const ld=Math.min(s.ld||Math.min(W,100),D*.5),a=s.l1||1,b=s.l2||1;return {w1:W,w2:W,ld,gap:0,lens:[(D-ld)*a/(a+b),(D-ld)*b/(a+b)]}}
+  // en L cada tramo tiene su ancho y el giro mide ancho 1 × ancho 2
+  if(shape==='L'){const def=Math.min(95,Math.min(W,D)*.5),w1=q(s.w1||def,20,W-20),w2=q(s.w2||def,20,D-20);return {w1,w2,ld:w2,gap:0,lens:[D-w2,W-w1]}}
+  // en U: ancho 1 + hueco + ancho 2
+  if(shape==='U'){const two=land===2,gap=q(s.gap!=null?s.gap:two?84:10,two?25:0,Math.max(two?25:0,W-80)),a=s.w1||1,b=s.w2||1,w1=(W-gap)*a/(a+b),w2=W-gap-w1,
+      ld=Math.min(s.ld||Math.min(two?Math.max(w1,w2):w1,D*.35),D*.6),l=s.l1||1,r=s.l2||1,m=Math.max(l,r),x=(D-ld)*l/m,y=(D-ld)*r/m;return {w1,w2,ld,gap,lens:two?[x,gap,y]:[x,y]}}
+  return {w1:W/2,w2:W/2,ld:0,gap:0,lens:[]}}
+// el giro cuenta como un peldaño si es descansillo, o 3 (L) y 6 (U) en abanico
+const turnSteps=(shape,land,wn)=>shape==='caracol'?0:land?(shape==='U'?land:1):shape==='L'||shape==='U'?wn||(shape==='L'?3:6):0;
+// número de peldaños: sale de la altura y del largo disponible (2 alturas + 1 huella = 63 cm)
+function bestSteps(h,len,turn){if(!len)return autoSteps(h);const lo=Math.max(3,turn+2,Math.ceil(h/19)),hi=Math.max(lo,Math.floor(h/15));let best=lo,err=1e9;
+  for(let n=lo;n<=hi;n++){const e=Math.abs(2*h/n+len/(n-turn)-63);if(e<err-.01){err=e;best=n}}return best}
+function stairOpt(i){const s=i.st||{},h=Math.min(600,hgt(i)),shape=STAIRS[s.shape]?s.shape:{x_escalera_caracol:'caracol',escalera_l:'L',escalera_u:'U'}[i.t]||'recta',
+  land=s.land==null?(shape==='L'||shape==='U'?1:0):shape==='U'?s.land:Math.min(1,s.land),lay=stairLay(i,shape,land),turnN=turnSteps(shape,land,s.wn),
+  // peldaños elegidos tramo por tramo
+  per=Array.isArray(s.per)&&s.nh===h&&s.per.length===lay.lens.length?s.per.map(v=>Math.max(1,Math.min(30,Math.round(v)||1))):null;
   // el número elegido a mano solo vale para la altura con la que se eligió
-  n:s.n&&s.nh===h?Math.max(3,Math.min(40,Math.round(s.n))):autoSteps(h),rail:['ambos','izq','der','no'].includes(s.rail)?s.rail:'ambos',open:!!s.open,turn:s.turn==='izq'?'izq':'der',h}}
+  return {shape,land,lay,turnN,per,n:per?per.reduce((a,b)=>a+b,0)+turnN:s.n&&s.nh===h?Math.max(3,turnN+2,Math.min(40,Math.round(s.n))):bestSteps(h,lay.lens.reduce((a,b)=>a+b,0),turnN),rail:['ambos','izq','der','no'].includes(s.rail)?s.rail:'ambos',open:!!s.open,turn:s.turn==='izq'?'izq':'der',h}}
 // peldaños en coordenadas de la habitación: contorno, altura arriba y abajo, y puntos de barandilla
 function stairGeo(i){const o=stairOpt(i),W=i.w,D=i.d,[x,y]=[i.x,i.y],rot=((i.r||0)%360+360)%360,
     map=(lx,ly)=>{if(o.turn==='izq')lx=W-lx;return rot===90?[x+D-ly,y+lx]:rot===180?[x+W-lx,y+D-ly]:rot===270?[x+ly,y+W-lx]:[x+lx,y+ly]},
-    rect=(a,b,A,B)=>[map(a,b),map(A,b),map(A,B),map(a,B)],steps=[],rails={izq:[],der:[]},rise=o.h/o.n;
+    rect=(a,b,A,B)=>[map(a,b),map(A,b),map(A,B),map(a,B)],steps=[],rails={izq:[],der:[]},rise=o.h/o.n,sections=[];
   const add=(poly,k,thick)=>{const top=rise*(k+1);steps.push({poly,z1:top,z0:o.open?top-6:Math.max(0,top-(thick||rise+14))})};
   const rail=(side,lx,ly,z)=>rails[side].push([...map(lx,ly),z]);
   if(o.shape==='caracol'){const cx=W/2,cy=D/2,R=Math.min(W,D)/2,sweep=Math.PI*1.75,da=sweep/o.n;
     for(let k=0;k<o.n;k++){const a=Math.PI/2+k*da,P=(t,r)=>map(cx+Math.cos(t)*r,cy+Math.sin(t)*r);add([P(a,8),P(a,R),P(a+da/2,R),P(a+da,R),P(a+da,8)],k,7);rail('der',cx+Math.cos(a+da/2)*(R-4),cy+Math.sin(a+da/2)*(R-4),rise*(k+1))}
-    return {o,steps,rails,rise,tread:sweep*R*.66/o.n,pole:map(cx,cy),path:Array.from({length:21},(_,k)=>{const a=Math.PI/2+sweep*k/20;return map(cx+Math.cos(a)*R*.62,cy+Math.sin(a)*R*.62)})}}
-  // tramos: cada uno [desde, hasta, ancho] sobre una línea; las mesetas son un peldaño grande
-  let flights,fw;
-  if(o.shape==='recta'){fw=W;flights=[{a:[W/2,D],b:[W/2,0]}]}
-  else if(o.shape==='L'){fw=Math.min(95,Math.min(W,D)*.5);flights=[{a:[fw/2,D],b:[fw/2,fw]},{land:[0,0,fw,fw]},{a:[fw,fw/2],b:[W,fw/2]}]}
-  else{fw=(W-8)/2;const top=Math.min(fw,D*.35);flights=[{a:[fw/2,D],b:[fw/2,top]},{land:[0,0,W,top]},{a:[W-fw/2,top],b:[W-fw/2,D]}]}
-  const runs=flights.filter(f=>!f.land),len=runs.map(f=>Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])),total=len.reduce((a,b)=>a+b,0),lands=flights.length-runs.length;
-  let left=Math.max(runs.length,o.n-lands),k=0,ri=0,path=[];
+    return {o,steps,rails,rise,sections,turns:[],tread:sweep*R*.66/o.n,pole:map(cx,cy),path:Array.from({length:21},(_,k)=>{const a=Math.PI/2+sweep*k/20;return map(cx+Math.cos(a)*R*.62,cy+Math.sin(a)*R*.62)})}}
+  // tramos rectos y, entre ellos, los giros: descansillo (un peldaño grande) o abanico
+  const {w1,w2,ld,gap,lens}=o.lay,turns=[];let flights;
+  if(o.shape==='recta')flights=o.land?[{a:[W/2,D],b:[W/2,D-lens[0]],w:W},{turn:[0,D-lens[0]-ld,W,D-lens[0]],mid:1},{a:[W/2,D-lens[0]-ld],b:[W/2,0],w:W}]:[{a:[W/2,D],b:[W/2,0],w:W}];
+  else if(o.shape==='L')flights=[{a:[w1/2,D],b:[w1/2,w2],w:w1},{turn:[0,0,w1,w2],pivot:[w1,w2],end:1.5,rails:[['izq',5,5]]},{a:[w1,w2/2],b:[W,w2/2],w:w2}];
+  else{const first={a:[w1/2,ld+lens[0]],b:[w1/2,ld],w:w1},last={a:[W-w2/2,ld],b:[W-w2/2,ld+lens[lens.length-1]],w:w2};
+    flights=o.land===2?[first,{turn:[0,0,w1,ld],rails:[['izq',5,5]]},{a:[w1,ld/2],b:[w1+gap,ld/2],w:ld},{turn:[W-w2,0,W,ld],rails:[['izq',W-5,5]]},last]:
+      [first,{turn:[0,0,W,ld],pivot:[w1+gap/2,ld],end:2,rails:[['izq',5,5],['izq',W-5,5]]},last]}
+  const total=lens.reduce((a,b)=>a+b,0)||1,runs=lens.length,treadsN=Math.max(runs,o.n-o.turnN);
+  let left=treadsN,k=0,ri=0,path=[];
   for(const f of flights){
-    if(f.land){const [a,b,A,B]=f.land;add(rect(a,b,A,B),k++,14);path.push(map((a+A)/2,(b+B)/2));
-      if(o.shape==='L'){rail('izq',5,5,rise*k)}else{rail('izq',5,5,rise*k);rail('izq',W-5,5,rise*k)}continue}
-    const L=len[ri],n=ri===runs.length-1?left:Math.max(1,Math.min(left-(runs.length-1-ri),Math.round((o.n-lands)*L/total)));left-=n;ri++;
-    const ux=(f.b[0]-f.a[0])/L,uy=(f.b[1]-f.a[1])/L,nx=-uy,ny=ux,tr=L/n,h=fw/2;path.push(map(...f.a),map(...f.b));
+    if(f.turn){const [a,b,A,B]=f.turn,first=k;
+      if(o.land){add(rect(a,b,A,B),k++,14);path.push(map((a+A)/2,(b+B)/2));
+        if(f.mid){rail('izq',4,(b+B)/2,rise*k);rail('der',W-4,(b+B)/2,rise*k)}else for(const [side,x,y] of f.rails)rail(side,x,y,rise*k)}
+      else{const [px,py]=f.pivot,from=Math.PI,to=Math.PI*f.end,da=(to-from)/o.turnN,
+          hit=t=>{const dx=Math.cos(t),dy=Math.sin(t),u=Math.min(dx<-1e-9?(a-px)/dx:1e9,dx>1e-9?(A-px)/dx:1e9,dy<-1e-9?(b-py)/dy:1e9);return [px+dx*u,py+dy*u]},
+          corners=[[a,b],[A,b]].map(c=>({c,t:Math.atan2(c[1]-py,c[0]-px)+2*Math.PI}));
+        for(let s=0;s<o.turnN;s++){const t0=from+s*da,t1=t0+da;
+          add([[px,py],hit(t0),...corners.filter(q=>q.t>t0+1e-6&&q.t<t1-1e-6).map(q=>q.c),hit(t1)].map(p=>map(...p)),k++);
+          const e=hit(t0+da/2),m=[px+(e[0]-px)*.92,py+(e[1]-py)*.92];rail('izq',...m,rise*k);path.push(map(px+(e[0]-px)*.55,py+(e[1]-py)*.55))}}
+      turns.push({step:first+1,steps:k-first,z:rise*(first+1),z1:rise*k});continue}
+    const L=lens[ri],n=o.per?o.per[ri]:ri===runs-1?left:Math.max(1,Math.min(left-(runs-1-ri),Math.round(treadsN*L/total)));left-=n;ri++;sections.push({len:L,n,tread:L/n});
+    const ux=Math.sign(Math.round(f.b[0]-f.a[0])),uy=ux?0:Math.sign(f.b[1]-f.a[1])||-1,nx=-uy,ny=ux,tr=L/n,h=f.w/2;path.push(map(...f.a),map(...f.b));
     for(let s=0;s<n;s++){const p=[f.a[0]+ux*tr*s,f.a[1]+uy*tr*s],q=[p[0]+ux*tr,p[1]+uy*tr];
       add(rect(Math.min(p[0],q[0])-Math.abs(nx)*h,Math.min(p[1],q[1])-Math.abs(ny)*h,Math.max(p[0],q[0])+Math.abs(nx)*h,Math.max(p[1],q[1])+Math.abs(ny)*h),k++);
       // nx,ny apunta a la derecha de quien sube (con y hacia abajo)
       const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;rail('der',mx+nx*(h-4),my+ny*(h-4),rise*k);rail('izq',mx-nx*(h-4),my-ny*(h-4),rise*k)}}
-  return {o,steps,rails,rise,tread:(total)/Math.max(1,o.n-lands),path}}
+  return {o,steps,rails,rise,sections,turns,tread:Math.min(...sections.map(q=>q.tread)),path}}
 const railSides=g=>g.o.shape==='caracol'?(g.o.rail==='no'?[]:['der']):g.o.rail==='no'?[]:g.o.rail==='ambos'?['izq','der']:[g.o.turn==='izq'?(g.o.rail==='izq'?'der':'izq'):g.o.rail];
 // da a la escalera el largo y el ancho que piden sus peldaños (26 cm de huella), sin salirse de la habitación
-function sizeStair(i,r){const {n,shape}=stairOpt(i),turned=i.r%180,across=(turned?r.l:r.w)*100,along=(turned?r.w:r.l)*100,T=26,F=90;let w,d;
-  if(shape==='recta'){w=Math.max(70,Math.min(i.w,120));d=(n-1)*T}
-  else if(shape==='L'){const first=Math.ceil((n-1)*.6);d=F+first*T;w=F+(n-1-first)*T}
-  else if(shape==='U'){w=2*F+8;d=F+Math.ceil((n-2)/2)*T}
+function sizeStair(i,r){i.st={...i.st,l1:undefined,l2:undefined,ld:undefined};
+  let o=stairOpt(i);const h=o.h,n=o.per||i.st.n&&i.st.nh===h?o.n:Math.max(autoSteps(h),o.turnN+2),turned=i.r%180,across=(turned?r.l:r.w)*100,along=(turned?r.w:r.l)*100,
+    T=Math.max(25,Math.min(29,63-2*h/n)),F1=i.st.w1||90,F2=i.st.w2||90,S=n-o.turnN;let w,d;
+  if(o.shape==='recta'){w=i.st.w1||Math.max(70,Math.min(i.w,120));d=S*T+(o.land?Math.min(w,100):0)}
+  else if(o.shape==='L'){const first=o.per?o.per[0]:Math.ceil(S*.6);i.st={...i.st,w1:F1,w2:F2};d=F2+first*T;w=F1+(S-first)*T}
+  else if(o.shape==='U'){const two=o.land===2,gap=i.st.gap!=null?i.st.gap:two?84:10,mid=two?(o.per?o.per[1]:Math.max(1,Math.round(gap/T))):0,ld=two?Math.max(F1,F2):F1,
+      side=o.per?Math.max(o.per[0],o.per[o.per.length-1]):Math.ceil((S-mid)/2);i.st={...i.st,ld};w=F1+Math.max(two?25:0,gap)+F2;d=ld+side*T}
   else{w=d=Math.max(150,Math.min(200,i.w))}
   i.w=Math.round(Math.min(w,across));i.d=Math.round(Math.min(d,along));i.st={...i.st,fit:hgt(i)};fit(i,r)}
+// cambia el largo de un tramo, un ancho, el hueco o el fondo del descansillo
+function stairSet(i,what,v,r){const o=stairGeo(i).o,l=[...o.lay.lens];let {w1,w2,ld,gap}=o.lay;const two=o.shape==='U'&&o.land===2;
+  v=Math.round(Math.max(what==='gap'?0:what==='ld'||what[0]==='w'?50:25,Math.min(900,v)));
+  if(what[0]==='l'&&what!=='ld'){const k=+what[1];if(two&&k===1)gap=v;else l[k]=v}
+  else if(what==='w1'){w1=v;if(o.shape==='recta')w2=v}else if(what==='w2')w2=v;else if(what==='ld')ld=v;else if(what==='gap')gap=v;
+  const st={...i.st};
+  if(o.shape==='recta'){i.w=Math.round(w1);i.d=Math.round(o.land?l[0]+l[1]+ld:l[0]);st.w1=w1;if(o.land)Object.assign(st,{l1:l[0],l2:l[1],ld})}
+  else if(o.shape==='L'){i.d=Math.round(l[0]+w2);i.w=Math.round(l[1]+w1);Object.assign(st,{w1,w2})}
+  else{if(two)gap=Math.max(25,gap);const a=l[0],b=l[l.length-1];i.w=Math.round(w1+gap+w2);i.d=Math.round(Math.max(a,b)+ld);Object.assign(st,{w1,w2,gap,ld,l1:a,l2:b})}
+  st.fit=hgt(i);i.st=st;fit(i,r)}
 let seenStairs=false;
 function tendStairs(){for(const r of S.rooms)for(const i of r.items.filter(isStair)){
     if(!i.st||i.st.fit==null){
@@ -3042,17 +3082,28 @@ function shaped2(grp,i,r,c,cx,cz){const known=['silla','mesa','centro','escritor
 
 // ---------- botones y editor ----------
 function stairPanel(){const box=$('sel'),i=room().items.find(i=>i.id===selId);$('stairbox')?.remove();if(!i||!isStair(i))return;const g=stairGeo(i),o=g.o,[lo,hi]=stepRange(o.h),
-    sel=(id,t,list,v)=>`<label>${t}<select id="${id}">${Object.entries(list).map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select></label>`,
-    ok=g.rise<=19.5&&g.tread>=23.5;
-  box.insertAdjacentHTML('beforeend',`<div id="stairbox"><b>Modelar la escalera</b>${sel('stsh','Forma',STAIRS,o.shape)}<label>Altura que sube (cm)<input id="sth" type="number" min="40" max="600" value="${o.h}"></label><button id="stceil">Hasta la planta de arriba</button><p class="note"><b>${o.n} peldaños</b> de ${g.rise.toFixed(1)} cm de alto y ${g.tread.toFixed(0)} cm de fondo.${ok?' Cómoda de subir.':' Incómoda: no hay sitio suficiente; agranda la habitación o prueba en L o en U.'}</p><label>Peldaños (de ${lo} a ${hi})<input id="stn" type="number" min="${lo}" max="${hi}" value="${o.n}"></label><button id="stsize">Ajustar tamaño a los peldaños</button>${sel('strail','Barandilla',{ambos:'A los dos lados',izq:'A la izquierda',der:'A la derecha',no:'Sin barandilla'},o.rail)}${sel('stturn','Gira hacia',{der:'La derecha',izq:'La izquierda'},o.turn)}${sel('stopen','Estilo',{0:'Cerrada (con contrahuella)',1:'Abierta (peldaños al aire)'},o.open?'1':'0')}</div>`);
+    sel=(id,t,list,v)=>`<label>${t}<select id="${id}">${list.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select></label>`,
+    num=(id,t,v,a=25,b=900)=>`<label>${t}<input id="${id}" type="number" min="${a}" max="${b}" value="${Math.round(v)}"></label>`,
+    flat=o.shape!=='caracol',U=o.shape==='U',L=o.shape==='L',fan=(L||U)&&!o.land,two=U&&o.land===2,many=g.sections.length>1,turned=i.r%180,r=room(),over=i.w>(turned?r.l:r.w)*100+1||i.d>(turned?r.w:r.l)*100+1,
+    ok=g.rise<=19.5&&g.tread>=23.5,name=k=>!many?'Tramo':two&&k===1?'Tramo del medio':`Tramo ${two&&k===2?3:k+1}`;
+  box.insertAdjacentHTML('beforeend',`<div id="stairbox"><b>Modelar la escalera</b>${sel('stsh','Forma',Object.entries(STAIRS),o.shape)}${flat?sel('stland',o.shape==='recta'?'Descansillo':'En el giro',o.shape==='recta'?[['0','Sin descansillo'],['1','Con descansillo']]:U?[['1','Un descansillo'],['2','Dos descansillos y un tramo en medio'],['0','Sin descansillo (en abanico)']]:[['1','Con descansillo'],['0','Sin descansillo (en abanico)']],String(o.land)):''}<label>Altura que sube (cm)<input id="sth" type="number" min="40" max="600" value="${o.h}"></label><button id="stceil">Hasta la planta de arriba</button>
+  <p class="note"><b>${o.n} peldaños</b> de ${g.rise.toFixed(1)} cm de alto.${flat?'':` ${g.tread.toFixed(0)} cm de fondo.`}${g.sections.map((q,k)=>`<br>${name(k)}: ${q.n} peldaños de ${q.tread.toFixed(0)} cm de huella`).join('')}${g.turns.map((t,k)=>`<br>${o.land?`Descansillo${two?' '+(k+1):''}: peldaño ${t.step}, a ${t.z.toFixed(0)} cm de altura`:`Abanico: ${t.steps} peldaños, de ${t.z.toFixed(0)} a ${t.z1.toFixed(0)} cm`}`).join('')}<br>${ok?'Cómoda de subir.':'Incómoda: revisa los peldaños o el largo de cada tramo.'}${over?'<br><b>No cabe en la habitación.</b>':''}</p>
+  ${flat?g.sections.map((q,k)=>`<div class="stpair">${num('stl'+k,name(k)+': largo (cm)',q.len)}${num('stp'+k,'peldaños',q.n,1,30)}</div>`).join('')+
+    (o.shape==='recta'?num('stw1','Ancho de paso (cm)',o.lay.w1,50):`<div class="stpair">${num('stw1','Ancho tramo 1 (cm)',o.lay.w1,50)}${num('stw2',`Ancho tramo ${two?3:2} (cm)`,o.lay.w2,50)}</div>`)+
+    (U?num('stgap','Hueco entre la ida y la vuelta (cm)',o.lay.gap,two?25:0,500):'')+(o.land&&!L?num('stld','Fondo del descansillo (cm)',o.lay.ld,50):'')+(fan?num('stwn','Peldaños en el abanico',o.turnN,2,10):''):''}
+  <label>Peldaños en total (de ${lo} a ${hi})<input id="stn" type="number" min="${lo}" max="${hi}" value="${o.n}"></label><button id="stsize">Ajustar tamaño automáticamente</button>${sel('strail','Barandilla',[['ambos','A los dos lados'],['izq','A la izquierda'],['der','A la derecha'],['no','Sin barandilla']],o.rail)}${sel('stturn','Gira hacia',[['der','La derecha'],['izq','La izquierda']],o.turn)}${sel('stopen','Estilo',[['0','Cerrada (con contrahuella)'],['1','Abierta (peldaños al aire)']],o.open?'1':'0')}</div>`);
   const set=(k,v)=>{i.st={...i.st,[k]:v};render()},resize=()=>{sizeStair(i,room());render()};
-  $('stsh').onchange=e=>{i.st={...i.st,shape:e.target.value};resize()};
+  $('stsh').onchange=e=>{i.st={shape:e.target.value,rail:i.st?.rail,open:i.st?.open,turn:i.st?.turn};resize()};
+  if(flat){$('stland').onchange=e=>{i.st={...i.st,land:+e.target.value,n:0,per:undefined,gap:undefined,wn:undefined};resize()};
+    for(const [id,what] of [['stl0','l0'],['stl1','l1'],['stl2','l2'],['stw1','w1'],['stw2','w2'],['stgap','gap'],['stld','ld']])if($(id))$(id).onchange=e=>{if(e.target.value!=='')stairSet(i,what,+e.target.value,room());render()};
+    g.sections.forEach((q,k)=>$('stp'+k).onchange=e=>{const per=g.sections.map(q=>q.n);per[k]=Math.max(1,Math.min(30,Math.round(+e.target.value)||per[k]));i.st={...i.st,per,nh:o.h,n:0};render()});
+    if($('stwn'))$('stwn').onchange=e=>{i.st={...i.st,wn:Math.max(2,Math.min(10,Math.round(+e.target.value)||o.turnN)),n:0,per:undefined};render()}}
   $('sth').onchange=e=>{i.hz=Math.round(Math.max(40,Math.min(600,+e.target.value||o.h)));render()};
   $('stceil').onclick=()=>{i.hz=Math.round(room().h*100+20);render()};
-  $('stn').onchange=e=>{i.st={...i.st,n:Math.max(lo,Math.min(hi,Math.round(+e.target.value)||o.n)),nh:o.h};resize()};$('stsize').onclick=resize;
+  $('stn').onchange=e=>{i.st={...i.st,n:Math.max(lo,Math.min(hi,Math.round(+e.target.value)||o.n)),nh:o.h,per:undefined};render()};$('stsize').onclick=()=>{i.st={...i.st,n:0,per:undefined};resize()};
   $('strail').onchange=e=>set('rail',e.target.value);$('stturn').onchange=e=>set('turn',e.target.value);$('stopen').onchange=e=>set('open',e.target.value==='1')}
 function casaInit(){
-  document.head.insertAdjacentHTML('beforeend','<style>#stairbox{margin-top:10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #8884;padding-top:8px}#stairbox label{display:flex;flex-direction:column;gap:2px;font-size:12px}#rextra{position:absolute;inset:0;pointer-events:none}#rextra .rtop{position:absolute;left:8px;right:8px;top:52px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}#rextra .rtop>*{pointer-events:auto;background:var(--card);border:1px solid #8886;border-radius:8px;padding:4px 8px;font-size:13px}#rextra .pad{position:absolute;left:12px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;touch-action:none;user-select:none}#rextra .pad span{display:flex;gap:6px}#rextra .pad button{width:52px;height:52px;font-size:20px;border-radius:50%;opacity:.92;touch-action:none}</style>');
+  document.head.insertAdjacentHTML('beforeend','<style>#stairbox{margin-top:10px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #8884;padding-top:8px}#stairbox label{display:flex;flex-direction:column;gap:2px;font-size:12px}#stairbox .stpair{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end}#stairbox .stpair input{width:100%;min-width:0;box-sizing:border-box}#rextra{position:absolute;inset:0;pointer-events:none}#rextra .rtop{position:absolute;left:8px;right:8px;top:52px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}#rextra .rtop>*{pointer-events:auto;background:var(--card);border:1px solid #8886;border-radius:8px;padding:4px 8px;font-size:13px}#rextra .pad{position:absolute;left:12px;bottom:14px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;touch-action:none;user-select:none}#rextra .pad span{display:flex;gap:6px}#rextra .pad button{width:52px;height:52px;font-size:20px;border-radius:50%;opacity:.92;touch-action:none}</style>');
   const close0=closeReal;closeReal=()=>{close0();$('rextra')?.remove()};
   const sel0=drawSel;drawSel=()=>{sel0();stairPanel()};const render0=render;render=()=>{tendStairs();render0();if((view===2||view===3)&&room().items.some(i=>i.id===selId&&isStair(i)))stairPanel()};
   // en el plano: líneas de peldaños y flecha de subida
