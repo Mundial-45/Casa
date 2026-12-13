@@ -3480,6 +3480,7 @@ const commands=[
 ['Vista realista','Materiales, luces y sombras 3D','realista render materiales','#breal'],
 ['Recorrer por dentro','Caminar por la habitación','recorrido caminar interior','#walk'],
 ['Ver casa en 3D','Vista tridimensional de la vivienda','casa completa render','#house3d'],
+['Nueva habitación','Añadir una estancia al proyecto','crear nueva habitación estancia','[data-id="new"]'],
 ['Duplicar habitación','Crear una copia con sus muebles','copiar duplicar estancia','#dup'],
 ['Montar cocina completa','Añadir módulos de cocina','cocina módulos','.kitall'],
 ['Diseñar mueble a medida','Crear armarios, mesas y muebles propios','mueble armario personalizado','#dsbtn'],
@@ -3499,11 +3500,14 @@ function closePalette(){if(overlay){overlay.remove();overlay=null}}
 function catalogCommands(q){
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  if(!$('#catalog'))return [];
- return [...$('#catalog').querySelectorAll('details button')].filter(b=>!b.classList.contains('kitall')&&!b.hidden).map(b=>b.textContent.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i&&(!q||norm(v).includes(norm(q)))).slice(0,30).map(v=>({label:'Añadir: '+v,desc:'Colocar en la habitación activa',catalog:v}));
+ return [...$('#catalog').querySelectorAll('details button')].filter(b=>!b.classList.contains('kitall')).map(b=>b.textContent.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i&&(!q||norm(v).includes(norm(q)))).slice(0,30).map(v=>({label:'Añadir: '+v,desc:'Colocar en la habitación activa',catalog:v}));
 }
 function run(c){
  closePalette();
  if(c.catalog){const field=$('#find');if(field){field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));const btn=[...$('#catalog').querySelectorAll('button')].find(x=>x.textContent.trim()===c.catalog);if(btn){btn.click();return}field.value=c.catalog;field.dispatchEvent(new Event('input',{bubbles:true}))}return}
+ if(['#twall','#troom','#meas','#cotas','#grid'].includes(c.selector))$('#v2')?.click();
+ if(['#breal','#walk'].includes(c.selector))$('#v3')?.click();
+ if(c.selector==='#house3d')$('#vc')?.click();
  const el=$(c.selector);if(el)el.click();
 }
 function draw(){
