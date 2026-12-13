@@ -2646,7 +2646,7 @@ function printElectricSheet(){
     const original=r.ins,ep=P(r).filter(q=>PT[q.t]?.[1]===EL),ec=C(r).filter(l=>LN[l.k]?.[1]===EL);
     r.ins={p:ep,c:ec};let svg='';
     try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
-    const totalsRoom=totals([r]),p=totalsRoom.p,c=totalsRoom.c;
+    const totalsRoom=totals([{...r,ins:{p:ep,c:ec}}]),p=totalsRoom.p,c=totalsRoom.c;
     Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
     Object.entries(c).forEach(([k,v])=>lineTotals[k]=(lineTotals[k]||0)+v);
     const hs=t=>[...new Set(ep.filter(q=>q.t===t).map(q=>Math.round(zOf(q,r))))].sort((a,b)=>a-b).join(', ');
