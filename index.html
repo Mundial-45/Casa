@@ -2521,7 +2521,7 @@ function toggle(v){if(v===on)return;if(!v)finish();if(v)syncDetectedPoints();on=
   if(on){tool=null;ruler=null;selId=null;if(typeof multi!=='undefined'){multi=false;msel.clear();}
     for(const id of ['dsnbtn','dsabtn'])if($(id)?.className==='on')$(id).click()}
   render()}
-function removeSel(){const r=room();if(!r.ins||!sel)return;r.ins.p=r.ins.p.filter(q=>q.id!==sel);r.ins.c=r.ins.c.filter(l=>l.id!==sel);sel=null;render()}
+function removeSel(){const r=room();if(!r.ins||!sel)return;r.ins.p=r.ins.p.filter(q=>q.id!==sel);r.ins.c=r.ins.c.filter(l=>l.id!==sel&&!(l.auto&&(l.from===sel||l.to===sel)));sel=null;render()}
 const m5=v=>Math.round(v/5)*5,inside=(x,y,r)=>[Math.max(0,Math.min(r.w*100,x)),Math.max(0,Math.min(r.l*100,y))];
 const nearest=(list,a,max)=>{let best=null,bd=max;for(const q of list){const d=Math.hypot(q.x-a.x,q.y-a.y);if(d<bd){bd=d;best=q}}return best};
 function segDist(a,u,v){const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((a.x-u[0])*dx+(a.y-u[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a.x-u[0]-t*dx,a.y-u[1]-t*dy)}
@@ -2612,13 +2612,13 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Generar trazados sugeridos</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Generar trazados sugeridos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
   const detected=detectedServices(r);
   if(detected.electric.length||detected.water.items.length||detected.hvac.length||detected.data.length){$('insright').insertAdjacentHTML('beforeend',`<section><h2>Conexiones detectadas en los aparatos</h2><p class="note">Se proponen puntos editables al abrir el editor. Revisa su posición y dibuja los recorridos; no se dimensionan circuitos ni tuberías.</p>${detected.electric.length?`<b>Electricidad</b><ul class="inslist">${detected.electric.map(q=>`<li><span>${esc(q.name)}</span><small>${esc(q.need)}</small></li>`).join('')}</ul>`:''}${detected.water.items.length?`<b>Agua y desagüe</b><ul class="inslist">${detected.water.items.map(q=>`<li><span>${esc(q.name)}</span><small>AF ${q.cold} · AC ${q.hot} · desagüe ${q.drain}</small></li>`).join('')}</ul>`:''}${detected.data.length?`<b>Telecomunicaciones</b><ul class="inslist">${detected.data.map(q=>`<li><span>${esc(q.name)}</span><small>Toma RJ45 / TV a revisar</small></li>`).join('')}</ul>`:''}${detected.hvac.length?`<b>Climatización y ventilación</b><ul class="inslist">${detected.hvac.map(q=>`<li><span>${esc(q.name)}</span><small>Unidad / punto de servicio y evacuación de condensados a revisar</small></li>`).join('')}</ul>`:''}<p class="note">La sincronización crea símbolos orientativos cerca de los equipos; no los conecta automáticamente.</p></section>`)}
-  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insbud').onclick=()=>{finish();view=5;render()}}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insdossier').onclick=printDossier;$('inscsv').onclick=exportInsCSV;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2634,6 +2634,24 @@ function planShot(r){const old={cur:S.cur,sel,draft,cam:cams[2],selId,ruler};let
   finally{S.cur=old.cur;sel=old.sel;draft=old.draft;cams[2]=old.cam;selId=old.selId;ruler=old.ruler;drawPlan()}
   svg.querySelectorAll('.rh,defs,.grip').forEach(e=>e.remove());svg.querySelectorAll('[fill^="url("]').forEach(e=>e.setAttribute('fill','none'));
   svg.removeAttribute('id');svg.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));svg.setAttribute('class','insplano');return svg.outerHTML}
+function installationRows(){return needs().filter(m=>[EL,FO,NET,HV].includes(m.group))}
+function exportInsCSV(){
+ const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['Grupo','Material','Cantidad','Unidad','Precio unitario EUR','Pendiente','Coste EUR'],...installationRows().map(m=>[m.group,m.name,m.q,m.unit,m.price,m.miss,m.cost])];
+ const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='materiales-instalaciones.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function printDossier(){
+ finish();closeSheet();const groups=[EL,FO,NET,HV],rows=installationRows(),issues=[];
+ const sheets=S.rooms.flatMap(r=>groups.map(g=>{const p=P(r).filter(q=>PT[q.t]?.[1]===g),c=C(r).filter(l=>LN[l.k]?.[1]===g);if(!p.length&&!c.length)return '';
+ const old=r.ins;let svg;try{r.ins={p,c};svg=planShot(r)}finally{if(old===undefined)delete r.ins;else r.ins=old}
+ const t=totals([{...r,ins:{p,c}}]);const table=Object.entries(t.p).map(([k,v])=>'<tr><td>'+icon(k)+' '+esc(PT[k][0])+'</td><td>'+v+' ud.</td></tr>').join('')+Object.entries(t.c).map(([k,v])=>'<tr><td>'+lineIcon(k)+' '+esc(LN[k][0])+'</td><td>'+mt(v)+'</td></tr>').join('');
+ for(const q of p){if(['enc','enc2','techo','aplique','fria','caliente','desague','rj45','split','rejilla'].includes(q.t)&&!c.some(l=>l.pts.some(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1)))issues.push(esc(r.name)+' · '+esc(PT[q.t][0])+' sin extremo de recorrido dibujado')}
+ return '<section><h2>'+esc(g)+' · '+esc(r.name)+'</h2><p>Dimensiones de estancia: '+r.w+' × '+r.l+' m</p>'+svg+'<table><tr><th>Leyenda</th><th>Medición</th></tr>'+table+'</table></section>';
+ })).join('');
+ const cover='<section><h1>Dosier de instalaciones</h1><h2>'+esc(S.pname)+'</h2><p>'+new Date().toLocaleDateString('es-ES')+' · '+S.rooms.length+' estancias</p><p>Documentación preliminar de vivienda en España. REBT, CTE, RITE e ICT según proceda. No acredita cumplimiento ni dimensionamiento.</p><h3>Índice</h3><p>'+groups.map(esc).join(' · ')+' · Mediciones y presupuesto · Revisión</p></section>';
+ const budget='<section><h2>Mediciones y presupuesto de instalaciones</h2><table><tr><th>Material</th><th>Cantidad</th><th>Precio unitario</th><th>Coste pendiente</th></tr>'+rows.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+m.q+' '+esc(m.unit)+'</td><td>'+eur(m.price)+'</td><td>'+eur(m.cost)+'</td></tr>').join('')+'</table><p>Total orientativo de materiales pendientes: '+eur(rows.reduce((a,m)=>a+m.cost,0))+'</p><h2>Revisión de conexiones</h2><p>Comprobación geométrica de extremos, no continuidad real ni verificación reglamentaria.</p><ul>'+issues.map(x=>'<li>'+x+'</li>').join('')+'</ul><p>'+issues.length+' avisos.</p></section>';
+ document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div>'+cover+sheets+budget+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+}
 function closeSheet(){$('insprint')?.remove();document.body.classList.remove('ins-print')}
 function printSheet(){finish();closeSheet();
   const rooms=S.rooms.filter(r=>P(r).length||C(r).length);if(!rooms.length){live('Aún no has puesto nada de luz ni agua',2500);return}
