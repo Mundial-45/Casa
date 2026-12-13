@@ -2514,7 +2514,7 @@ drawPlan=()=>{plan0();$('plan').classList.toggle('insplan',active());if(active()
 // --- acciones ---
 function finish(){const d=draft;draft=null;if(!d||d.pts.length<2)return;const r=S.rooms.find(r=>r.id===d.room);if(!r)return;store(r).c.push({id:d.id,k:d.k,h:d.h,pts:d.pts});sel=d.id}
 function setMode(m){finish();mode=m;if(m!=='move')sel=null;render()}
-function toggle(v){if(v===on)return;if(!v)finish();on=v;mode='move';sel=null;drag=null;
+function toggle(v){if(v===on)return;if(!v)finish();if(v)syncDetectedPoints();on=v;mode='move';sel=null;drag=null;
   if(on){tool=null;ruler=null;selId=null;if(typeof multi!=='undefined'){multi=false;msel.clear();}
     for(const id of ['dsnbtn','dsabtn'])if($(id)?.className==='on')$(id).click()}
   render()}
@@ -2636,6 +2636,17 @@ function printSheet(){finish();closeSheet();
   document.body.insertAdjacentHTML('beforeend',`<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>${h}</div>`);
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
 
+// Al abrir el editor, convierte las necesidades detectadas en símbolos sugeridos y editables.
+// No dibuja conexiones ni decide circuitos: el trazado se revisa manualmente.
+function syncDetectedPoints(){
+  let added=0;
+  const add=(r,t,x,y)=>{const list=P(r),hit=list.some(q=>q.t===t&&Math.hypot(q.x-x,q.y-y)<55);if(hit)return;const xx=Math.max(0,Math.min(r.w*100,x)),yy=Math.max(0,Math.min(r.l*100,y));store(r).p.push({id:uid(),t,x:xx,y:yy,z:PT[t][2]});added++};
+  for(const r of S.rooms){const d=detectedServices(r);
+    for(const q of d.water.items){if(q.cold)add(r,'fria',q.x-12,q.y);if(q.hot)add(r,'caliente',q.x+12,q.y);if(q.drain)add(r,'desague',q.x,q.y+15)}
+    for(const q of d.electric)add(r,'enc',q.x,q.y);
+  }
+  if(added)live('Se han añadido '+added+' puntos sugeridos desde los aparatos. Revisa y mueve cada símbolo.',4000);
+}
 // Requisitos derivados del mobiliario/equipos colocados: son previsiones, no conexiones ejecutadas.
 function detectedServices(r){
   const water={cold:0,hot:0,drain:0,items:[]},electric=[];
@@ -2645,7 +2656,7 @@ function detectedServices(r){
     inodoro:{cold:1,hot:0,drain:1},lavadora:{cold:1,hot:0,drain:1},lavavajillas:{cold:1,hot:0,drain:1},termo:{cold:1,hot:0,drain:0},caldera:{cold:1,hot:0,drain:0}
   };
   const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',campana:'Alimentación de campana'};
-  for(const i of (r.items||[])){const key=i.t,rule=rules[key];if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain})}if(elec[key])electric.push({name:CAT[key]?.[0]||key,need:elec[key]})}
+  for(const i of (r.items||[])){const key=i.t,rule=rules[key];if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;const wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key]){const wh=size(i);electric.push({name:CAT[key]?.[0]||key,need:elec[key],x:i.x+wh[0]/2,y:i.y+wh[1]/2})}}
   return {water,electric};
 }
 // --- plano eléctrico independiente, mediciones y guía de materiales ---
