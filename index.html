@@ -2666,7 +2666,8 @@ function suggestRoutes(){
     if(water){for(const q of p.filter(q=>['fria','caliente','desague'].includes(q.t)))add(r,q.t==='fria'?'tfria':q.t==='caliente'?'tcal':'tdes',water,q)}else if(p.some(q=>['fria','caliente','desague'].includes(q.t)))waiting++;
     if(router){for(const q of p.filter(q=>q.t==='rj45'))add(r,'red',router,q)}else if(p.some(q=>q.t==='rj45'))waiting++;
     if(outside){for(const q of p.filter(q=>q.t==='split'))add(r,'refrigerante',outside,q)}else if(p.some(q=>q.t==='split'))waiting++;
-    for(const q of p.filter(q=>q.t==='split')){const d=p.find(x=>x.t==='condensados'&&Math.hypot(x.x-q.x,x.y-q.y)<90);if(d)add(r,'descond',q,d)}
+    for(const q of p.filter(q=>q.t==='split')){const d=p.find(x=>x.t==='condensados'&&Math.hypot(x.x-q.x,x.y-q.y)<90);if(d)add(r,'descond',q,d);const th=p.find(x=>x.t==='termostato');if(th)add(r,'control',th,q)}
+    const ext=p.find(q=>q.t==='extractor');if(ext)for(const q of p.filter(q=>q.t==='rejilla'))add(r,'vent',ext,q);
   }
   render();live(count?'Se han creado '+count+' trazados preliminares. Revisa y edita cada recorrido. '+(waiting?'Faltan '+waiting+' puntos de origen en algunas estancias.':''):'No se han creado líneas. Coloca en cada estancia un cuadro, entrada/colector, router o unidad exterior como origen, según la instalación.',5500);
 }
@@ -2678,7 +2679,7 @@ function detectedServices(r){
     lavabo:{cold:1,hot:1,drain:1},x_lavabo_doble:{cold:2,hot:2,drain:2},ducha:{cold:1,hot:1,drain:1},x_mampara:{cold:1,hot:1,drain:1},banera:{cold:1,hot:1,drain:1},
     inodoro:{cold:1,hot:0,drain:1},lavadora:{cold:1,hot:0,drain:1},lavavajillas:{cold:1,hot:0,drain:1},termo:{cold:1,hot:0,drain:0},caldera:{cold:1,hot:0,drain:0}
   };
-  const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',x_split_exterior:'Alimentación de unidad exterior de climatización',x_ventilador_techo:'Alimentación de ventilador de techo',campana:'Alimentación de campana'};
+  const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',x_split_exterior:'Alimentación de unidad exterior de climatización',x_ventilador_techo:'Alimentación de ventilador de techo',tvpared:'Alimentación de televisor',campana:'Alimentación de campana'};
   for(const i of (r.items||[])){const key=i.t,rule=rules[key],wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key])electric.push({name:CAT[key]?.[0]||key,need:elec[key],x:cx,y:cy});if(['aire','x_split_exterior','x_ventilador_techo'].includes(key))hvac.push({name:CAT[key]?.[0]||key,key,kind:key==='x_split_exterior'?'exterior':key==='x_ventilador_techo'?'ventilador':'interior',x:cx,y:cy});if(key==='tvpared')data.push({name:CAT[key]?.[0]||key,x:cx,y:cy})}
   return {water,electric,hvac,data};
 }
