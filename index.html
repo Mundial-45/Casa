@@ -1641,6 +1641,476 @@ function iaInit(){document.head.insertAdjacentHTML('beforeend',`<style>#ia{width
   $('iaback').onclick=()=>{if(!iaUndo)return;$('undo').click();iaUndo--;$('iaback').hidden=!iaUndo;iaSay('ai','Cambio deshecho.')};
   $('iafoto').onchange=e=>{const f=e.target.files[0];iaPhoto=null;if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);iaPhoto=c.toDataURL('image/jpeg',.85).split(',')[1]};img.onerror=()=>iaSay('err','No puedo abrir esa foto.');img.src=URL.createObjectURL(f)}}
 iaInit();
+// ---------- dosier en PDF, opciones de diseño y notas en el plano ----------
+(()=>{
+const copy=o=>JSON.parse(JSON.stringify(o)),NKEYS=['w','l','h','h2','roof','axis','flip','wc','wall','accent','floor','items'];
+const design=r=>copy(Object.fromEntries(NKEYS.map(k=>[k,k==='wc'?r.wc||['','','','']:r[k]])));
+
+// --- guardado: clean() reconstruye las habitaciones, así que notas y opciones se pasan a mano (mismo orden) ---
+const rawClean=clean;
+const cleanNotes=a=>(Array.isArray(a)?a:[]).filter(n=>n&&typeof n==='object').slice(0,60).map(n=>{const arrow=n.ax!=null&&n.ay!=null;
+  return {id:uid(),x:num(n.x,-500,2500,0),y:num(n.y,-500,2500,0),ax:arrow?num(n.ax,-500,2500,0):null,ay:arrow?num(n.ay,-500,2500,0):null,text:String(n.text||'').slice(0,140)}});
+// una opción se revisa igual que una habitación cargada de un archivo
+const cleanDesign=(d,custom)=>design(rawClean({custom:copy(custom||[]),rooms:[{...copy(d),photos:[]}]}).rooms[0]);
+function carry(olds,p){olds.forEach((o,k)=>{const r=p.rooms[k];if(!o||!r)return;
+  const notes=cleanNotes(o.notes);if(notes.length)r.notes=notes;
+  const list=(Array.isArray(o.variants)?o.variants:[]).filter(v=>v&&v.d).slice(0,26),vs=[];
+  for(const v of list){try{const n={id:uid(),name:String(v.name||'Opción').slice(0,30),d:cleanDesign(v.d,p.custom)};vs.push(n);if(v.id===o.variant)r.variant=n.id}catch(e){}}
+  if(vs.length)r.variants=vs})}
+clean=s=>{const olds=s&&Array.isArray(s.rooms)?s.rooms:[],out=rawClean(s);carry(olds,out);return out};
+// el proyecto ya guardado se leyó antes de llegar aquí: se recupera de lo que aún está en localStorage
+try{const raw=JSON.parse(localStorage.getItem(KEY));DB.list.forEach((p,n)=>{const o=raw.list[n];if(o&&o.rooms&&o.rooms.length===p.rooms.length&&o.pname===p.pname)carry(o.rooms,p)})}catch(e){}
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.dsdlg{width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);overflow:auto}.dsdlg::backdrop{background:#0007}
+#dsvar{width:min(900px,calc(100vw - 16px))}.dsdlg h3{margin:0 0 10px;font-size:16px}.dsdlg h4{margin:14px 0 6px}.dsdlg label.ck{display:flex;gap:8px;align-items:center;font-size:14px;color:inherit;padding:4px 0}.dsdlg label.ck input{width:auto}.dsdlg .sub{margin-left:24px}
+.dsdlg textarea{height:80px;font-size:15px}.ds-main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.ds-var{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.ds-var>span{flex:1;min-width:150px}
+.ds-ask{border:1px solid var(--acc);border-radius:8px;padding:8px 10px;margin:8px 0}
+.ds-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ds-cmp>div{min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px}.ds-cmp select{width:100%}.ds-cmp svg{width:100%;height:300px;display:block;margin:6px 0;background:#fff;--ink:#222;--mut:#666}
+@media(max-width:600px){.ds-cmp{grid-template-columns:1fr}.ds-cmp svg{height:240px}}
+#plan .dsn{cursor:move}#plan.dsadd,#plan.dsadd *{cursor:crosshair}
+#dossier{position:fixed;inset:0;z-index:50;overflow:auto;background:#8a8f96;color:#222;--ink:#222;--mut:#555;--line:#ccc;--card:#fff;padding:0 8px 20px}
+#dossier .ds-bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px;background:#8a8f96}
+#dossier .ds-bar button{background:#fff;color:#222}#dossier .ds-bar .ds-main{background:#a84f2a;color:#fff}
+.ds-page{background:#fff;max-width:800px;margin:0 auto 14px;padding:28px;box-shadow:0 2px 10px #0004;font-size:13px}
+.ds-page h1{font:600 38px Georgia,serif;margin:10px 0}.ds-page h2{font:600 20px Georgia,serif;text-transform:none;letter-spacing:0;color:#222;margin:0 0 10px;border-bottom:2px solid #a84f2a;padding-bottom:4px}
+.ds-page h3{font-size:13px;margin:14px 0 4px}.ds-page svg{display:block;width:100%;height:420px;break-inside:avoid}.ds-page svg.ds3d{height:320px}.ds-page svg.dshouse{height:620px}
+.ds-page table{font-size:12px}.ds-page td,.ds-page th{border-color:#ddd}.ds-page tr{break-inside:avoid}.ds-page h3{break-after:avoid}
+.ds-sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #888;vertical-align:-2px;margin-right:4px}
+.ds-cols{display:flex;flex-wrap:wrap;gap:4px 18px}.ds-cover{min-height:600px;text-align:center;padding-top:110px}.ds-cover p{font-size:16px;margin:6px 0}
+@media(max-width:600px){.ds-page{padding:12px}.ds-page svg,.ds-page svg.dshouse{height:320px}.ds-page svg.ds3d{height:240px}.ds-page h1{font-size:28px}.ds-page table{font-size:11px}.ds-scroll{overflow-x:auto}}
+@media print{
+  body.ds-open{display:block!important;height:auto!important;background:#fff!important}body.ds-open>*:not(#dossier){display:none!important}
+  #dossier{position:static!important;overflow:visible;background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #dossier .ds-bar{display:none}.ds-page{max-width:none;margin:0;padding:0;box-shadow:none;break-before:page}.ds-page:first-of-type{break-before:auto}
+  .ds-page svg{height:100mm}.ds-page svg.ds3d{height:75mm}.ds-page svg.dshouse{height:180mm}.ds-cover{min-height:0;padding-top:70mm}.ds-scroll{overflow:visible}
+}
+</style>`);
+
+// --- dibujar un plano o una vista 3D sin tocar lo que hay en pantalla ---
+let shotN=0,selNote=null;
+function shot(kind,arg,cls){
+  const old={cur:S.cur,view,selId,tool,walk,lvl,wallSel,az,el,cotas,grid,ruler,note:selNote,c2:cams[2],c3:cams[3],c4:cams[4],drag};
+  let svg,sel;if(typeof msel!=='undefined'){sel=msel;msel=new Set()}
+  try{selId=null;selNote=null;tool=null;walk=null;ruler=null;drag=null;wallSel=null;cotas=true;cams[2]={z:1,x:0,y:0};cams[3]={z:1,x:0,y:0};cams[4]={z:1,x:0,y:0};
+    if(kind==='house'){view=4;lvl=arg;wallSel='-';drawCasa();svg=$('casa')}
+    else{S.cur=arg;if(kind==='plan'){view=2;grid=false;drawPlan();svg=$('plan')}else{view=3;az=45;el=35;drawIso();svg=$('iso')}}
+    svg=svg.cloneNode(true)
+  }finally{S.cur=old.cur;view=old.view;selId=old.selId;tool=old.tool;walk=old.walk;lvl=old.lvl;wallSel=old.wallSel;az=old.az;el=old.el;cotas=old.cotas;grid=old.grid;ruler=old.ruler;selNote=old.note;drag=old.drag;cams[2]=old.c2;cams[3]=old.c3;cams[4]=old.c4;if(sel)msel=sel;paint()}
+  // identificadores propios para que patrones y recortes no se pisen entre dibujos
+  const p='ds'+(++shotN)+'-';svg.querySelectorAll('.rh,.h3,.grip').forEach(e=>e.remove());
+  svg.querySelectorAll('[id]').forEach(e=>e.id=p+e.id);
+  svg.querySelectorAll('*').forEach(e=>{for(const a of ['fill','clip-path'])if(e.getAttribute(a)?.startsWith('url(#'))e.setAttribute(a,e.getAttribute(a).replace('url(#','url(#'+p))});
+  for(const a of ['id','hidden','class','style'])svg.removeAttribute(a);
+  if(cls)svg.setAttribute('class',cls);svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  return svg.outerHTML}
+const asShown=f=>after?without(f):f();
+
+// ================= notas y flechas =================
+function lines(t){const out=[];for(const par of t.split('\n')){let l='';for(let w of par.split(/\s+/).filter(Boolean)){while(w.length>22){if(l){out.push(l);l=''}out.push(w.slice(0,22));w=w.slice(22)}
+  if(l&&(l+' '+w).length>22){out.push(l);l=w}else l=l?l+' '+w:w}if(l)out.push(l)}return out}
+function noteLayout(n,r){const ls=lines(n.text),fs=17,w=ls.length?Math.max(...ls.map(l=>l.length))*fs*.56+16:0,h=ls.length*fs*1.2+10,
+  fitIn=(v,s,max)=>s>max+80?max/2:Math.max(-40+s/2,Math.min(max+40-s/2,v));
+  return {ls,fs,w,h,x:fitIn(n.x,w,r.w*100),y:fitIn(n.y,h,r.l*100)}}
+function noteSvg(n,r,p){const {ls,fs,w,h,x,y}=noteLayout(n,r),on=n.id===selNote,red='#b3261e';let g='';
+  if(n.ax!=null){const a=Math.atan2(n.ay-y,n.ax-x),pt=(d,s)=>`${n.ax+Math.cos(a+s)*d},${n.ay+Math.sin(a+s)*d}`;
+    g+=`<path d="M${x} ${y}L${n.ax-Math.cos(a)*10} ${n.ay-Math.sin(a)*10}" stroke="${red}" stroke-width="4" fill="none"/><path d="M${x} ${y}L${n.ax} ${n.ay}" stroke="transparent" stroke-width="${px(p,22)}" fill="none"/><polygon points="${n.ax},${n.ay} ${pt(20,Math.PI-.42)} ${pt(20,Math.PI+.42)}" fill="${red}"/>`}
+  if(ls.length)g+=`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="6" fill="#fff3b0" stroke="${on?'#e0521d':'#8a6d00'}" stroke-width="${on?5:1.5}"/><text text-anchor="middle" font-size="${fs}" font-weight="600" fill="#222">${ls.map((l,k)=>`<tspan x="${x}" y="${y-h/2+5+fs*.9+k*fs*1.2}">${esc(l)}</tspan>`).join('')}</text>`;
+  else g+=`<circle cx="${x}" cy="${y}" r="${on?9:6}" fill="${red}"/><circle cx="${x}" cy="${y}" r="${px(p,18)}" fill="transparent"/>`;
+  if(n.ax!=null)g+=`<circle data-tip="1" cx="${n.ax}" cy="${n.ay}" r="${px(p,18)}" fill="transparent"/>`;
+  return `<g class="dsn" data-n="${n.id}">${g}</g>`}
+const rawPlan=drawPlan;
+drawPlan=()=>{rawPlan();const r=room(),p=$('plan');if(r.notes?.length)p.insertAdjacentHTML('beforeend',r.notes.map(n=>noteSvg(n,r,p)).join(''));p.classList.toggle('dsadd',!!noteMode)};
+
+let noteMode=null,nd=null,editing=null;
+document.body.insertAdjacentHTML('beforeend',`<dialog id="dsnote" class="dsdlg"><h3>Nota en el plano</h3><textarea id="dsntext" maxlength="140" placeholder="Ejemplo: aquí toma de agua"></textarea>
+<label class="ck"><input type="checkbox" id="dsnarrow"> Con flecha (arrastra su punta en el plano)</label>
+<div class="row" style="margin-top:8px"><button id="dsnok" class="ds-main">Guardar</button><button id="dsndel">🗑 Borrar nota</button><span class="sp"></span><button id="dsncancel">Cancelar</button></div></dialog>`);
+function editNote(n,isNew){editing={n,isNew,room:room()};$('dsntext').value=n.text;$('dsnarrow').checked=n.ax!=null;$('dsndel').hidden=isNew;$('dsnote').showModal();$('dsntext').focus()}
+function closeNote(how){const e=editing;if(!e)return;editing=null;selNote=null;const {n,room:r}=e;
+  if(how==='ok'){n.text=$('dsntext').value.trim().slice(0,140);
+    if($('dsnarrow').checked){if(n.ax==null){n.ax=n.x+(n.x>r.w*50?-90:90);n.ay=n.y+(n.y>r.l*50?-70:70)}}else n.ax=n.ay=null}
+  const gone=how==='del'||(how==='ok'&&!n.text&&n.ax==null)||(how==='cancel'&&e.isNew);
+  if(gone)r.notes=r.notes.filter(x=>x!==n);
+  if($('dsnote').open)$('dsnote').close();render()}
+$('dsnok').onclick=()=>closeNote('ok');$('dsndel').onclick=()=>closeNote('del');$('dsncancel').onclick=()=>closeNote('cancel');
+$('dsnote').addEventListener('cancel',e=>{e.preventDefault();closeNote('cancel')});
+$('stage').addEventListener('pointerdown',e=>{const p=$('plan');if(view!==2||tool||e.button||!p.contains(e.target))return;
+  const g=e.target.closest('.dsn');if(!g&&!noteMode){selNote=null;return}
+  e.stopPropagation();e.preventDefault();if(nd)return;const q=at(e),r=room();selId=null;let n,part,isNew=false;
+  if(g){n=r.notes.find(n=>n.id===g.dataset.n);if(!n)return;part=e.target.dataset.tip?'tip':e.target.tagName==='path'||e.target.tagName==='polygon'?'all':'box'}
+  else{isNew=true;n={id:uid(),x:Math.round(q.x),y:Math.round(q.y),ax:null,ay:null,text:''};if(noteMode==='arrow'){n.ax=n.x;n.ay=n.y}(r.notes=r.notes||[]).push(n);part=noteMode==='arrow'?'new':'box'}
+  selNote=n.id;const l=noteLayout(n,r);if(!isNew&&part!=='tip'){n.x=Math.round(l.x);n.y=Math.round(l.y)}
+  nd={n,part,isNew,q,o:{...n},cx:e.clientX,cy:e.clientY,moved:false,id:e.pointerId};p.setPointerCapture(e.pointerId);drawPlan();drawSel()},true);
+$('plan').addEventListener('pointermove',e=>{if(!nd||e.pointerId!==nd.id)return;if(!nd.moved&&Math.hypot(e.clientX-nd.cx,e.clientY-nd.cy)<6)return;nd.moved=true;
+  const {n,part,o,q}=nd,p=at(e),r=room(),dx=p.x-q.x,dy=p.y-q.y,cx=v=>Math.round(Math.max(-40,Math.min(r.w*100+40,v))),cy=v=>Math.round(Math.max(-40,Math.min(r.l*100+40,v)));
+  if(part==='tip'||part==='new'){n.ax=cx(p.x);n.ay=cy(p.y)}else{n.x=cx(o.x+dx);n.y=cy(o.y+dy);if(part==='all'&&o.ax!=null){n.ax=cx(o.ax+dx);n.ay=cy(o.ay+dy)}}
+  drawPlan()});
+function noteUp(e){if(!nd||e.pointerId!==nd.id)return;const {n,part,isNew,moved}=nd,r=room();nd=null;
+  if(isNew){noteMode=null;
+    // flecha con un solo toque: el texto se coloca al lado de la punta
+    if(part==='new'&&!moved){n.x=n.ax+(n.ax>r.w*50?-90:90);n.y=n.ay+(n.ay>r.l*50?-70:70)}
+    drawPlan();ui();editNote(n,true);return}
+  if(!moved&&e.type==='pointerup'){drawPlan();editNote(n,false);return}
+  selNote=null;render()}
+$('plan').addEventListener('pointerup',noteUp);$('plan').addEventListener('pointercancel',noteUp);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&noteMode){noteMode=null;render()}});
+
+// ================= opciones de diseño =================
+const sig=(d,custom)=>JSON.stringify(cleanDesign(d,custom),(k,v)=>k==='id'?undefined:v);
+const nextName=r=>{const used=new Set((r.variants||[]).map(v=>v.name));for(let k=0;k<26;k++){const n='Opción '+String.fromCharCode(65+k);if(!used.has(n))return n}return 'Opción '+((r.variants||[]).length+1)};
+// presupuesto de una sola habitación con un diseño, con todo por comprar
+function costOf(r,d){const real=S;let L;try{S={...real,rooms:[{...r,...copy(d)}],walls:[],extra:[],have:{}};L=needs()}finally{S=real}return L.reduce((a,m)=>a+m.cost,0)}
+function addVariant(r){const v={id:uid(),name:nextName(r),d:design(r)};(r.variants=r.variants||[]).push(v);r.variant=v.id;return v}
+function useVariant(r,v){Object.assign(r,copy(v.d));r.variant=v.id;selId=null;render()}
+const objects=d=>d.items.filter(i=>i.t!=='zona').length;
+let ask=null,cmp={a:null,b:null,mode:'plan'};
+document.body.insertAdjacentHTML('beforeend',`<dialog id="dsvar" class="dsdlg"></dialog>`);
+function drawVariants(){const r=room(),vs=r.variants||[],now=sig(r,S.custom),sigs=new Map(vs.map(v=>[v.id,sig(v.d,S.custom)])),saved=[...sigs.values()].includes(now),act=vs.find(v=>v.id===r.variant);
+  let h=`<div class="row"><h3 style="margin:0">Opciones de diseño · ${esc(r.name)}</h3><span class="sp"></span><button data-act="close">✕ Cerrar</button></div>
+  <p class="note">Guarda cómo está ahora la habitación (muebles, colores, suelo y medidas), cámbiala y guarda otra para compararlas.</p>
+  <button class="ds-main" data-act="new"${saved?' disabled':''}>💾 Guardar diseño actual como ${esc(nextName(r))}</button>${saved?' <span class="note">El diseño actual ya está guardado.</span>':''}`;
+  if(ask){const v=vs.find(v=>v.id===ask);h+=`<div class="ds-ask"><b>El diseño actual tiene cambios sin guardar.</b> Antes de poner ${esc(v.name)}:<div class="row" style="margin-top:6px"><button data-act="asknew">Guardarlo como ${esc(nextName(r))}</button>${act&&act!==v?`<button data-act="askover">Guardarlo en ${esc(act.name)}</button>`:''}<button data-act="askdrop">No guardarlo</button><button data-act="askno">Cancelar</button></div></div>`}
+  h+=vs.map(v=>{const same=sigs.get(v.id)===now,mine=v===act;
+    return `<div class="ds-var" data-v="${v.id}"><span><b>${esc(v.name)}</b>${same?' · <b style="color:var(--acc)">en uso</b>':mine?' · <span style="color:var(--acc)">en uso, con cambios sin guardar</span>':''}<br><span class="note">${eur(costOf(r,v.d))} · ${objects(v.d)} objetos</span></span>
+    <button data-act="use"${same?' disabled':''}>Usar</button>${mine&&!same?'<button data-act="over">Guardar cambios</button>':''}<button data-act="del">Borrar</button></div>`}).join('');
+  if(vs.length){const opts=[['','Diseño actual'],...vs.map(v=>[v.id,v.name])],ok=id=>opts.some(o=>o[0]===id);
+    if(!ok(cmp.a))cmp.a=vs[0].id;if(!ok(cmp.b)||cmp.a===cmp.b)cmp.b=vs.find(v=>v.id!==cmp.a)?.id||'';
+    const side=k=>{const d=vs.find(v=>v.id===cmp[k])?.d||design(r),keep=design(r);let img;
+      try{Object.assign(r,copy(d));img=asShown(()=>shot(cmp.mode,r.id))}finally{Object.assign(r,keep);paint()}
+      const cost=costOf(r,d);return [cost,`<div><select data-cmp="${k}">${opts.map(([id,n])=>`<option value="${id}"${id===cmp[k]?' selected':''}>${esc(n)}</option>`).join('')}</select>${img}<b style="font-size:17px">${eur(cost)}</b> <span class="note">· ${objects(d)} objetos · ${esc(FLOORS[d.floor][0])}</span> <span class="ds-sw" style="background:${d.wall}"></span><span class="ds-sw" style="background:${d.accent}"></span></div>`]};
+    const [ca,a]=side('a'),[cb,b]=side('b'),dif=Math.round(cb-ca);
+    h+=`<h4>Comparar</h4><div class="row" style="margin-bottom:6px"><button data-act="plan" class="${cmp.mode==='plan'?'on':''}">Plano</button><button data-act="iso" class="${cmp.mode==='iso'?'on':''}">3D</button></div><div class="ds-cmp">${a}${b}</div>
+    <p><b>${dif?`La de la derecha cuesta ${eur(Math.abs(dif))} ${dif>0?'más':'menos'}.`:'Las dos cuestan lo mismo.'}</b><br><span class="note">Coste de esta habitación comprando todo, sin descontar lo que ya tienes.</span></p>`}
+  $('dsvar').innerHTML=h}
+$('dsvar').onchange=e=>{const k=e.target.dataset.cmp;if(k){cmp[k]=e.target.value;drawVariants()}};
+$('dsvar').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=b.dataset.act,r=room(),vs=r.variants||[],v=vs.find(v=>v.id===b.closest('[data-v]')?.dataset.v);
+  if(a==='close'){$('dsvar').close();return}
+  if(a==='plan'||a==='iso')cmp.mode=a;
+  else if(a==='new'){addVariant(r);ask=null;render()}
+  else if(a==='use'){if(vs.some(x=>sig(x.d,S.custom)===sig(r,S.custom)))useVariant(r,v);else ask=v.id}
+  else if(a==='over'){v.d=design(r);render()}
+  else if(a==='del'){if(b.textContent==='Borrar'){b.textContent='¿Seguro? Borrar';return}r.variants=vs.filter(x=>x!==v);if(r.variant===v.id)delete r.variant;ask=null;render()}
+  else if(a.startsWith('ask')){const t=vs.find(x=>x.id===ask);ask=null;
+    if(a==='asknew'){addVariant(r);useVariant(r,t)}else if(a==='askover'){vs.find(x=>x.id===r.variant).d=design(r);useVariant(r,t)}else if(a==='askdrop')useVariant(r,t)}
+  drawVariants()};
+
+// ================= dosier =================
+const OPT='mireforma-dosier',PARTS=[['cover','Portada'],['house','Plano de toda la casa'],['rooms','Habitaciones'],['plan','Plano con medidas y notas',1],['iso','Vista 3D',1],['areas','Superficies, colores y suelo',1],['list','Lista de objetos',1],['budget','Presupuesto'],['checks','Lista de revisión']];
+document.body.insertAdjacentHTML('beforeend',`<dialog id="dsopt" class="dsdlg"></dialog>`);
+const size2=v=>v.toFixed(1).replace('.',',')+' m²',sw=c=>`<span class="ds-sw" style="background:${c}"></span>`;
+function openOptions(){let o={};try{o=JSON.parse(localStorage.getItem(OPT))||{}}catch(e){}
+  $('dsopt').innerHTML=`<h3>Dosier del proyecto (PDF)</h3><p class="note">Elige qué incluir.</p>`+PARTS.map(([k,n,sub])=>`<label class="ck${sub?' sub':''}"><input type="checkbox" data-part="${k}"${o[k]===false?'':' checked'}> ${n}</label>`).join('')+
+    `<details><summary>Qué habitaciones</summary>${S.rooms.map(r=>`<label class="ck sub"><input type="checkbox" data-room="${r.id}" checked> ${esc(r.name)}</label>`).join('')}</details>
+    <div class="row" style="margin-top:12px"><button id="dsmake" class="ds-main">Ver dosier</button><span class="sp"></span><button id="dsoptx">Cancelar</button></div><p class="note" id="dsmsg"></p>`;
+  $('dsoptx').onclick=()=>$('dsopt').close();
+  $('dsmake').onclick=()=>{const o={},rooms=new Set([...$('dsopt').querySelectorAll('[data-room]:checked')].map(e=>e.dataset.room));
+    $('dsopt').querySelectorAll('[data-part]').forEach(e=>o[e.dataset.part]=e.checked);
+    if(!['cover','house','budget','checks'].some(k=>o[k])&&!(o.rooms&&rooms.size)){$('dsmsg').textContent='Marca al menos un apartado.';return}
+    try{localStorage.setItem(OPT,JSON.stringify(o))}catch(e){}
+    $('dsopt').close();showDossier(o,rooms)};
+  $('dsopt').showModal()}
+function roomPage(r,o){let h=`<section class="ds-page"><h2>${esc(r.name)} <small style="font-size:13px;color:#666">· ${LEVELS[r.level]}</small></h2>`;
+  if(o.plan)h+=shot('plan',r.id);
+  if(o.iso)h+=shot('iso',r.id,'ds3d');
+  if(o.areas){const walls=[0,1,2,3].map(n=>wcol(r,n)),one=walls.every(c=>c===walls[0]),zones=r.items.filter(i=>i.t==='zona');
+    h+=`<h3>Superficies</h3><table><tr><td>Medidas</td><td>${r.w.toFixed(2)} × ${r.l.toFixed(2)} m · alto ${r.h.toFixed(2)} m${r.roof==='plano'?'':` (mínimo ${r.h2.toFixed(2)} m)`}</td></tr>
+    <tr><td>Suelo</td><td>${size2(r.w*r.l)}</td></tr><tr><td>Paredes (sin puertas ni ventanas)</td><td>${size2(wallNet(r))}</td></tr><tr><td>Techo</td><td>${size2(ceilArea(r))}</td></tr></table>
+    <h3>Colores y suelo</h3><div class="ds-cols">${(one?[['Paredes',walls[0]]]:['Pared de arriba','Pared derecha','Pared de abajo','Pared izquierda'].map((n,k)=>[n,walls[k]])).map(([n,c])=>`<span>${sw(c)}${n} ${c}</span>`).join('')}<span>${sw(r.accent)}Muebles ${r.accent}</span><span>${sw(FLOORS[r.floor][1])}Suelo: ${FLOORS[r.floor][0]}</span>${zones.filter(z=>z.floor).map(z=>`<span>${sw(FLOORS[z.floor][1])}${esc(z.name||'Zona')}: ${FLOORS[z.floor][0]}</span>`).join('')}</div>`}
+  const notes=(r.notes||[]).filter(n=>n.text);
+  if(o.plan&&notes.length)h+=`<h3>Notas</h3><ul style="margin:0">${notes.map(n=>`<li>${esc(n.text)}</li>`).join('')}</ul>`;
+  if(o.list){const M=new Map();for(const i of r.items){if(i.t==='zona')continue;const name=varName(i)+(i.demo?' (se quita)':''),
+      dims=i.t==='tabique'||isOpening(i)?`${Math.round(i.w)} de ancho · ${Math.round(hgt(i))} de alto`:`${Math.round(i.w)} × ${Math.round(i.d)} × ${Math.round(hgt(i))}`,k=name+'|'+dims;
+      M.set(k,{name,dims,n:(M.get(k)?.n||0)+1})}
+    h+=`<h3>Objetos</h3>`+(M.size?`<table><thead><tr><th>Objeto</th><th>Medidas (cm)</th><th>Cant.</th></tr></thead>${[...M.values()].map(m=>`<tr><td>${esc(m.name)}</td><td>${m.dims}</td><td>${m.n}</td></tr>`).join('')}</table>`:'<p>Sin objetos todavía.</p>')}
+  return h+'</section>'}
+function budgetPage(){const L=needs(),total=L.reduce((a,m)=>a+m.cost,0);let h='';
+  for(const g of [...new Set(['Muebles','Electrodomésticos','Tabiques','Techo inclinado','Pintura','Suelo','Puertas y paredes','Otros','Mano de obra',...L.map(m=>m.group)])]){const rows=L.filter(m=>m.group===g);if(!rows.length)continue;
+    h+=`<tr><th>${esc(g)}</th><th></th><th></th><th></th><th>${eur(rows.reduce((a,m)=>a+m.cost,0))}</th></tr>`+rows.map(m=>`<tr><td>${m.sw?sw(m.sw):''}${esc(m.name)}</td><td>${m.q} ${m.unit}</td><td>${m.miss}</td><td>${eur(m.price)}</td><td>${eur(m.cost)}</td></tr>`).join('')}
+  return `<section class="ds-page"><h2>Presupuesto de toda la casa</h2><div class="ds-scroll"><table><thead><tr><th>Material</th><th>Necesitas</th><th>Falta</th><th>€ / ud.</th><th>Coste</th></tr></thead>${h}</table></div>
+  <p style="text-align:right;font-size:18px">Falta por gastar: <b>${eur(total)}</b></p><p class="note">${S.labor?'Incluye mano de obra.':'Solo materiales y muebles, sin mano de obra.'} Precios orientativos: compruébalos en tu tienda.</p></section>`}
+let oldTitle='';
+function closeDossier(){const d=$('dossier');if(!d)return;d.remove();document.body.classList.remove('ds-open');document.title=oldTitle}
+function showDossier(o,ids){closeDossier();let h='';
+  asShown(()=>{place();const rooms=[...S.rooms].sort((a,b)=>a.level-b.level);
+    if(o.cover)h+=`<section class="ds-page ds-cover"><p>Mi Reforma · Dosier del proyecto</p><h1>${esc(S.pname)}</h1><p>${new Date().toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'})}</p><p>${rooms.length} ${rooms.length===1?'habitación':'habitaciones'} · ${size2(rooms.reduce((a,r)=>a+r.w*r.l,0))}</p></section>`;
+    if(o.house)for(const level of [...new Set(rooms.map(r=>r.level))])h+=`<section class="ds-page"><h2>Plano de la casa · ${LEVELS[level]}</h2>${shot('house',level,'dshouse')}</section>`;
+    if(o.rooms)for(const r of rooms)if(ids.has(r.id)&&(o.plan||o.iso||o.areas||o.list))h+=roomPage(r,o);
+    if(o.budget)h+=budgetPage();
+    if(o.checks)h+=`<section class="ds-page"><h2>Lista de revisión de la casa</h2>${CHECKS.map((c,n)=>`<p style="font-size:15px;margin:8px 0">${S.checks[n]?'☑':'☐'} ${esc(c)}</p>`).join('')}</section>`});
+  document.body.insertAdjacentHTML('beforeend',`<div id="dossier"><div class="ds-bar"><button class="ds-main" id="dsprint">🖨 Imprimir / Guardar PDF</button><button id="dsclose">✕ Cerrar dosier</button></div>${h}</div>`);
+  document.body.classList.add('ds-open');oldTitle=document.title;document.title=fname()+' - dosier';
+  $('dsprint').onclick=()=>window.print();$('dsclose').onclick=closeDossier;$('dsprint').focus()}
+// con el dosier abierto, los atajos del editor no deben actuar sobre lo que hay detrás
+addEventListener('keydown',e=>{if(!$('dossier'))return;if(e.key==='Escape')closeDossier();if(!((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'))e.stopPropagation()},true);
+
+// ================= botones =================
+$('print').insertAdjacentHTML('afterend','<button id="dsbtn" title="Todo el proyecto en un PDF">📄 Dosier</button>');
+$('dsbtn').onclick=openOptions;
+$('tools').insertAdjacentHTML('beforeend','<span class="row" id="dsbar"><button id="dsvbtn">🎨 Opciones</button><span class="row" id="dsnbar"><button id="dsnbtn">📝 Nota</button><button id="dsabtn">↗ Flecha</button></span></span>');
+$('dsvbtn').onclick=()=>{noMulti();selId=null;render();ask=null;cmp={a:null,b:null,mode:'plan'};drawVariants();$('dsvar').showModal()};
+const noMulti=()=>{if(typeof multi!=='undefined'){multi=false;msel.clear()}};
+const setNote=m=>{noteMode=noteMode===m?null:m;noMulti();tool=null;ruler=null;selId=null;render()};
+$('dsnbtn').onclick=()=>setNote('note');$('dsabtn').onclick=()=>setNote('arrow');
+function ui(){const r=room();if(view!==2||tool||typeof multi!=='undefined'&&multi)noteMode=null;
+  $('dsbar').hidden=view!==2&&view!==3;$('dsnbar').hidden=view!==2;
+  const v=r.variants?.find(v=>v.id===r.variant);$('dsvbtn').textContent='🎨 Opciones'+(v?` (${v.name})`:'');
+  $('dsnbtn').className=noteMode==='note'?'on':'';$('dsabtn').className=noteMode==='arrow'?'on':'';$('plan').classList.toggle('dsadd',!!noteMode);
+  if(noteMode)$('hint').textContent=noteMode==='note'?'Toca el plano donde quieras la nota · Esc: salir':'Arrastra desde donde quieres el texto hasta lo que señala · Esc: salir'}
+const rawRender=render;
+render=()=>{rawRender();ui()};
+})();
+// ---------- alzado de paredes y calculadora de azulejos ----------
+(()=>{
+const AZ=7,WN=['Arriba','Derecha','Abajo','Izquierda'],
+  SIZES=[['Zellige marroquí 10×10',10,10,85,'#2f7f86'],['Metro 7,5×15',15,7.5,30,'#f4f2ec'],['15×15',15,15,22,'#e9e4d8'],['20×20',20,20,22,'#d9e2df'],['60×30',60,30,20,'#d8d3c8'],['45×45',45,45,18,'#c9bfae'],['60×60',60,60,25,'#cfc9bd'],['60×120',120,60,35,'#d9d5cd']],
+  LAYS={recto:'Recta (en cuadrícula)',trabado:'Como ladrillos (trabada)',diagonal:'En diagonal'};
+let sel=0,showF=true,dragging=null;   // sel: 0..3 pared, 'f' suelo
+
+// --- datos guardados: room.alz={id,s:{0..3,f}} ---
+const defCfg=()=>({on:false,tw:10,th:10,lay:'recto',h:0,waste:10,box:1,price:85,color:'#2f7f86'});
+const sanCfg=c=>({on:!!c.on,tw:num(c.tw,3,200,10),th:num(c.th,3,200,10),lay:LAYS[c.lay]?c.lay:'recto',h:num(c.h,0,600,0),waste:num(c.waste,0,50,10),box:num(c.box,.1,20,1),price:num(c.price,0,1e5,0),color:hex(c.color)});
+function sanAlz(a){if(!a||typeof a!=='object'||!a.s)return undefined;const s={};for(const k of [0,1,2,3,'f'])if(a.s[k])s[k]=sanCfg(a.s[k]);return {id:/^[a-z0-9]{1,12}$/.test(a.id)?a.id:uid(),s}}
+// clean() rehace las habitaciones: se conserva lo nuestro al cargar y al importar
+try{const raw=JSON.parse(localStorage.getItem(KEY));raw.list.forEach((p,n)=>p.rooms.forEach((r,k)=>{const a=sanAlz(r.alz),t=DB.list[n]?.rooms[k];if(a&&t)t.alz=a}))}catch(e){}
+const rawClean=clean;
+clean=s=>{const keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.alz),out=rawClean(s);out.rooms.forEach((r,k)=>{const a=sanAlz(keep[k]);if(a)r.alz=a});return out};
+const cfgOf=(r,k)=>r.alz?.s[k];
+function edit(r,k){r.alz=r.alz||{id:uid(),s:{}};
+  if(S.rooms.some(o=>o!==r&&o.alz?.id===r.alz.id))r.alz.id=uid();   // habitación duplicada
+  return r.alz.s[k]=r.alz.s[k]||defCfg()}
+const keyOf=(r,k)=>'tile:'+r.alz.id+':'+k;
+
+// --- geometría ---
+const wallLen=(r,n)=>(n%2?r.l:r.w)*100;
+const ends=(r,n)=>{const W=r.w*100,L=r.l*100;return [[[0,0],[W,0]],[[W,0],[W,L]],[[W,L],[0,L]],[[0,L],[0,0]]][n]};
+// u: cm desde la izquierda mirando la pared; d: separación de la pared
+function span(i,r,n){const [w,h]=size(i),W=r.w*100,L=r.l*100;
+  return {u:[i.x,i.y,W-i.x-w,L-i.y-h][n],w:n%2?h:w,d:[i.y,W-i.x-w,L-i.y-h,i.x][n]}}
+const uOf=(x,y,r,n)=>[x,y,r.w*100-x,r.l*100-y][n],dOf=(x,y,r,n)=>[y,r.w*100-x,r.l*100-y,x][n];
+const setU=(i,r,n,u)=>{const [w,h]=size(i);if(n===0)i.x=u;else if(n===1)i.y=u;else if(n===2)i.x=r.w*100-u-w;else i.y=r.l*100-u-h};
+const openings=(r,n)=>r.items.filter(i=>isOpening(i)&&wallOf(i,r)===n);
+const against=(r,n)=>r.items.filter(i=>!isOpening(i)&&!['zona','alfombra','claraboya','viga','tabique'].includes(i.t)&&span(i,r,n).d<=20);
+const topPts=(r,n)=>{const [a,b]=ends(r,n);return profile(r,a,b).map(p=>[Math.hypot(p[0]-a[0],p[1]-a[1]),p[2]])};
+
+// recorte de polígonos con semiplanos [a,b,c]: a·x+b·y<=c
+function clip(P,planes){for(const [a,b,c] of planes){if(!P.length)break;const out=[];
+    for(let k=0;k<P.length;k++){const p=P[k],q=P[(k+1)%P.length],fp=a*p[0]+b*p[1]-c,fq=a*q[0]+b*q[1]-c;
+      if(fp<=0)out.push(p);if(fp*fq<0){const t=fp/(fp-fq);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}P=out}
+  return P}
+const area=P=>{let s=0;for(let k=0;k<P.length;k++){const p=P[k],q=P[(k+1)%P.length];s+=p[0]*q[1]-q[0]*p[1]}return Math.abs(s)/2};
+const rectPl=(x,y,X,Y)=>[[-1,0,-x],[1,0,X],[0,-1,-y],[0,1,Y]],box=(x,y,X,Y)=>[[x,y],[X,y],[X,Y],[x,Y]];
+// zona a alicatar. En las paredes y = -altura (el suelo es y=0)
+function region(r,s,c){
+  if(s==='f'){const W=r.w*100,L=r.l*100;return {planes:rectPl(0,0,W,L),bb:[0,0,W,L],holes:r.items.filter(i=>i.t==='zona').map(z=>rectPl(z.x,z.y,z.x+z.w,z.y+z.d))}}
+  const len=wallLen(r,s),t=topPts(r,s),planes=[[-1,0,0],[1,0,len],[0,1,0]];
+  for(let k=1;k<t.length;k++){const [u1,z1]=t[k-1],[u2,z2]=t[k],m=(z2-z1)/(u2-u1);planes.push([-m,-1,z1-m*u1])}
+  let top=Math.max(...t.map(p=>p[1]));if(c.h){planes.push([0,-1,c.h]);top=Math.min(top,c.h)}
+  const holes=openings(r,s).map(i=>{const p=span(i,r,s),[z0,z1]=openingZ(i,r);return rectPl(p.u,-z1,p.u+p.w,-z0)});
+  return {planes,bb:[0,-top,len,0],holes}}
+const calcCache=new Map();
+function calc(r,s,c){const g=region(r,s,c),key=JSON.stringify([g,c.tw,c.th,c.lay,c.waste,c.box]);let res=calcCache.get(key);if(res)return res;
+  const {tw,th}=c,diag=c.lay==='diagonal',k=Math.SQRT1_2,rot=(x,y)=>diag?[(x-y)*k,(x+y)*k]:[x,y],inv=(x,y)=>diag?[(x+y)*k,(y-x)*k]:[x,y];
+  const [x0,y0,x1,y1]=g.bb,cs=box(x0,y0,x1,y1).map(p=>inv(...p)),xs=cs.map(p=>p[0]),ys=cs.map(p=>p[1]),A=tw*th;
+  let full=0,cut=0,use=0,net=0;
+  for(let j=Math.floor(Math.min(...ys)/th);j<Math.ceil(Math.max(...ys)/th);j++){
+    const off=c.lay==='trabado'&&!(j&1)?tw/2:0;
+    for(let n=Math.floor((Math.min(...xs)-off)/tw);n<Math.ceil((Math.max(...xs)-off)/tw);n++){
+      const a=n*tw+off,b=j*th,P=clip([rot(a,b),rot(a+tw,b),rot(a+tw,b+th),rot(a,b+th)],g.planes);
+      if(!P.length)continue;let v=area(P);for(const h of g.holes)v-=area(clip(P,h));
+      const f=v/A;if(f<.005)continue;net+=v;if(f>.995){full++;use++}else{cut++;use+=f<=.5?.5:1}}}
+  const gross=area(clip(box(x0,y0,x1,y1),g.planes));
+  const tiles=Math.ceil(use*(1+c.waste/100)-1e-9),per=Math.max(1,Math.floor(c.box*1e4/A+1e-6)),boxes=Math.ceil(tiles/per);
+  res={net:net/1e4,holes:Math.max(0,gross-net)/1e4,full,cut,tiles,per,boxes};
+  if(calcCache.size>60)calcCache.clear();calcCache.set(key,res);return res}
+
+// --- presupuesto ---
+const rawAreas=wallAreas;
+wallAreas=r=>rawAreas(r).map((a,n)=>{const c=cfgOf(r,n);return c&&c.on?Math.max(0,a-calc(r,n,c).net):a});   // lo alicatado no se pinta
+const rawNeedsAz=needs;
+needs=()=>without(()=>{let L=rawNeedsAz();
+  // el suelo alicatado sustituye al suelo normal de esa habitación
+  const tiled=new Set(S.rooms.filter(r=>cfgOf(r,'f')?.on).map(r=>r.floor));
+  for(const f of tiled){const m=L.find(m=>m.k===f);if(!m)continue;let q=0;
+    for(const r of S.rooms){const zones=r.items.filter(i=>i.t==='zona'),za=zones.reduce((a,z)=>a+z.w*z.d/1e4,0);
+      if(r.floor===f&&!cfgOf(r,'f')?.on)q+=Math.max(0,r.w*r.l-za)*1.1;
+      for(const z of zones)if((z.floor||r.floor)===f)q+=z.w*z.d/1e4*1.1}
+    m.q=Math.ceil(q-1e-9);m.miss=Math.round(Math.max(0,m.q-m.have)*100)/100;m.cost=m.miss*m.price}
+  L=L.filter(m=>m.q>0||!tiled.has(m.k));
+  const row=(k,group,name,unit,q,def)=>{const price=num(S.prices[k],0,1e5,def),have=num(S.have[k],0,1e5,0),miss=Math.round(Math.max(0,q-have)*100)/100;
+    L.push({k,pk:k,group,name,unit,q,def,price,have,miss,cost:miss*price})};
+  let labor=0;
+  for(const r of S.rooms)for(const s of [0,1,2,3,'f']){const c=cfgOf(r,s);if(!c||!c.on)continue;const x=calc(r,s,c);if(!x.tiles)continue;
+    row(keyOf(r,s),s==='f'?'Suelo':'Puertas y paredes',`Azulejos ${fmt(c.tw)}×${fmt(c.th)} cm · ${r.name}, ${s==='f'?'suelo':'pared de '+WN[s].toLowerCase()} (${x.tiles} piezas)`,'cajas',x.boxes,c.price);
+    if(s!=='f')labor+=x.net}
+  if(S.labor&&labor)row('l:tile','Mano de obra','Colocar azulejos en paredes','m²',Math.ceil(labor),30);
+  return L});
+const fmt=v=>String(v).replace('.',','),m2s=v=>v.toFixed(2).replace('.',',')+' m²';
+
+// --- página ---
+document.head.insertAdjacentHTML('beforeend',`<style>
+#palz{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto minmax(0,1fr) auto;background:var(--canvas)}
+#azbar{grid-column:1;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+#azsvg{grid-column:1;width:100%;height:100%;min-height:0;display:block;user-select:none;touch-action:none}
+#azfoot{grid-column:1;padding:6px 10px;border-top:1px solid var(--line);background:var(--card);min-height:44px}
+#azfoot input{width:80px}#azfoot label{display:flex;gap:5px;align-items:center;font-size:13px}
+#azside{grid-column:2;grid-row:1/4;overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:12px}
+#azside input,#azside select{width:100%}#azside input[type=checkbox]{width:auto;display:inline;margin:0 6px 0 0}
+#azside .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#azmap{width:120px;height:90px;flex:none;touch-action:manipulation}#azmap [data-s]{cursor:pointer}
+#azres{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}#azres b.big{font-size:22px}
+#azsvg [data-id]{cursor:ew-resize}#azsvg [data-v]{cursor:move}
+@media(max-width:900px){#palz{display:block}#azsvg{height:56vh}#azside{border:0;border-top:1px solid var(--line);overflow:visible}}
+@media print{#azbar,#azfoot{display:none!important}}
+</style>`);
+$('v3').insertAdjacentHTML('afterend','<button id="valz">📏 Alzado</button>');
+$('pbudget').insertAdjacentHTML('beforebegin','<div id="palz" hidden><div id="azbar" class="row"></div><svg id="azsvg" role="img" aria-label="Pared vista de frente"></svg><div id="azfoot" class="row"></div><div id="azside"></div></div>');
+$('valz').onclick=()=>{const r=room(),i=r.items.find(i=>i.id===selId);
+  if(i){const n=isOpening(i)?wallOf(i,r):[0,1,2,3].find(n=>span(i,r,n).d<=20);if(n>=0)sel=n}
+  view=AZ;tool=null;walk=null;render()};
+
+const poly=(pts,fill,extra='')=>`<polygon points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="${fill}" ${extra}/>`;
+const path=P=>'M'+P.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L')+'Z';
+function tileLayer(r,s,c,sc){const g=region(r,s,c),P=clip(box(...g.bb),g.planes);if(!P.length)return '';
+  const {tw,th,color:col}=c,ks=[1,1.14,.9,1.06,.95,1.2,.86,1.02],z=tw<=12&&th<=12,lw=Math.max(.25,1/sc),
+    cell=(x,y,n)=>`<rect x="${x}" y="${y}" width="${tw}" height="${th}" fill="${shade(col,z?ks[n%8]:1+(ks[n%8]-1)*.3)}" stroke="#f3eee2" stroke-width="${lw}"/>`;
+  let body='',w=tw*4,h=th*4;
+  if(c.lay==='trabado'){h=th*2;for(let n=0;n<=4;n++)body+=cell(n*tw-tw/2,0,n%4*3);for(let n=0;n<4;n++)body+=cell(n*tw,th,n+5)}
+  else for(let a=0;a<4;a++)for(let b=0;b<4;b++)body+=cell(a*tw,b*th,a*3+b*5+(a&b));
+  const d=path(P)+g.holes.map(hl=>{const q=clip(P,hl);return q.length?path(q):''}).join('');
+  return `<defs><pattern id="azpat" patternUnits="userSpaceOnUse" width="${w}" height="${h}"${c.lay==='diagonal'?' patternTransform="rotate(45)"':''}>${body}</pattern></defs><path d="${d}" fill="url(#azpat)" fill-rule="evenodd" stroke="#0006" stroke-width="${lw}" pointer-events="none"/>`}
+
+// encaja el dibujo dejando sitio en píxeles para las medidas
+function fitView(svg,W,y0,H,ml,mb){
+  if(!dragging)svg.style.height=innerWidth<=900?Math.round(Math.max(220,Math.min(innerHeight*.56,(svg.clientWidth-ml-18)*H/W+24+mb)))+'px':'';
+  const b=svg.getBoundingClientRect(),cw=b.width||600,ch=b.height||400,mr=18,mt=24,
+    sc=Math.max(.02,Math.min((cw-ml-mr)/W,(ch-mt-mb)/H)),vw=cw/sc,vh=ch/sc;
+  if(!dragging)svg._vb=[-ml/sc-(vw-W-(ml+mr)/sc)/2,y0-mt/sc-(vh-H-(mt+mb)/sc)/2,vw,vh,sc];
+  svg.setAttribute('viewBox',svg._vb.slice(0,4).join(' '));return svg._vb[4]}
+function dim(a,b,at,vert,sc,col='var(--mut)',label){const L=Math.abs(b-a);if(L<.5)return '';const t=4/sc,f=12/sc,m=(a+b)/2,txt=label??Math.round(L)+(L*sc>52?' cm':'');
+  const line=vert?`M${at} ${a}V${b}M${at-t} ${a}h${2*t}M${at-t} ${b}h${2*t}`:`M${a} ${at}H${b}M${a} ${at-t}v${2*t}M${b} ${at-t}v${2*t}`,x=vert?at-6/sc:m,y=vert?m:at-4/sc;
+  return `<g pointer-events="none"><path d="${line}" stroke="${col}" stroke-width="${1.2/sc}" fill="none"/><text x="${x}" y="${y}" text-anchor="middle" font-size="${f}" font-weight="600" fill="${col}" stroke="var(--canvas)" stroke-width="${3/sc}" paint-order="stroke"${vert?` transform="rotate(-90 ${x} ${y})"`:''}>${txt}</text></g>`}
+
+function openingSvg(i,r,n){const p=span(i,r,n),[z0,z1]=openingZ(i,r),len=p.w,mir=n>1,U=u=>p.u+(mir?len-u:u),wc=shade(wcol(r,n),.95),R=Math.min(len/2,z1);
+  let g='';
+  if(i.t==='arco')g=poly([[p.u,0],...Array.from({length:13},(_,m)=>[p.u+len/2-Math.cos(m*Math.PI/12)*R,-(z1-R+Math.sin(m*Math.PI/12)*R)]),[p.u+len,0]],'#4a4038','stroke="#fff" stroke-width="5"');
+  else g=faceAll(i,len,z0,z1,color(i,r),wc).map(([pts,f])=>poly(pts.map(([u,z])=>[U(u),-z]),f,'stroke="#0003" stroke-width=".6"')).join('');
+  if(i.t!=='arco'&&i.v!=='redonda'&&i.v!=='arco')g+=`<path d="M${p.u} ${-z0}V${-z1}H${p.u+len}V${-z0}${i.t==='ventana'?'Z':''}" fill="none" stroke="#fff" stroke-width="5"/>`;
+  return g+`<rect x="${p.u}" y="${-z1}" width="${len}" height="${z1-z0}" fill="transparent"/>`}
+function furniture(r,n){const all=[],Z=(z,v)=>typeof z==='function'?z(v[0],v[1]):z;
+  against(r,n).forEach((i,k)=>parts(i,r).forEach(([base,z0,z1,c])=>{const us=base.map(v=>uOf(v[0],v[1],r,n)),a=Math.min(...us),b=Math.max(...us),lo=Math.min(...base.map(v=>Z(z0,v))),hi=Math.max(...base.map(v=>Z(z1,v)));
+    if(b-a>.2&&hi-lo>.2)all.push({i,k,d:Math.max(...base.map(v=>dOf(v[0],v[1],r,n))),a,b,lo,hi,c})}));
+  return all.sort((p,q)=>p.d-q.d||p.k-q.k)}
+
+function drawWall(){const r=room(),n=sel,len=wallLen(r,n),t=topPts(r,n),H=Math.max(...t.map(p=>p[1])),svg=$('azsvg'),c=cfgOf(r,n),ops=openings(r,n);
+  const sc=fitView(svg,len,-H,H,52,64),shape=[[0,0],...t.map(([u,z])=>[u,-z]),[len,0]];
+  let s=`<rect x="${-10/sc}" y="0" width="${len+20/sc}" height="${6/sc}" fill="#8b7355"/>`+poly(shape,wcol(r,n),`stroke="#555" stroke-width="${1.5/sc}"`);
+  if(c&&c.on){s+=tileLayer(r,n,c,sc);if(c.h&&c.h<H)s+=`<path d="M0 ${-c.h}H${len}" stroke="#e0521d" stroke-width="${2/sc}" stroke-dasharray="${8/sc} ${5/sc}" pointer-events="none"/>`}
+  for(const i of ops){const win=i.t==='ventana';s+=`<g data-id="${i.id}"${win?' data-v="1"':''}>${openingSvg(i,r,n)}</g>`}
+  for(const q of r.items.filter(i=>i.t==='tabique')){const p=span(q,r,n);if(p.d<=8)s+=`<rect x="${p.u}" y="${-Math.min(H,q.hz||r.h*100)}" width="${p.w}" height="${Math.min(H,q.hz||r.h*100)}" fill="#b9b1a2" stroke="#555" stroke-width="${1/sc}"/>`}
+  if(showF){const F=furniture(r,n),done=new Set();let g='',cur=null;
+    for(const q of F){if(q.i!==cur){if(cur)g+='</g>';cur=q.i;g+=`<g data-id="${cur.id}"${ELEV[cur.t]!=null?' data-v="1"':''}>`}
+      g+=`<rect x="${q.a}" y="${-q.hi}" width="${q.b-q.a}" height="${q.hi-q.lo}" fill="${q.c}" stroke="#0006" stroke-width="${.8/sc}"/>`}
+    s+=g+(cur?'</g>':'');
+    for(const i of against(r,n)){const p=span(i,r,n);if(done.has(i.id)||p.w*sc<44)continue;done.add(i.id);const z=elev(i,r)+Math.min(H,hgt(i))/2,nm=varName(i),max=Math.floor(p.w*sc/6);
+      s+=`<text x="${p.u+p.w/2}" y="${-z+4/sc}" text-anchor="middle" font-size="${11/sc}" fill="#fff" stroke="#000b" stroke-width="${3/sc}" paint-order="stroke" pointer-events="none">${esc(nm.length>max?nm.slice(0,max-1)+'…':nm)}</text>`}}
+  // medidas
+  const i=r.items.find(i=>i.id===selId),mine=i&&(ops.includes(i)||against(r,n).includes(i));
+  if(cotas){s+=dim(0,len,44/sc,false,sc,'var(--ink)',(len/100).toFixed(2).replace('.',',')+' m');
+    s+=dim(-H,0,-30/sc,true,sc,'var(--ink)',(H/100).toFixed(2).replace('.',',')+' m');
+    const low=Math.min(...t.map(p=>p[1]));if(low<H-1)s+=dim(-t[t.length-1][1],0,len+14/sc,true,sc);
+    if(!mine){const cuts=[0,len];for(const o of ops){const p=span(o,r,n);cuts.push(p.u,p.u+p.w)}cuts.sort((a,b)=>a-b);
+      if(ops.length)cuts.slice(1).forEach((b,k)=>s+=dim(cuts[k],b,22/sc,false,sc))}}
+  if(mine){const p=span(i,r,n),op=isOpening(i),[z0,z1]=op?openingZ(i,r):[elev(i,r),elev(i,r)+Math.min(H,hgt(i))],col='#e0521d';
+    s+=`<rect x="${p.u}" y="${-z1}" width="${p.w}" height="${z1-z0}" fill="none" stroke="${col}" stroke-width="${3/sc}" pointer-events="none"/>`;
+    s+=dim(0,p.u,22/sc,false,sc,col)+dim(p.u,p.u+p.w,22/sc,false,sc,col)+dim(p.u+p.w,len,22/sc,false,sc,col);
+    const x=p.u+p.w+16/sc>len?p.u-8/sc:p.u+p.w+14/sc;
+    s+=dim(-z0,0,x,true,sc,col)+dim(-z1,-z0,x,true,sc,col)}
+  svg.innerHTML=s}
+function drawFloor(){const r=room(),W=r.w*100,L=r.l*100,svg=$('azsvg'),c=cfgOf(r,'f'),sc=fitView(svg,W,0,L,52,44);
+  let s=`<rect width="${W}" height="${L}" fill="${FLOORS[r.floor][1]}" stroke="#555" stroke-width="${2/sc}"/>`;
+  if(c&&c.on)s+=tileLayer(r,'f',c,sc);
+  for(const z of r.items.filter(i=>i.t==='zona'))s+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.d}" fill="#0002" stroke="#555" stroke-dasharray="${8/sc}" stroke-width="${2/sc}"/>`;
+  for(const i of r.items){if(['zona','claraboya','viga'].includes(i.t))continue;const [w,h]=size(i);
+    if(isOpening(i))s+=`<rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" fill="${i.t==='ventana'?'#8cc4de':'#8b6b4a'}"/>`;
+    else if(i.t==='tabique')s+=`<rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" fill="#cfc6b5" stroke="#555"/>`;
+    else if(showF)s+=`<rect x="${i.x}" y="${i.y}" width="${w}" height="${h}" rx="5" fill="#fff6" stroke="#333" stroke-width="${1.5/sc}"/>`}
+  if(cotas)s+=dim(0,W,L+28/sc,false,sc,'var(--ink)',r.w.toFixed(2).replace('.',',')+' m')+dim(0,L,-28/sc,true,sc,'var(--ink)',r.l.toFixed(2).replace('.',',')+' m');
+  svg.innerHTML=s}
+const draw=()=>sel==='f'?drawFloor():drawWall();
+
+function bar(){const r=room(),on=s=>cfgOf(r,s)?.on?' ▦':'',W=r.w,L=r.l,k=Math.min(100/W,70/L),w=W*k,h=L*k,x=(120-w)/2,y=(90-h)/2,
+    side=(n,a,b,c,d)=>`<g data-s="${n}"><path d="M${a} ${b}L${c} ${d}" stroke="transparent" stroke-width="18"/><path d="M${a} ${b}L${c} ${d}" stroke="${sel===n?'#e0521d':'#8a8f96'}" stroke-width="${sel===n?7:4}"/></g>`;
+  $('azbar').innerHTML=`<svg id="azmap" viewBox="0 0 120 90" aria-label="Plano pequeño: toca una pared"><g data-s="f"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${sel==='f'?'#e0521d55':'#8882'}"/></g>${side(0,x,y,x+w,y)}${side(1,x+w,y,x+w,y+h)}${side(2,x,y+h,x+w,y+h)}${side(3,x,y,x,y+h)}</svg>
+  <div style="flex:1;min-width:200px"><div style="margin-bottom:6px"><b>${esc(r.name)}</b> · ¿Qué quieres ver de frente?</div><div class="row">${WN.map((t,n)=>`<button data-s="${n}" class="${sel===n?'on':''}">Pared ${t.toLowerCase()}${on(n)}</button>`).join('')}<button data-s="f" class="${sel==='f'?'on':''}">Suelo${on('f')}</button></div>
+  <div class="row" style="margin-top:6px"><button id="azfur">${showF?'Ocultar muebles':'Mostrar muebles'}</button><button id="azcot">${cotas?'Ocultar medidas':'Mostrar medidas'}</button></div></div>`;
+  $('azbar').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{sel=b.dataset.s==='f'?'f':+b.dataset.s;selId=null;render()});
+  $('azfur').onclick=()=>{showF=!showF;render()};$('azcot').onclick=()=>$('cotas').click()}
+function foot(){const r=room(),f=$('azfoot'),i=sel!=='f'&&r.items.find(i=>i.id===selId),ok=i&&(openings(r,sel).includes(i)||against(r,sel).includes(i));
+  if(!ok){f.innerHTML=`<span class="note">${sel==='f'?'Suelo visto desde arriba. Para mover muebles usa el «Plano 2D».':'Arrastra un mueble, puerta o ventana para moverlo a los lados. Lo que va colgado y las ventanas también suben y bajan.'}</span>`;return}
+  const p=span(i,r,sel),v=ELEV[i.t]!=null||i.t==='ventana',z=i.t==='ventana'?openingZ(i,r)[0]:elev(i,r);
+  f.innerHTML=`<b>${esc(varName(i))}</b><label>Desde la izquierda <input id="azu" type="number" step="1" value="${Math.round(p.u)}"> cm</label>${v?`<label>Desde el suelo <input id="azz" type="number" step="1" value="${Math.round(z)}"> cm</label>`:''}${against(r,sel).includes(i)&&!showF?'<span class="note">(oculto)</span>':''}`;
+  $('azu').onchange=e=>{setU(i,r,sel,num(e.target.value,0,wallLen(r,sel)-p.w,p.u));render()};
+  if(v)$('azz').onchange=e=>{i.z0=Math.round(num(e.target.value,0,maxZ(i,r),z));render()}}
+const maxZ=(i,r)=>{const [w,h]=size(i);return Math.max(0,Math.min(500,minCeil(r,i.x,i.y,i.x+w,i.y+h)-hgt(i)))};
+
+function side(){const r=room(),s=sel,c=cfgOf(r,s)||defCfg(),x=calc(r,s,c),key=r.alz?keyOf(r,s):'',price=num(S.prices[key],0,1e5,c.price),
+    preset=SIZES.findIndex(p=>p[1]===c.tw&&p[2]===c.th),el=$('azside'),foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'',
+    inp=(id,label,v,extra='')=>`<label>${label}<input id="${id}" type="number" value="${v}" ${extra}></label>`;
+  el.innerHTML=`<h2>Azulejos: ${s==='f'?'suelo':'pared de '+WN[s].toLowerCase()}</h2>
+  <label style="font-size:14px;color:inherit;font-weight:600;margin-bottom:8px"><input id="azon" type="checkbox" ${c.on?'checked':''}>${s==='f'?'Poner azulejos en este suelo':'Poner azulejos en esta pared'}</label>
+  <label>Tamaño del azulejo<select id="azpre">${SIZES.map((p,n)=>`<option value="${n}">${p[0]} cm</option>`).join('')}<option value="-1">A mi medida</option></select></label>
+  <div class="g2">${inp('aztw','Ancho (cm)',c.tw,'min="3" max="200" step="0.5"')}${inp('azth','Alto (cm)',c.th,'min="3" max="200" step="0.5"')}</div>
+  <div class="g2"><label>Colocación<select id="azlay">${Object.entries(LAYS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Color<input id="azcol" type="color" value="${c.color}"></label></div>
+  ${s==='f'?'':`<div style="margin-top:8px">${inp('azh','Hasta qué altura (cm). Vacío = toda la pared',c.h||'','min="0" max="600" placeholder="Toda la pared"')}<div class="row" style="margin-top:4px">${[[0,'Toda'],[90,'90 cm'],[120,'1,20 m'],[210,'2,10 m']].map(([v,t])=>`<button data-h="${v}" class="${c.h===v?'on':''}">${t}</button>`).join('')}</div></div>`}
+  <div class="g2">${inp('azbox','m² que trae una caja',c.box,'min="0.1" max="20" step="0.05"')}${inp('azpr','Precio de una caja (€)',price,'min="0" step="0.5"')}</div>
+  <div class="g2">${inp('azw','Extra por roturas (%)',c.waste,'min="0" max="50"')}</div>
+  <div id="azres"><div>Necesitas</div><b class="big">${x.boxes} ${x.boxes===1?'caja':'cajas'} · ${eur(x.boxes*price)}</b>
+    <div>${x.tiles} azulejos (${x.per} por caja)</div><div>Superficie: ${m2s(x.net)}${x.holes>.005?` (ya quitados ${m2s(x.holes)} ${s==='f'?'de habitaciones construidas':'de puertas y ventanas'})`:''}</div>
+    <div class="note">En el dibujo salen ${x.full} enteros y ${x.cut} cortados. Cuenta medio azulejo para los cortes pequeños y suma un ${fmt(c.waste)} % por roturas.</div>
+    <div style="margin-top:6px;font-weight:600">${c.on?'✓ Sumado al presupuesto':'Todavía no está en el presupuesto: marca la casilla de arriba.'}</div></div>
+  ${s==='f'?'<p class="note">Sustituye al suelo normal en el presupuesto de esta habitación.</p>':'<div class="row" style="margin-top:10px"><button id="azall">Poner lo mismo en las 4 paredes</button></div><p class="note">La parte con azulejos se descuenta de la pintura.</p>'}
+  <p class="note">El precio es un ejemplo: pon el de tu tienda.</p>`;
+  $('azpre').value=preset;$('azlay').value=c.lay;
+  // tocar cualquier opción activa los azulejos
+  const set=(o,on=true)=>{const t=edit(r,s);Object.assign(t,o);if(on)t.on=true;Object.assign(t,sanCfg(t));render()};
+  $('azon').onchange=e=>set({on:e.target.checked},false);
+  $('azpre').onchange=e=>{const p=SIZES[+e.target.value];if(!p)return $('aztw').focus();delete S.prices[r.alz?keyOf(r,s):''];set({tw:p[1],th:p[2],price:p[3],color:p[4]})};
+  for(const [id,k] of [['aztw','tw'],['azth','th'],['azbox','box'],['azw','waste']])$(id).onchange=e=>set({[k]:e.target.value===''?c[k]:+e.target.value});
+  $('azlay').onchange=e=>{const v=e.target.value,o={lay:v};if(v==='diagonal'&&c.waste===10)o.waste=15;if(v!=='diagonal'&&c.lay==='diagonal'&&c.waste===15)o.waste=10;set(o)};
+  $('azcol').onchange=e=>set({color:e.target.value});
+  $('azpr').onchange=e=>{if(r.alz)delete S.prices[keyOf(r,s)];set({price:+e.target.value})};
+  if(s!=='f'){$('azh').onchange=e=>set({h:+e.target.value});el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>set({h:+b.dataset.h}));
+    $('azall').onclick=()=>{const t=edit(r,s);t.on=true;for(const n of [0,1,2,3])if(n!==s){delete S.prices[keyOf(r,n)];r.alz.s[n]={...t}}
+      if(S.prices[keyOf(r,s)]!=null)for(const n of [0,1,2,3])S.prices[keyOf(r,n)]=S.prices[keyOf(r,s)];render()}}
+  if(foc&&$(foc))$(foc).focus()}
+
+function page(){
+  if(after)without(()=>{bar();draw();foot();side()});else{bar();draw();foot();side()}}
+
+// arrastrar en el alzado
+$('azsvg').onpointerdown=e=>{if(sel==='f')return;const svg=$('azsvg'),r=room(),n=sel,g=e.target.closest('[data-id]'),i=g&&r.items.find(i=>i.id===g.dataset.id);
+  if(!i){if(selId){selId=null;render()}return}
+  e.preventDefault();selId=i.id;draw();foot();
+  if(after)return;   // en «después de la obra» solo se mira
+  const m=svg.getScreenCTM().inverse(),at=ev=>new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m),p0=at(e),s0=span(i,r,n),len=wallLen(r,n),
+    v=ELEV[i.t]!=null||i.t==='ventana',z0=i.t==='ventana'?openingZ(i,r)[0]:elev(i,r),
+    edges=[0,len,...[...openings(r,n),...against(r,n)].filter(o=>o!==i).flatMap(o=>{const p=span(o,r,n);return [p.u,p.u+p.w]})];
+  let moved=false;dragging=i;try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  const move=ev=>{const p=at(ev),du=p.x-p0.x,dz=p0.y-p.y;if(!moved&&Math.hypot(du,dz)*svg._vb[4]<5)return;moved=true;
+    let u=Math.round(s0.u+du),best=6;for(const q of edges)for(const d of [q-(s0.u+du),q-(s0.u+du+s0.w)])if(Math.abs(d)<best){best=Math.abs(d);u=s0.u+du+d}
+    setU(i,r,n,Math.max(0,Math.min(len-s0.w,u)));
+    if(v&&Math.abs(dz)*svg._vb[4]>6)i.z0=Math.round(Math.max(0,Math.min(maxZ(i,r),z0+dz))/5)*5;else if(v&&i.z0!=null)i.z0=Math.round(z0);
+    draw();foot()};
+  const end=()=>{svg.removeEventListener('pointermove',move);svg.removeEventListener('pointerup',end);svg.removeEventListener('pointercancel',end);dragging=null;render()};
+  svg.addEventListener('pointermove',move);svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end)};
+
+const rawRender=render;
+render=()=>{rawRender();const on=view===AZ;$('palz').hidden=!on;$('valz').className=on?'on':'';$('files').hidden=on;
+  if(on){$('tabs').hidden=false;page()}};
+addEventListener('resize',()=>{if(view===AZ&&!dragging)draw()});
+})();
 // ---------- elegir varios objetos, copiar y pegar (plano 2D) ----------
 let multi=false,msel=new Set(),mclip=[],mdrag=null;
 const mItems=()=>room().items.filter(i=>msel.has(i.id));
