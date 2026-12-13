@@ -434,7 +434,7 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
     if(p[3]<=q[1]+1&&Math.abs(ca)>1e-3)return ca>0;if(q[3]<=p[1]+1&&Math.abs(ca)>1e-3)return ca<0;
     return near((p[0]+p[2])/2,(p[1]+p[3])/2)<near((q[0]+q[2])/2,(q[1]+q[3])/2)};
   while(left.length){let n=left.findIndex(a=>!left.some(b=>b!==a&&behind(b,a)&&!behind(a,b)));if(n<0)n=0;s+=draw(left.splice(n,1)[0])}
-  for(const [n] of walls)if(!seen(n))s+=openingsOn(n,true);
+  
   const R=Math.hypot(W,L)/2,svg=$('iso');frame(svg,[-R-20,-R*se-H*ce-20,2*R+40,2*R*se+H*ce+40]);svg.innerHTML=s}
 function drawSel(){const i=room().items.find(i=>i.id===selId),b=$('sel');
   if(!i){b.innerHTML='<span class="note">Haz clic en un mueble del plano 2D para cambiar su tamaño, girarlo o quitarlo.</span>';return}
@@ -801,7 +801,7 @@ function drawReal(){if(!R)return;const r=room(),cam=R.cam,b=$('real').getBoundin
   if(R.inside){cam.position.set(r.w/2,Math.min(1.6,ceilAt(r,r.w*50,r.l*100-15)/100-.15),r.l-.15);cam.rotation.set(R.pitch,R.yaw,0,'YXZ')}
   else{const d=Math.max(r.w,r.l,r.h)*1.75*R.zoom;cam.position.set(r.w/2+d*Math.sin(R.az)*Math.cos(R.el),.6+d*Math.sin(R.el),r.l/2+d*Math.cos(R.az)*Math.cos(R.el));cam.lookAt(r.w/2,.6,r.l/2)}
   R.ceil.visible=R.inside;const v=new THREE.Vector3(),n=new THREE.Vector3();R.walls.forEach(g=>{n.set(0,0,1).applyQuaternion(g.quaternion);v.copy(cam.position).sub(g.position);g.visible=R.inside||v.dot(n)>0});
-  R.stubs.forEach((o,k)=>o.visible=!R.walls[k].visible);
+  R.stubs.forEach(o=>o.visible=false);R.opens.forEach((o,k)=>o.visible=R.walls[k].visible);
   R.ren.render(R.sc,cam);$('rmode').textContent=R.inside?'Ver desde fuera':'Ver desde dentro'}
 function closeReal(){if(!R)return;R.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.ren.dispose();R.ren.forceContextLoss();R.ren.domElement.remove();R=null;$('real').hidden=true}
 function openReal(){closeReal();$('real').hidden=false;let ren;
