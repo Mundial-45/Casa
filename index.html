@@ -124,9 +124,11 @@ C('sofa','Sofá',210,90,80,null,G,600);C('sillon','Sillón',85,85,85,null,G,250)
 G='Dormitorio y estudio';
 C('cama','Cama doble',150,200,55,null,G,400);C('cama1','Cama individual',90,190,55,null,G,220);C('litera','Litera',100,200,170,'#c9b69a',G,350);C('mesita','Mesita de noche',45,40,55,'#c9b69a',G,50);C('armario','Armario',150,60,220,'#c9b69a',G,350);C('comoda','Cómoda',100,45,85,'#c9b69a',G,160);C('escritorio','Escritorio',120,60,75,'#a88a66',G,120);C('espejo','Espejo',60,10,170,'#b9d3dc',G,70);
 G='Cocina y baño';
-C('cocina','Mueble cocina',180,60,90,null,G,300);C('fregadero','Fregadero',80,60,90,'#b7bec2',G,180);C('horno','Cocina y horno',60,60,90,'#44474a',G,350);C('nevera','Nevera',70,65,185,'#dfe4e6',G,500);C('lavadora','Lavadora',60,60,85,'#e8ecee',G,350);C('ducha','Plato de ducha',90,90,8,'#dbe9ee',G,200);C('banera','Bañera',170,75,55,'#f0f4f5',G,250);C('inodoro','Inodoro',40,65,75,'#f0f4f5',G,150);C('lavabo','Lavabo',70,50,85,'#f0f4f5',G,130);
+C('cocina','Mueble cocina',180,60,90,null,G,300);C('fregadero','Fregadero',80,60,90,'#b7bec2',G,180);C('ducha','Plato de ducha',90,90,8,'#dbe9ee',G,200);C('banera','Bañera',170,75,55,'#f0f4f5',G,250);C('inodoro','Inodoro',40,65,75,'#f0f4f5',G,150);C('lavabo','Lavabo',70,50,85,'#f0f4f5',G,130);
+G='Electrodomésticos';
+C('nevera','Nevera',70,65,185,'#dfe4e6',G,500);C('congelador','Congelador',60,65,160,'#e8ecee',G,400);C('horno','Cocina y horno',60,60,90,'#44474a',G,350);C('campana','Campana extractora',60,50,20,'#c3c8cc',G,150);C('microondas','Microondas',50,38,30,'#3a3d40',G,90);C('lavavajillas','Lavavajillas',60,60,85,'#dfe4e6',G,380);C('lavadora','Lavadora',60,60,85,'#e8ecee',G,350);C('secadora','Secadora',60,60,85,'#e8ecee',G,380);C('tvpared','Televisor de pared',125,8,72,'#26292c',G,400);C('aire','Aire acondicionado',90,22,30,'#f2f4f5',G,700);C('cafetera','Cafetera',25,30,35,'#8c2f2f',G,80);C('termo','Termo de agua',45,45,120,'#e8ecee',G,220);
 G='Más cosas';
-C('isla','Isla de cocina',160,80,92,'#cfc7ba',G,450);C('taburete','Taburete',35,35,75,'#8a5a34',G,35);C('fuente','Fuente marroquí',100,100,60,'#2f7f86',G,400);C('vitrina','Vitrina',100,40,190,'#a88a66',G,280);C('zapatero','Zapatero',80,30,100,'#c9b69a',G,70);C('cuna','Cuna',70,130,90,'#eeeae2',G,150);C('radiador','Radiador',80,12,60,'#e8ecee',G,160);C('termo','Termo de agua',45,45,120,'#e8ecee',G,220);
+C('isla','Isla de cocina',160,80,92,'#cfc7ba',G,450);C('taburete','Taburete',35,35,75,'#8a5a34',G,35);C('fuente','Fuente marroquí',100,100,60,'#2f7f86',G,400);C('vitrina','Vitrina',100,40,190,'#a88a66',G,280);C('zapatero','Zapatero',80,30,100,'#c9b69a',G,70);C('cuna','Cuna',70,130,90,'#eeeae2',G,150);C('radiador','Radiador',80,12,60,'#e8ecee',G,160);
 C('zona','Habitación construida',300,300,1,'#fff',null,0);
 const ROUND=['taburete','fuente','termo','taifor','puf','planta','lampara','farol','columna'],SEAT=['sofam','esquina','sofa','sillon'];
 const CHECKS=['Estructura: grietas, vigas, forjados','Tejado y goteras','Humedades en muros y sótano','Instalación eléctrica y cuadro','Tuberías y desagües (¿plomo?)','Posible amianto (analizar antes de romper)','Termitas o carcoma en la madera','Ventanas y aislamiento','Permisos o licencia en el ayuntamiento'];
@@ -183,8 +185,30 @@ function ceilingQuads(r){const W=r.w*100,L=r.l*100,q=(x,y,X,Y)=>[[x,y],[X,y],[X,
 const minCeil=(r,x,y,X,Y)=>Math.min(ceilAt(r,x,y),ceilAt(r,X,y),ceilAt(r,x,Y),ceilAt(r,X,Y));
 // suelo y parte alta de una puerta o ventana, sin pasarse del techo
 function openingZ(i,r){const [w,h]=size(i),top=minCeil(r,i.x,i.y,i.x+w,i.y+h)-2;let z0=i.t==='ventana'?(i.z0??95):0;const z1=Math.max(20,Math.min(top,z0+hgt(i)));return [Math.max(0,Math.min(z0,z1-20)),z1]}
-const tooTall=(i,r)=>{if(isOpening(i)||['zona','tabique','alfombra','claraboya','viga','columna'].includes(i.t))return false;const [w,h]=size(i);return hgt(i)>minCeil(r,i.x,i.y,i.x+w,i.y+h)+1};
+const tooTall=(i,r)=>{if(ELEV[i.t]!=null){const [w,h]=size(i);return elev(i)+hgt(i)>minCeil(r,i.x,i.y,i.x+w,i.y+h)+1}if(isOpening(i)||['zona','tabique','alfombra','claraboya','viga','columna'].includes(i.t))return false;const [w,h]=size(i);return hgt(i)>minCeil(r,i.x,i.y,i.x+w,i.y+h)+1};
 const MOR=['sofam','esquina'],WHITE='#f7f4ee';
+const ELEV={campana:160,microondas:92,cafetera:92,tvpared:100,aire:220},elev=i=>ELEV[i.t]==null?0:i.z0??ELEV[i.t];
+const APPL=['nevera','congelador','horno','campana','microondas','lavavajillas','lavadora','secadora','tvpared','aire','cafetera'];
+// electrodomésticos: cuerpo y detalles del frente. Cajas [x0,y0,x1,y1,z0,z1,color]
+function appliance(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,T=hgt(i),c=color(i,r),b=back(i,r),len=b%2?h:w,dep=b%2?w:h,z=elev(i),out=[],
+  map=(u0,u1,v0,v1)=>b===0?[x+u0,y+v0,x+u1,y+v1]:b===2?[x+u0,Y-v1,x+u1,Y-v0]:b===3?[x+v0,y+u0,x+v1,y+u1]:[X-v1,y+u0,X-v0,y+u1],
+  add=(u0,u1,v0,v1,a,e,col)=>out.push([...map(u0,u1,v0,v1),z+a,z+e,col]),F=Math.min(2,dep*.2),
+  front=(u0,u1,a,e,col)=>add(len*u0,len*u1,dep-F,dep,T*a,T*e,col),dark='#22272b',steel='#9aa1a7',glass='#33454f';
+  if(i.t==='campana'){add(0,len,0,dep,0,8,c);add(len*.18,len*.82,0,dep*.7,8,T,shade(c,.93));
+    const top=ceilAt(r,x+w/2,y+h/2)-z;if(top>T)add(len*.36,len*.64,0,dep*.4,T,top,shade(c,.97));return out}
+  add(0,len,0,dep-F,0,T,c);
+  if(i.t==='nevera'){front(0,1,0,.34,shade(c,.97));front(0,1,.355,1,shade(c,1.04));front(.07,.12,.12,.3,steel);front(.07,.12,.45,.75,steel)}
+  else if(i.t==='congelador'){for(const k of [0,.25,.5,.75])front(.02,.98,k+.01,k+.23,shade(c,1.03));for(const k of [.18,.43,.68,.93])front(.3,.7,k,k+.025,steel)}
+  else if(i.t==='horno'){front(0,1,.83,1,steel);front(.08,.92,.14,.68,dark);front(.16,.84,.22,.58,glass);front(.12,.88,.72,.76,steel);for(const k of [.12,.3,.62,.8])front(k,k+.07,.88,.95,dark);
+    for(const [a,v] of [[.08,.1],[.56,.1],[.08,.55],[.56,.55]])add(len*a,len*(a+.36),dep*v,dep*(v+.34),T,T+1.5,dark)}
+  else if(i.t==='microondas'){front(.04,.72,.14,.86,dark);front(.1,.66,.24,.76,glass);front(.77,.96,.62,.84,'#7fd6c2');front(.77,.96,.16,.5,steel)}
+  else if(i.t==='lavavajillas'){front(0,1,.84,1,steel);front(.02,.98,.1,.82,shade(c,1.04));front(.22,.78,.75,.79,steel);front(.74,.9,.89,.95,dark)}
+  else if(i.t==='lavadora'||i.t==='secadora'){front(0,1,.82,1,shade(c,.9));front(.06,.4,.86,.95,steel);front(.68,.8,.86,.96,dark);front(.2,.8,.14,.7,steel);front(.26,.74,.2,.64,i.t==='lavadora'?glass:'#5a5148');
+    if(i.t==='secadora')for(const k of [.32,.44,.56,.68])front(k,k+.04,.04,.08,dark)}
+  else if(i.t==='tvpared')front(.025,.975,.045,.955,'#1c3340');
+  else if(i.t==='aire'){front(.06,.94,.1,.28,dark);front(.06,.94,.5,.54,shade(c,.85));front(.8,.86,.65,.75,'#59c98a')}
+  else if(i.t==='cafetera'){front(.2,.8,.05,.5,dark);front(.2,.8,.68,.9,steel);add(len*.3,len*.7,dep-F,dep,T*.05,T*.12,steel)}
+  return out}
 // salón marroquí: base blanca tallada, asientos y cojines sueltos, reposabrazos blancos. Cajas [x0,y0,x1,y1,z0,z1,color]
 // cojines de respaldo de 90 × 50 cm y cojines pequeños de 40 × 40 cm
 function backRow(len){let n=Math.floor((len+3)/90),rest=len-n*90;const out=[];if(rest>=35||!n){for(let k=0;k<n;k++)out.push([k*90,k*90+90]);out.push([n*90,len])}else{for(let k=0;k<n;k++)out.push([rest/2+k*90,rest/2+k*90+90])}return out}
@@ -319,6 +343,7 @@ function parts(i,r){const [w,h]=size(i),x=i.x,y=i.y,X=x+w,Y=y+h,H=r.h*100,z=Math
       if(o.t==='ventana'){put(a+5,b-5,z0,z0+5,'#fbf9f4');put(a+5,b-5,z0+5,zt-5,'#cfe8fb',-4)}
       if(o.t==='puerta'){const c=o.color||'#8b6b4a';put(a+5,b-5,0,zt-5,c,-3);put(b-20,b-12,96,106,'#d9ad3c',1)}}
     return out}
+  if(APPL.includes(i.t))return appliance(i,r).map(b=>[rect(b[0],b[1],b[2],b[3]),b[4],b[5],b[6]]);
   if(MOR.includes(i.t))return msofa(i,r).map(b=>[rect(b[0],b[1],b[2],b[3]),b[4],b[5],b[6]]);
   if(i.t==='taifor'){const cx=x+w/2,cy=y+h/2,q=(a,b,s)=>rect(a-s,b-s,a+s,b+s);
     return [...[[-1,-1],[1,-1],[-1,1],[1,1]].flatMap(([a,b])=>[[q(cx+a*w*.30,cy+b*h*.30,4),0,6,c],[q(cx+a*w*.19,cy+b*h*.19,4),4,16,c],[q(cx+a*w*.09,cy+b*h*.09,4),13,z-8,c]]),[q(cx,cy,7),14,z-6,c],[oval(),z-6,z,c]]}
@@ -412,7 +437,7 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
         if(o.t==='puerta'){const c=o.color||'#8b6b4a';put(a+5,b-5,0,zt-5,c,3);put(a+14,b-14,18,zt*.45,shade(c,1.3),2.5);put(a+14,b-14,zt*.53,zt-17,shade(c,1.3),2.5);put(b-22,b-12,96,106,'#ffd24d',1)}if(o.t==='ventana'){put(a+5,b-5,z0+5,zt-5,'#8cc4de',4,.75);put(a,b,z0,z0+5,'#fbf9f4')}
         put(a,a+5,z0,zt,'#fbf9f4');put(b-5,b,z0,zt,'#fbf9f4')}
       return out.sort((p,q)=>p[0]-q[0]).map(p=>p[1]).join('')}
-    if(MOR.includes(i.t)){const list=msofa(i,r),behind=(p,q)=>{
+    if(MOR.includes(i.t)||APPL.includes(i.t)){const list=MOR.includes(i.t)?msofa(i,r):appliance(i,r),behind=(p,q)=>{
         if(p[5]<=q[4]+.5&&p[0]<q[2]&&q[0]<p[2]&&p[1]<q[3]&&q[1]<p[3])return true;if(q[5]<=p[4]+.5&&p[0]<q[2]&&q[0]<p[2]&&p[1]<q[3]&&q[1]<p[3])return false;
         if(p[2]<=q[0]+1&&Math.abs(sa)>1e-3)return sa>0;if(q[2]<=p[0]+1&&Math.abs(sa)>1e-3)return sa<0;
         if(p[3]<=q[1]+1&&Math.abs(ca)>1e-3)return ca>0;if(q[3]<=p[1]+1&&Math.abs(ca)>1e-3)return ca<0;return p[5]<q[5]};
@@ -434,6 +459,8 @@ function drawIso(){if(walk)return drawWalk();$('iso').setAttribute('preserveAspe
   // orden de pintado: alfombras primero y después de lo más lejano a lo más cercano
   const left=r.items.filter(i=>!isOpening(i)),dims=new Map(left.map(i=>{const [w,h]=size(i);return [i,[i.x,i.y,i.x+w,i.y+h]]}));
   const behind=(a,b)=>{const p=dims.get(a),q=dims.get(b);if(layer(a)!==layer(b))return layer(a)<layer(b);
+    // si uno está encima del otro (microondas sobre la encimera, campana sobre la cocina), primero el de abajo
+    if((ELEV[a.t]!=null||ELEV[b.t]!=null)&&p[0]<q[2]&&q[0]<p[2]&&p[1]<q[3]&&q[1]<p[3])return elev(a)<elev(b);
     if(p[2]<=q[0]+1&&Math.abs(sa)>1e-3)return sa>0;if(q[2]<=p[0]+1&&Math.abs(sa)>1e-3)return sa<0;
     if(p[3]<=q[1]+1&&Math.abs(ca)>1e-3)return ca>0;if(q[3]<=p[1]+1&&Math.abs(ca)>1e-3)return ca<0;
     return near((p[0]+p[2])/2,(p[1]+p[3])/2)<near((q[0]+q[2])/2,(q[1]+q[3])/2)};
@@ -445,7 +472,7 @@ function drawSel(){const i=room().items.find(i=>i.id===selId),b=$('sel');
   if(i.t==='zona'){b.innerHTML=`<b>Habitación construida</b><label style="width:100%">Nombre<input id="zn" value="${esc(i.name)}"></label><label style="width:100%">Suelo<select id="zf">${Object.entries(FLOORS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label><span class="note">${(i.w/100).toFixed(2)} × ${(i.d/100).toFixed(2)} m. Arrástrala para moverla con sus tabiques.</span><button id="rm">Quitar habitación</button>`;
     $('zf').value=i.floor||room().floor;$('zn').onchange=e=>{i.name=e.target.value.trim()||'Habitación';render()};$('zf').onchange=e=>{i.floor=e.target.value;render()};
     $('rm').onclick=()=>{remove(i);render()};return}
-  b.innerHTML=`<b>${CAT[i.t][0]}</b><button id="less">− Reducir mueble</button><button id="more">+ Agrandar mueble</button><label>Ancho cm <input id="iw" type="number" value="${i.w}"></label>${isOpening(i)?'':`<label>Fondo cm <input id="id" type="number" value="${i.d}"></label>`}${i.t==='ventana'?`<label>Del suelo cm <input id="iz" type="number" min="0" max="500" value="${i.z0??95}"></label>`:''}${['alfombra','claraboya'].includes(i.t)?'':`<label>Alto cm <input id="ih" type="number" inputmode="numeric" min="5" max="600" value="${i.t==='tabique'?i.hz||Math.round(room().h*100):hgt(i)}"></label>`}${isOpening(i)?'':'<button id="rot">Girar 90°</button>'}<button id="rm">Quitar</button>`;
+  b.innerHTML=`<b>${CAT[i.t][0]}</b><button id="less">− Reducir mueble</button><button id="more">+ Agrandar mueble</button><label>Ancho cm <input id="iw" type="number" value="${i.w}"></label>${isOpening(i)?'':`<label>Fondo cm <input id="id" type="number" value="${i.d}"></label>`}${i.t==='ventana'||ELEV[i.t]!=null?`<label>Del suelo cm <input id="iz" type="number" min="0" max="500" value="${i.z0??ELEV[i.t]??95}"></label>`:''}${['alfombra','claraboya'].includes(i.t)?'':`<label>Alto cm <input id="ih" type="number" inputmode="numeric" min="5" max="600" value="${i.t==='tabique'?i.hz||Math.round(room().h*100):hgt(i)}"></label>`}${isOpening(i)?'':'<button id="rot">Girar 90°</button>'}<button id="rm">Quitar</button>`;
   const set=(k,v,a)=>{const held=i.t==='tabique'?hosted(i,room()):[];i[k]=num(v,a,2000,i[k]);fit(i,room());held.forEach(o=>fit(o,room()));render();live(sizeText(i),2500)};
   const scale=k=>{const held=i.t==='tabique'?hosted(i,room()):[];i.w=Math.round(num(i.w*k,10,2000,i.w));if(!isOpening(i)&&i.t!=='tabique')i.d=Math.round(num(i.d*k,5,2000,i.d));fit(i,room());held.forEach(o=>fit(o,room()));render();live(sizeText(i),2500)};
   $('less').onclick=()=>scale(1/1.1);$('more').onclick=()=>scale(1.1);
@@ -480,7 +507,7 @@ function needs(){const M=new Map(),add=(k,group,name,unit,q,def,sw)=>{const m=M.
       add('paint:'+r.wall,'Pintura','Pintura de paredes, 2 manos','L',face*2/5,null,r.wall);if(i.door)add('puerta','Puertas y paredes',CAT.puerta[0],'ud.',1,PRICE.puerta);
       if(S.labor){add('l:wall','Mano de obra','Levantar tabiques','m²',face,30);add('l:paint','Mano de obra','Pintar paredes y techo','m²',face*2,10)}}
     add('skirt','Suelo','Rodapié','m',Math.max(0,2*(r.w+r.l)-op.filter(i=>i.t==='puerta').reduce((a,i)=>a+i.w/100,0)),PRICE.skirt);
-    r.items.filter(i=>i.t!=='zona'&&i.t!=='tabique').forEach(i=>add(i.t,CAT[i.t][5]===CAT.puerta[5]?'Puertas y paredes':'Muebles',CAT[i.t][0],'ud.',1,PRICE[i.t]))}
+    r.items.filter(i=>i.t!=='zona'&&i.t!=='tabique').forEach(i=>add(i.t,CAT[i.t][5]===CAT.puerta[5]?'Puertas y paredes':CAT[i.t][5]==='Electrodomésticos'?'Electrodomésticos':'Muebles',CAT[i.t][0],'ud.',1,PRICE[i.t]))}
   if(S.labor)for(const r of S.rooms){const op=r.items.filter(isOpening),walls=wallNet(r),ceil=ceilArea(r);
     add('l:paint','Mano de obra','Pintar paredes y techo','m²',walls+ceil,10);add('l:floor','Mano de obra','Colocar suelo','m²',r.w*r.l,25);
     add('l:skirt','Mano de obra','Colocar rodapié','m',2*(r.w+r.l),6);if(op.length)add('l:open','Mano de obra','Instalar puertas y ventanas','ud.',op.length,120)}
@@ -491,7 +518,7 @@ function needs(){const M=new Map(),add=(k,group,name,unit,q,def,sw)=>{const m=M.
   S.extra.forEach(x=>add('x:'+x.id,'Otros',x.name,'ud.',x.q,x.p));
   return [...M.values()].map(m=>{m.q=m.unit==='ud.'?m.q:Math.ceil(m.q-1e-9);m.pk=m.k.startsWith('paint:')?'paint':m.k;m.price=num(S.prices[m.pk],0,1e5,m.def??PRICE.paint);m.have=num(S.have[m.k],0,1e5,0);m.miss=Math.round(Math.max(0,m.q-m.have)*100)/100;m.cost=m.miss*m.price;return m})}
 function drawSum(){const L=needs(),total=L.reduce((a,m)=>a+m.cost,0),work=L.filter(m=>m.group==='Mano de obra').reduce((a,m)=>a+m.cost,0);let h='';
-  for(const g of ['Muebles','Tabiques','Techo inclinado','Pintura','Suelo','Puertas y paredes','Otros','Mano de obra']){const rows=L.filter(m=>m.group===g);if(!rows.length)continue;
+  for(const g of ['Muebles','Electrodomésticos','Tabiques','Techo inclinado','Pintura','Suelo','Puertas y paredes','Otros','Mano de obra']){const rows=L.filter(m=>m.group===g);if(!rows.length)continue;
     h+=`<tr><th>${g}</th><th></th><th></th><th></th><th></th><th>${eur(rows.reduce((a,m)=>a+m.cost,0))}</th></tr>`+rows.map(m=>`<tr><td>${m.sw?`<span style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:${m.sw}"></span> `:''}${esc(m.name)}${m.group==='Otros'?` <button data-x="${m.k.slice(2)}" aria-label="Quitar">×</button>`:''}</td><td>${m.q} ${m.unit}</td><td><input data-h="${m.k}" type="number" min="0" value="${m.have}"></td><td><b>${m.miss}</b></td><td><input data-p="${m.pk}" type="number" min="0" value="${m.price}"></td><td>${eur(m.cost)}</td></tr>`).join('')}
   $('sum').innerHTML=`<table><tr><th>Material</th><th>Necesitas</th><th>Ya tengo</th><th>Falta</th><th>€ / ud.</th><th>Coste</th></tr>${h}</table><p style="text-align:right;margin:10px 0 0">${S.labor?`Materiales y muebles: ${eur(total-work)} · Mano de obra: ${eur(work)}`:'Solo materiales y muebles, sin mano de obra'}<br><span style="font-size:20px">Te falta gastar: <b>${eur(total)}</b></span></p>`;
   $('labor').checked=!!S.labor;$('labor').onchange=e=>{S.labor=e.target.checked;render()};
@@ -538,7 +565,7 @@ for(const [n,[wall,accent,floor]] of Object.entries(STYLES)){const b=document.cr
 for(const [t,c] of Object.entries(CAT)){if(!c[5])continue;const b=document.createElement('button');b.textContent=c[0];if(!$('catalog').querySelector(`[data-g="${c[5]}"]`)){const t2=document.createElement('h3');t2.textContent=t2.dataset.g=c[5];$('catalog').append(t2)}b.onclick=()=>{if(view===4&&isOpening({t})){addOpening(t);return}
   const r=room(),i=item(t,(r.w*100-c[1])/2,isOpening({t})?0:(r.l*100-c[2])/2),sel=r.items.find(x=>x.id===selId&&x.t==='tabique');
   if(sel&&isOpening(i)){const v=sel.r%180;i.r=v?90:0;const [w,h]=size(i);i.x=sel.x+(v?sel.d:sel.w)/2-w/2;i.y=sel.y+(v?sel.w:sel.d)/2-h/2}
-  fit(i,r);if(isOpening(i))unstack(i,r);if(!isOpening(i)&&t!=='alfombra')freeSpot(i,r);r.items.push(i);selId=i.id;if(view===4)view=2;render()};$('catalog').append(b)}
+  fit(i,r);if(isOpening(i))unstack(i,r);if(ELEV[t]!=null){i.y=0;const under={campana:['horno'],microondas:['cocina','isla','aparador'],cafetera:['cocina','isla','aparador'],tvpared:['tv']}[t],u=under&&r.items.find(o=>under.includes(o.t));if(u){const [a]=size(u),[b]=size(i);i.r=0;i.x=u.x+(t==='microondas'?8:t==='cafetera'?Math.max(0,a-b-8):(a-b)/2);i.y=u.y;fit(i,r)}}else if(!isOpening(i)&&t!=='alfombra')freeSpot(i,r);r.items.push(i);selId=i.id;if(view===4)view=2;render()};$('catalog').append(b)}
 $('v2').onclick=()=>{view=2;tool=null;render()};$('v3').onclick=()=>{view=3;render()};
 const at=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
 $('plan').onpointerdown=e=>{if(e.button)return;if(tool){startDraw(e);return}if(e.target.closest('.rh')){stretch(e,$('plan'),room(),0,0,drawPlan);return}const g=e.target.closest('.it');selId=g?g.dataset.id:null;if(!g)startPan(e);if(g){const i=room().items.find(i=>i.id===selId),p=at(e);drag={i,dx:p.x-i.x,dy:p.y-i.y,size:e.target.classList.contains('grip'),group:i.t==='zona'||i.t==='tabique'?groupOf(i):null,holds:i.t==='tabique'?hosted(i,room()):[]};$('plan').setPointerCapture(e.pointerId)}drawPlan();drawSel()};
@@ -642,7 +669,7 @@ $('v5').onclick=()=>{view=5;render()};$('v6').onclick=()=>{view=6;render()};
 $('find').oninput=e=>{const n=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),q=n(e.target.value);
   $('catalog').querySelectorAll('button').forEach(b=>b.hidden=!n(b.textContent).includes(q));$('catalog').querySelectorAll('h3').forEach(h=>h.hidden=!!q)};
 // coloca el mueble nuevo en el hueco libre más cercano al centro
-function freeSpot(i,r){const [w,h]=size(i),W=r.w*100,L=r.l*100,others=r.items.filter(o=>!['alfombra','zona','claraboya','viga','altillo'].includes(o.t));let best=null,bd=1e12;
+function freeSpot(i,r){const [w,h]=size(i),W=r.w*100,L=r.l*100,others=r.items.filter(o=>!['alfombra','zona','claraboya','viga','altillo'].includes(o.t)&&ELEV[o.t]==null);let best=null,bd=1e12;
   for(let x=0;x<=W-w;x+=10)for(let y=0;y<=L-h;y+=10){const d=(x+w/2-W/2)**2+(y+h/2-L/2)**2;if(d>=bd)continue;
     if(others.some(o=>{const [a,b]=size(o);return x<o.x+a&&o.x<x+w&&y<o.y+b&&o.y<y+h}))continue;best=[x,y];bd=d}
   if(best)[i.x,i.y]=best}
@@ -686,7 +713,7 @@ $('tpl').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;cons
   if(k==='marroqui'){const side=Math.max(100,L-140);put('alfombra',W*.2,L*.25,0,W*.6,L*.55);r.items.at(-1).color='#ddcdb8';put('esquina',0,0);put('esquina',W-70,0);put('sofam',70,0,0,Math.max(100,W-140));put('sofam',0,70,90,side);put('sofam',W-70,70,90,side);put('taifor',W/2-45,L/2-45)}
   if(k==='salon'){put('alfombra',W/2-125,L/2-90);put('sofa',W/2-105,L-90);put('centro',W/2-55,L-200);put('tv',W/2-80,0);put('sillon',0,L/2-40);put('planta',W-45,0);put('lampara',W-35,L-35)}
   if(k==='dorm'){put('cama',W/2-75,0);put('mesita',W/2-122,0);put('mesita',W/2+77,0);put('armario',0,L-60);put('comoda',W-100,L-45);put('alfombra',W/2-100,110,0,200,140)}
-  if(k==='cocina'){put('nevera',0,0);put('cocina',70,0);put('horno',250,0);put('fregadero',310,0);put('mesa',W/2-60,L/2,0,120,80);put('silla',W/2-50,L/2-48);put('silla',W/2+5,L/2-48);put('silla',W/2-50,L/2+83);put('silla',W/2+5,L/2+83)}
+  if(k==='cocina'){put('nevera',0,0);put('cocina',70,0);put('horno',250,0);put('campana',250,0);put('fregadero',310,0);put('mesa',W/2-60,L/2,0,120,80);put('silla',W/2-50,L/2-48);put('silla',W/2+5,L/2-48);put('silla',W/2-50,L/2+83);put('silla',W/2+5,L/2+83)}
   if(k==='bano'){put('banera',0,0);put('lavabo',W-70,0);put('inodoro',W-40,L-65);put('espejo',0,L-10);put('radiador',W/2-40,L-12)}
   selId=z?z.id:null;render()};
 // si ya hay otra puerta o ventana ahí, la nueva se desplaza por el mismo muro
