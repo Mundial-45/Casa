@@ -2607,11 +2607,11 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
-  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2636,6 +2636,18 @@ function printSheet(){finish();closeSheet();
   document.body.insertAdjacentHTML('beforeend',`<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>${h}</div>`);
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
 
+// Requisitos derivados del mobiliario/equipos colocados: son previsiones, no conexiones ejecutadas.
+function detectedServices(r){
+  const water={cold:0,hot:0,drain:0,items:[]},electric=[];
+  const rules={
+    fregadero:{cold:1,hot:1,drain:1},k_base_fregadero:{cold:1,hot:1,drain:1},k_fregadero_enc:{cold:1,hot:1,drain:1},x_fregadero_doble:{cold:1,hot:1,drain:1},
+    lavabo:{cold:1,hot:1,drain:1},x_lavabo_doble:{cold:2,hot:2,drain:2},ducha:{cold:1,hot:1,drain:1},x_mampara:{cold:1,hot:1,drain:1},banera:{cold:1,hot:1,drain:1},
+    inodoro:{cold:1,hot:0,drain:1},lavadora:{cold:1,hot:0,drain:1},lavavajillas:{cold:1,hot:0,drain:1},termo:{cold:1,hot:0,drain:0},caldera:{cold:1,hot:0,drain:0}
+  };
+  const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',campana:'Alimentación de campana'};
+  for(const i of (r.items||[])){const key=i.t,rule=rules[key];if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain})}if(elec[key])electric.push({name:CAT[key]?.[0]||key,need:elec[key]})}
+  return {water,electric};
+}
 // --- plano eléctrico independiente, mediciones y guía de materiales ---
 function printElectricSheet(){
   finish();closeSheet();
@@ -2666,6 +2678,33 @@ function printElectricSheet(){
   materials.push({name:'Etiquetas e identificación de circuitos',qty:'1 lote',unit:''});
   const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
   const guide='<section><h2>Materiales orientativos y preparación de obra</h2><p>Estimación a partir de los símbolos y recorridos dibujados. No contempla obstáculos, reservas adicionales ni todos los pasos verticales.</p><table><tr><th>Material</th><th>Cantidad estimada</th><th>Unidad</th></tr>'+matRows+'</table><p><b>Puntos registrados:</b> '+pointCount+'. <b>Longitud de recorridos:</b> '+mt(cableMetres)+' antes del margen.</p><h3>Familias de materiales que debe definir el instalador</h3><ul><li>Cables conductores certificados y adecuados a cada circuito y método de instalación.</li><li>Conductos apropiados, cajas de empotrar, cajas de derivación y accesorios compatibles.</li><li>Enchufes, interruptores, salidas de cable, puntos de iluminación, placas y soportes.</li><li>Cuadro eléctrico, interruptores diferenciales, disyuntores y protecciones específicas según circuitos y equipos.</li><li>Conectores homologados, fijaciones, etiquetas y material de identificación.</li></ul><h3>Guía de preparación y coordinación</h3><ol><li>Definir usos y potencia de los equipos; localizar cuadro, puntos, luminarias y necesidades de datos.</li><li>Revisar el plano con el instalador y acordar trazados, alturas, pasos por tabiques y zonas prohibidas.</li><li>El profesional calcula circuitos, secciones de conductores, canalizaciones, protecciones y puesta a tierra conforme al REBT (Real Decreto 842/2002) y a las ITC-BT que correspondan en España.</li><li>Antes de cerrar rozas o tabiques, comprobar recorridos, cajas accesibles y separación respecto a otras redes.</li><li>Realizar ensayos y verificaciones reglamentarias, identificar circuitos y actualizar el plano conforme a obra.</li></ol><h3>Comprobaciones imprescindibles</h3><ul><li>Protección diferencial y contra sobreintensidades coordinada con cada circuito.</li><li>Continuidad de tierra y conductores de protección; equipotencialidad cuando corresponda.</li><li>Volúmenes y distancias de seguridad en baños y otras zonas especiales.</li><li>Compatibilidad de cables, tubos, cajas, mecanismos y condiciones de instalación.</li><li>Pruebas, mediciones y documentación final realizadas por personal competente.</li></ul><p><b>Importante:</b> este documento no calcula secciones de cable, calibres de protecciones, número de circuitos ni cumplimiento normativo. No es una instrucción para conectar o energizar la instalación. No trabajes con circuitos bajo tensión; deja dimensionamiento, conexiones, pruebas y puesta en servicio a un electricista cualificado.</p><p>En España, la referencia eléctrica es el REBT (Real Decreto 842/2002) y sus ITC-BT vigentes. La solución debe verificarse según tipo de vivienda, superficie, distribución, equipos y estado de la instalación existente, además de los requisitos autonómicos que correspondan.</p></section>';
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
+  document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+}
+// --- plano de fontanería independiente y memoria de materiales ---
+function printWaterSheet(){
+  finish();closeSheet();
+  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===FO)||C(r).some(l=>LN[l.k]?.[1]===FO)||detectedServices(r).water.items.length);
+  if(!rooms.length){live('Añade sanitarios/equipos o coloca puntos de agua en el plano.',2500);return}
+  const pointTotals={},lineTotals={},detected=[];
+  const sheets=rooms.map(r=>{
+    const original=r.ins,wp=P(r).filter(q=>PT[q.t]?.[1]===FO),wc=C(r).filter(l=>LN[l.k]?.[1]===FO),needs=detectedServices(r).water;
+    r.ins={p:wp,c:wc};let svg='';try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
+    const calc=totals([{...r,ins:{p:wp,c:wc}}]),p=calc.p,c=calc.c;
+    Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
+    Object.entries(c).forEach(([k,v])=>lineTotals[k]=(lineTotals[k]||0)+v);
+    needs.items.forEach(x=>detected.push({room:r.name,...x}));
+    const rows=Object.keys(PT).filter(t=>PT[t][1]===FO&&p[t]).map(t=>'<tr><td>'+icon(t)+' '+PT[t][0]+'</td><td>'+p[t]+'</td></tr>').join('')+Object.keys(LN).filter(k=>LN[k][1]===FO&&c[k]).map(k=>'<tr><td>'+lineIcon(k)+' '+LN[k][0]+'</td><td>'+mt(c[k])+'</td></tr>').join('');
+    return '<section><h2 style="font-size:16px;color:#222">Plano de fontanería · '+esc(r.name)+' ('+esc(S.pname)+')</h2>'+svg+'<table><tr><th>Punto / conducción dibujada</th><th>Cantidad / longitud</th></tr>'+rows+'</table></section>';
+  }).join('');
+  const detectedRows=detected.map(x=>'<tr><td>'+esc(x.room)+'</td><td>'+esc(x.name)+'</td><td>'+x.cold+'</td><td>'+x.hot+'</td><td>'+x.drain+'</td></tr>').join('');
+  const materials=[];
+  Object.entries(pointTotals).forEach(([k,v])=>materials.push({name:PT[k][0],qty:v,unit:'ud.'}));
+  Object.entries(lineTotals).forEach(([k,v])=>materials.push({name:LN[k][0]+' (+10 % orientativo)',qty:Math.ceil(v*1.1*10)/10,unit:'m'}));
+  const sums={cold:detected.reduce((a,x)=>a+x.cold,0),hot:detected.reduce((a,x)=>a+x.hot,0),drain:detected.reduce((a,x)=>a+x.drain,0)};
+  materials.push({name:'Válvulas de corte y llaves de aparato',qty:'A definir según distribución',unit:''},{name:'Sifones, manguitos, codos, tes y soportes',qty:'A definir según trazado',unit:''},{name:'Colectores, grupo de presión o tratamiento (si procede)',qty:'Según instalación existente',unit:''});
+  const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
+  const guide='<section><h2>Necesidades detectadas automáticamente en el mobiliario</h2><p>Al colocar fregaderos, lavabos, duchas, bañeras, inodoros, lavadoras o lavavajillas, Casa detecta previsiones de tomas. Son sugerencias de conexión para completar/revisar en el plano; no crean tuberías reales ni sustituyen el trazado manual.</p><table><tr><th>Estancia</th><th>Elemento</th><th>AF</th><th>AC</th><th>Desagüe</th></tr>'+detectedRows+'</table><p><b>Previsión detectada:</b> '+sums.cold+' tomas de agua fría, '+sums.hot+' de agua caliente y '+sums.drain+' desagües. Compara estas necesidades con los puntos dibujados para evitar duplicidades.</p><h2>Materiales y mediciones</h2><table><tr><th>Material</th><th>Cantidad</th><th>Unidad</th></tr>'+matRows+'</table><h3>Preparación y comprobaciones</h3><ul><li>Identificar acometida, contador, llaves generales, producción de ACS y puntos de consumo.</li><li>Definir recorridos de AF, ACS y evacuación, pendientes, diámetros y ventilación con un profesional.</li><li>Prever llaves de corte accesibles, sifones registrables, aislamiento cuando corresponda y protección frente a fugas.</li><li>Coordinar pasos con electricidad, estructura, impermeabilización y ventilación, especialmente en baños y cocinas.</li><li>Realizar pruebas de estanqueidad, limpieza y puesta en servicio antes de cerrar rozas o falsos techos.</li></ul><p><b>Importante:</b> el programa no calcula diámetros, pendientes, presión, caudales ni dimensiona la red. La solución debe revisarla un profesional según CTE, DB-HS 4 (suministro de agua), DB-HS 5 (evacuación de aguas) y normativa local aplicable.</p></section>';
   document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
 }
