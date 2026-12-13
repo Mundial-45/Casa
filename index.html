@@ -2434,7 +2434,7 @@ PT={
   desague:['Desagüe',FO,10,12,'#7a5230','M-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
   gas:['Toma de gas',FO,60,25,'#8a7a00','','GAS'],
   radiador:['Radiador',FO,15,120,'#c25a00','M-9 -7H9V7H-9ZM-4 -7V7M1 -7V7M5 -7V7'],
-  caldera:['Caldera o termo',FO,150,1200,'#c25a00','','CAL'],split:['Unidad interior de climatización',HV,220,650,'#168a83','','A/C'],rejilla:['Rejilla de impulsión / retorno',HV,230,45,'#168a83','','AIRE'],extractor:['Extractor de ventilación',HV,220,95,'#168a83','','EXT'],termostato:['Termostato / control',HV,150,55,'#168a83','','TH'],condensados:['Desagüe de condensados',HV,0,18,'#168a83','','COND'],unidadext:['Unidad exterior de climatización',HV,50,420,'#168a83','','EXT']},
+  caldera:['Caldera o termo',FO,150,1200,'#c25a00','','CAL'],split:['Unidad interior de climatización',HV,220,650,'#168a83','','A/C'],rejilla:['Rejilla de impulsión / retorno',HV,230,45,'#168a83','','AIRE'],extractor:['Extractor de ventilación',HV,220,95,'#168a83','','EXT'],termostato:['Termostato / control',HV,150,55,'#168a83','','TH'],condensados:['Desagüe de condensados',HV,0,18,'#168a83','','COND'],entrada:['Entrada / colector de agua',FO,60,35,'#1668c5','','AF'],unidadext:['Unidad exterior de climatización',HV,50,420,'#168a83','','EXT']},
 // línea: [nombre, grupo, altura por la que va (null=techo), €/m de ejemplo, color, trazo]
 LN={
   luz:['Cable de luz',EL,null,1.2,'#d18b00',''],
@@ -2612,13 +2612,13 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Generar trazados sugeridos</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
   const detected=detectedServices(r);
   if(detected.electric.length||detected.water.items.length||detected.hvac.length||detected.data.length){$('insright').insertAdjacentHTML('beforeend',`<section><h2>Conexiones detectadas en los aparatos</h2><p class="note">Se proponen puntos editables al abrir el editor. Revisa su posición y dibuja los recorridos; no se dimensionan circuitos ni tuberías.</p>${detected.electric.length?`<b>Electricidad</b><ul class="inslist">${detected.electric.map(q=>`<li><span>${esc(q.name)}</span><small>${esc(q.need)}</small></li>`).join('')}</ul>`:''}${detected.water.items.length?`<b>Agua y desagüe</b><ul class="inslist">${detected.water.items.map(q=>`<li><span>${esc(q.name)}</span><small>AF ${q.cold} · AC ${q.hot} · desagüe ${q.drain}</small></li>`).join('')}</ul>`:''}${detected.data.length?`<b>Telecomunicaciones</b><ul class="inslist">${detected.data.map(q=>`<li><span>${esc(q.name)}</span><small>Toma RJ45 / TV a revisar</small></li>`).join('')}</ul>`:''}${detected.hvac.length?`<b>Climatización y ventilación</b><ul class="inslist">${detected.hvac.map(q=>`<li><span>${esc(q.name)}</span><small>Unidad / punto de servicio y evacuación de condensados a revisar</small></li>`).join('')}</ul>`:''}<p class="note">La sincronización crea símbolos orientativos cerca de los equipos; no los conecta automáticamente.</p></section>`)}
-  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insbud').onclick=()=>{finish();view=5;render()}}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2655,6 +2655,20 @@ function syncDetectedPoints(){
     for(const q of d.hvac){if(q.kind==='exterior')add(r,'unidadext',q.x,q.y);else if(q.kind==='interior'){add(r,'split',q.x,q.y);add(r,'condensados',q.x+18,q.y+12)}else add(r,'techo',q.x,q.y);}
   }
   if(added)live('Se han añadido '+added+' puntos sugeridos desde los aparatos. Revisa y mueve cada símbolo.',4000);
+}
+function suggestRoutes(){
+  finish();let count=0,waiting=0;
+  const same=(a,b)=>Math.hypot(a[0]-b.x,a[1]-b.y)<1;
+  const add=(r,k,a,b)=>{if(!a||!b||a.id===b.id)return;const exists=C(r).some(l=>l.k===k&&l.pts.length===2&&same(l.pts[0],a)&&same(l.pts[1],b));if(exists)return;store(r).c.push({id:uid(),k,h:LN[k][2],pts:[[a.x,a.y],[b.x,b.y]]});count++};
+  for(const r of S.rooms){const p=P(r),panel=p.find(q=>q.t==='cuadro'),water=p.find(q=>q.t==='entrada'),router=p.find(q=>q.t==='router'),outside=p.find(q=>q.t==='unidadext');
+    const electrical=p.filter(q=>['enc','enc2','int','techo','aplique','tv','red'].includes(q.t));
+    if(panel)for(const q of electrical)add(r,q.t==='techo'||q.t==='aplique'?'luz':q.t==='tv'||q.t==='red'?'datos':'fuerza',panel,q);else if(electrical.length)waiting++;
+    if(water){for(const q of p.filter(q=>['fria','caliente','desague'].includes(q.t)))add(r,q.t==='fria'?'tfria':q.t==='caliente'?'tcal':'tdes',water,q)}else if(p.some(q=>['fria','caliente','desague'].includes(q.t)))waiting++;
+    if(router){for(const q of p.filter(q=>q.t==='rj45'))add(r,'red',router,q)}else if(p.some(q=>q.t==='rj45'))waiting++;
+    if(outside){for(const q of p.filter(q=>q.t==='split'))add(r,'refrigerante',outside,q)}else if(p.some(q=>q.t==='split'))waiting++;
+    for(const q of p.filter(q=>q.t==='split')){const d=p.find(x=>x.t==='condensados'&&Math.hypot(x.x-q.x,x.y-q.y)<90);if(d)add(r,'descond',q,d)}
+  }
+  render();live(count?'Se han creado '+count+' trazados preliminares. Revisa y edita cada recorrido. '+(waiting?'Faltan '+waiting+' puntos de origen en algunas estancias.':''):'No se han creado líneas. Coloca en cada estancia un cuadro, entrada/colector, router o unidad exterior como origen, según la instalación.',5500);
 }
 // Requisitos derivados del mobiliario/equipos colocados: son previsiones, no conexiones ejecutadas.
 function detectedServices(r){
