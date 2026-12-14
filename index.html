@@ -757,34 +757,51 @@ function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;regCus
   s.cur=(s.rooms.find(r=>r._old===s.cur)||s.rooms[0]).id;s.rooms.forEach(r=>delete r._old);const P=s.plan;s.plan=P&&String(P.src).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(P.src)?{src:P.src,w:num(P.w,2,100,10),ratio:num(P.ratio,.05,20,1)}:null;s.pname=String(s.pname||'Mi casa');s.labor=!!s.labor;s.walls=(Array.isArray(s.walls)?s.walls:[]).map(w=>({id:uid(),x:num(w.x,-20000,20000,0),y:num(w.y,-20000,20000,0),len:num(w.len,10,5000,200),v:!!w.v,t:num(w.t,5,60,10),h:num(w.h,50,600,250),demo:!!w.demo,level:Math.round(num(w.level,-1,3,0)),ops:(Array.isArray(w.ops)?w.ops:[]).filter(o=>isOpening(o)).map(o=>({t:o.t,pos:num(o.pos,0,5000,0),w:num(o.w,30,500,90),hg:!!o.hg,out:!!o.out,v:VAR[o.t]?.[o.v]?o.v:''}))}));s.checks=s.checks||{};s.prices=s.prices||{};s.have=s.have||{};s.extra=(Array.isArray(s.extra)?s.extra:[]).map(x=>({id:uid(),_o:x.id,name:String(x.name),q:num(x.q,0,1e5,1),p:num(x.p,0,1e5,0)}));
   s.extra.forEach(x=>{for(const o of [s.have,s.prices])if('x:'+x._o in o){o['x:'+x.id]=o['x:'+x._o];delete o['x:'+x._o]}delete x._o});return s}
 let S,DB,selId=null,view=2,drag=null,zoom=1;
-let recoveryBlocked=false,recoveryKey='';
-try{
- const d=JSON.parse(localStorage.getItem(KEY));
- if(!Array.isArray(d?.list)||!d.list.length)throw Error('Sin proyectos');
- DB={list:d.list.map(clean),i:d.i}
-}catch(e){
+let recoveryBlocked=false,recoveryKey='',recoveryMissing=0;
+let bootProjects=[];
+function protectLibrary(raw){
+ if(raw===null)return;
  try{
-   const raw=localStorage.getItem(KEY);
-   if(raw!==null){
-     recoveryKey=KEY+'-recuperacion-'+Date.now();
-     localStorage.setItem(recoveryKey,raw);
-     recoveryBlocked=localStorage.getItem(recoveryKey)!==raw;
-   }
+   recoveryKey=KEY+'-recuperacion-'+Date.now();
+   localStorage.setItem(recoveryKey,raw);
+   recoveryBlocked=localStorage.getItem(recoveryKey)!==raw;
+   if(!recoveryBlocked)localStorage.setItem(KEY+'-ultima-copia',recoveryKey);
  }catch{recoveryBlocked=true}
- let o;try{o=clean(JSON.parse(localStorage.getItem(OLD)))}catch(_){o=clean(sample())}DB={list:[o],i:0}}
+}
+try{
+ const raw=localStorage.getItem(KEY),d=JSON.parse(raw);
+ if(!Array.isArray(d?.list)||!d.list.length)throw Error('Sin proyectos');
+ DB={list:[],i:0};
+ d.list.forEach((project,index)=>{
+   try{
+     const restored=clean(JSON.parse(JSON.stringify(project)));
+     if(index===d.i)DB.i=DB.list.length;
+     DB.list.push(restored);bootProjects.push(project);
+   }catch{recoveryMissing++}
+ });
+ if(!DB.list.length)throw Error('Sin proyectos legibles');
+ if(recoveryMissing)protectLibrary(raw);
+}catch{
+ try{protectLibrary(localStorage.getItem(KEY))}catch{recoveryBlocked=true}
+ let o;try{o=clean(JSON.parse(localStorage.getItem(OLD)))}catch(_){o=clean(sample())}
+ DB={list:[o],i:0};
+}
 S=DB.list[DB.i]||DB.list[0];DB.i=DB.list.indexOf(S);
 const room=()=>S.rooms.find(r=>r.id===S.cur);
+try{if(!recoveryKey)recoveryKey=localStorage.getItem(KEY+'-ultima-copia')||''}catch{}
 if(recoveryKey||recoveryBlocked)window.addEventListener('load',()=>{
  const bar=document.createElement('div');
  bar.setAttribute('role','alert');bar.style.cssText='position:fixed;bottom:10px;left:2%;right:2%;z-index:99999;background:#fff3db;color:#472715;padding:12px;border:1px solid #ac5a20;border-radius:8px';
- bar.textContent='No se pudo leer el archivo de proyectos. '+(recoveryBlocked?'Guardado automático bloqueado para proteger el original. ':'Se ha conservado una copia de recuperación. ');
+ bar.textContent=(recoveryMissing?'Proyectos con errores: '+recoveryMissing+'. ':'Error de lectura. ')+(recoveryBlocked?'Guardado automático bloqueado para proteger el original. ':'Se ha conservado una copia de recuperación. ');
  const button=document.createElement('button');button.textContent='Descargar datos anteriores';
  button.onclick=()=>{
    const raw=localStorage.getItem(recoveryBlocked?KEY:recoveryKey);
    if(raw===null)return;
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='MiReforma-recuperacion.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  };
- bar.append(button);document.body.append(bar);
+ bar.append(button);
+ if(!recoveryBlocked){const close=document.createElement('button');close.textContent='Cerrar aviso';close.onclick=()=>{localStorage.removeItem(KEY+'-ultima-copia');bar.remove()};bar.append(close)}
+ document.body.append(bar);
 });
 let past=[],future=[],last=null;
 const snap=()=>JSON.stringify(S,(k,v)=>k==='cur'?undefined:v);
@@ -1937,7 +1954,7 @@ function carry(olds,p){olds.forEach((o,k)=>{const r=p.rooms[k];if(!o||!r)return;
   if(vs.length)r.variants=vs})}
 clean=s=>{const olds=s&&Array.isArray(s.rooms)?s.rooms:[],out=rawClean(s);carry(olds,out);return out};
 // el proyecto ya guardado se leyó antes de llegar aquí: se recupera de lo que aún está en localStorage
-try{const raw=JSON.parse(localStorage.getItem(KEY));DB.list.forEach((p,n)=>{const o=raw.list[n];if(o&&o.rooms&&o.rooms.length===p.rooms.length&&o.pname===p.pname)carry(o.rooms,p)})}catch(e){}
+try{const raw={list:bootProjects};DB.list.forEach((p,n)=>{const o=raw.list[n];if(o&&o.rooms&&o.rooms.length===p.rooms.length&&o.pname===p.pname)carry(o.rooms,p)})}catch(e){}
 
 document.head.insertAdjacentHTML('beforeend',`<style>
 .dsdlg{width:min(560px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);overflow:auto}.dsdlg::backdrop{background:#0007}
@@ -2151,7 +2168,7 @@ const defCfg=()=>({on:false,tw:10,th:10,lay:'recto',h:0,waste:10,box:1,price:85,
 const sanCfg=c=>({on:!!c.on,tw:num(c.tw,3,200,10),th:num(c.th,3,200,10),lay:LAYS[c.lay]?c.lay:'recto',h:num(c.h,0,600,0),waste:num(c.waste,0,50,10),box:num(c.box,.1,20,1),price:num(c.price,0,1e5,0),color:hex(c.color)});
 function sanAlz(a){if(!a||typeof a!=='object'||!a.s)return undefined;const s={};for(const k of [0,1,2,3,'f'])if(a.s[k])s[k]=sanCfg(a.s[k]);return {id:/^[a-z0-9]{1,12}$/.test(a.id)?a.id:uid(),s}}
 // clean() rehace las habitaciones: se conserva lo nuestro al cargar y al importar
-try{const raw=JSON.parse(localStorage.getItem(KEY));raw.list.forEach((p,n)=>p.rooms.forEach((r,k)=>{const a=sanAlz(r.alz),t=DB.list[n]?.rooms[k];if(a&&t)t.alz=a}))}catch(e){}
+try{const raw={list:bootProjects};raw.list.forEach((p,n)=>p.rooms.forEach((r,k)=>{const a=sanAlz(r.alz),t=DB.list[n]?.rooms[k];if(a&&t)t.alz=a}))}catch(e){}
 const rawClean=clean;
 clean=s=>{const keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.alz),out=rawClean(s);out.rooms.forEach((r,k)=>{const a=sanAlz(keep[k]);if(a)r.alz=a});return out};
 const cfgOf=(r,k)=>r.alz?.s[k];
@@ -2538,7 +2555,7 @@ function sanIns(a){if(!a||typeof a!=='object')return undefined;
     pts:l.pts.filter(Array.isArray).slice(0,100).map(v=>[num(v[0],0,2000,0),num(v[1],0,2000,0)])})).filter(l=>l.pts.length>1);
   const ids=new Set(p.map(q=>q.id));
   return p.length||c.length?{p,c:c.filter(l=>!l.auto||ids.has(l.from)&&ids.has(l.to))}:undefined}
-try{const raw=JSON.parse(localStorage.getItem(KEY));raw.list.forEach((pr,n)=>{const t=DB.list[n];if(!t||t.pname!==String(pr.pname||'Mi casa')||t.rooms.length!==pr.rooms.length)return;
+try{const raw={list:bootProjects};raw.list.forEach((pr,n)=>{const t=DB.list[n];if(!t||t.pname!==String(pr.pname||'Mi casa')||t.rooms.length!==pr.rooms.length)return;
   pr.rooms.forEach((r,k)=>{const a=sanIns(r.ins);if(a)t.rooms[k].ins=a})})}catch(e){}
 const clean0=clean;
 clean=s=>{const keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.rooms.forEach((r,k)=>{const a=sanIns(keep[k]);if(a)r.ins=a});return out};
@@ -3936,7 +3953,7 @@ function carry(olds,raw,p){const o=sanObra(raw);if(o)p.obra=o;else delete p.obra
 const prevClean=clean;
 clean=s=>{const olds=s&&Array.isArray(s.rooms)?s.rooms.slice():[],raw=s&&s.obra,out=prevClean(s);carry(olds,raw,out);return out};
 // lo guardado se leyó antes de llegar aquí: se recupera de localStorage
-try{const d=JSON.parse(localStorage.getItem(KEY));d.list.forEach((o,n)=>{const p=DB.list[n];if(p&&o&&o.rooms&&o.rooms.length===p.rooms.length)carry(o.rooms,o.obra,p)})}
+try{const d={list:bootProjects};d.list.forEach((o,n)=>{const p=DB.list[n];if(p&&o&&o.rooms&&o.rooms.length===p.rooms.length)carry(o.rooms,o.obra,p)})}
 catch(e){DB.list.forEach(p=>{const o=sanObra(p.obra);if(o)p.obra=o;else delete p.obra})}
 
 const data=()=>S.obra||{start:'',tasks:[],exp:[],contacts:[],shop:[]},own=()=>S.obra||(S.obra=data());
