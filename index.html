@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#a84f2a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi Reforma: diseñador de habitaciones</title>
+<title>Mi Reforma Ver-2 · diseñador de habitaciones</title>
 <meta name="claude:search" content="Diseñador de habitaciones para reformar una casa vieja. Se dibuja cada estancia a escala, se colocan puertas, ventanas y muebles, se eligen colores y suelos y se ve en 3D con una estimación de materiales. Es un planificador de interiores en español.">
 <style>
 :root{--bg:#eceef1;--card:#fff;--ink:#1f2328;--mut:#68707a;--line:#d9dde3;--acc:#a84f2a;--canvas:#f7f8fa}
@@ -166,7 +166,7 @@ tbody tr:hover td{background:var(--surface-soft)}
 </head>
 <body>
 <header class="row">
-  <span class="brand">Mi Reforma</span>
+  <span class="brand">Mi Reforma <small>Ver-2</small></span>
   <select id="proj" aria-label="Proyecto"></select><input id="pname" aria-label="Nombre del proyecto" style="width:150px"><button id="pnew">Proyecto nuevo</button><button id="pdel">Borrar proyecto</button>
   <span class="sp"></span>
   <nav class="row"><button id="v2">Plano 2D</button><button id="v3">Vista 3D</button><button id="vc">Casa completa</button><button id="v5">Presupuesto</button><button id="v6">Revisión y fotos</button></nav>
@@ -2883,6 +2883,57 @@ function boardData(points,defs,config){
  if(groups.some(g=>g.key!=='Otro'&&(!g.id||!g.amp||!g.section)))warnings.push('Faltan datos de diferencial, magnetotérmico o sección.');
  return {groups,total,missing,warnings};
 }
+function electricalEstimate(o){
+ const pos=v=>Number.isFinite(v)&&v>0;
+ const ratio=v=>pos(v)&&v<=1;
+ const phases=o.phases===1?1:o.phases===3?3:null;
+ const scale=phases===1?2:Math.sqrt(3);
+ const valid=phases&&pos(o.volts)&&ratio(o.pf);
+ const demand=pos(o.watts)&&ratio(o.fs)&&ratio(o.fu)?o.watts*o.fs*o.fu:null;
+ const amps=valid&&demand?demand/((phases===1?1:scale)*o.volts*o.pf):null;
+ const drop=valid&&pos(o.amp)&&pos(o.length)&&pos(o.rho)&&pos(o.section)?
+   scale*o.amp*o.length*o.rho*o.pf/o.section:null;
+ return {demand,amps,drop,percent:drop?100*drop/o.volts:null};
+}
+function electricalReport(lines,cfg,edit){
+ const fmt=n=>Number.isFinite(n)?n.toLocaleString('es-ES',{maximumFractionDigits:3}):'—';
+ const input=(key,f,label,value,max,integer=false)=>{
+   const n=Number.isFinite(value)?value:null;
+   return '<label style="display:inline-flex;align-items:center;gap:4px;margin:4px 8px 4px 0">'+label+' '+(edit?'<input type="number" aria-label="'+key+' '+label+'" data-board="'+key+'" data-field="'+f+'" style="width:6.5em" min="'+(integer?1:.000001)+'" '+(max?'max="'+max+'"':'')+' step="'+(integer?1:'any')+'" value="'+(n??'')+'">':fmt(n))+'</label>';
+ };
+ let watts=0,complete=lines.length>0,used=Number.isInteger(cfg.generalModules)&&cfg.generalModules>0?cfg.generalModules:null;
+ const blocks=lines.map(g=>{
+   const o=cfg[g.key]||{},valid=g.loads.every(({q})=>q.watts>0);
+   const routes=g.loads.map(({q})=>{
+     if(q.route!=='on'||!q.routeId)return null;
+     const pieces=S.rooms.flatMap(r=>C(r).filter(l=>l.managed===q.routeId).map(l=>runLen(l,r)));
+     return pieces.length?pieces.reduce((a,b)=>a+b,0):null;
+   });
+   const measured=routes.every(n=>n>0)?Math.max(...routes):null;
+   const length=Number.isFinite(o.length)&&o.length>0?o.length:measured;
+   const {amps,demand,drop,percent}=electricalEstimate({...o,length,watts:valid?g.watts:null});
+   if(demand!==null)watts+=demand;else complete=false;
+   if(used!==null&&Number.isInteger(o.modules)&&o.modules>0)used+=o.modules;else used=null;
+   const phase=edit?'<select aria-label="'+g.key+' Fases" data-board="'+g.key+'" data-field="phases">'+[['','Fases…'],[1,'Monofásico'],[3,'Trifásico equilibrado']].map(([n,t])=>'<option value="'+n+'" '+(n===o.phases?'selected':'')+'>'+t+'</option>').join('')+'</select>':o.phases===3?'Trifásico equilibrado':o.phases===1?'Monofásico':'Fases sin indicar';
+   const field=(f,t,max,integer)=>input(g.key,f,t,o[f],max,integer);
+   const alerts=[];
+   if(!valid)alerts.push('Faltan potencias de puntos.');
+   if(!length)alerts.push('Falta recorrido completo o longitud revisada.');
+   if(amps!==null&&g.amp&&amps>g.amp)alerts.push('La corriente estimada supera el PIA indicado.');
+   if(percent>3)alerts.push('Se supera el 3 % de referencia de la ITC-BT-25. Revisar hipótesis y posible compensación.');
+   return '<div style="border-top:1px solid #9ba8a7;padding:10px 0;break-inside:avoid"><strong>'+g.key+' · '+g.name+'</strong> '+phase+'<br>'+
+     field('volts','Tensión (V)')+field('pf','cos φ',1)+field('fs','Fs',1)+field('fu','Fu',1)+field('rho','ρ (Ω·mm²/m)')+field('length','Longitud manual (m)')+field('modules','Módulos del ramal',null,true)+
+     '<p>Trayecto máximo automático '+fmt(measured)+' m · Longitud utilizada '+fmt(length)+' m</p><b>Demanda '+fmt(demand)+' W · Corriente '+fmt(amps)+' A · Caída '+fmt(drop)+' V ('+fmt(percent)+' %)</b>'+
+     (alerts.length?'<p style="color:#943d22">'+alerts.join(' ')+'</p>':'')+'</div>';
+ }).join('');
+ const capacity=Number.isInteger(cfg.capacity)&&cfg.capacity>0?cfg.capacity:null;
+ const free=capacity&&used!==null?capacity-used:null;
+ return '<h3>Capacidad del cuadro y demanda</h3>'+input('general','capacity','Capacidad en módulos',capacity,null,true)+input('general','generalModules','Módulos generales, incluidos diferenciales',cfg.generalModules,null,true)+
+ '<p>Ocupados '+fmt(used)+' · '+(free!==null&&free<0?'Faltan '+fmt(-free)+' módulos':'Libres '+fmt(free))+' · Demanda de ramales clasificados '+(complete?fmt(watts)+' W':'pendiente')+'</p>'+
+ '<h3>Estimación por ramal</h3><p>Introduce datos revisados. Fs es la simultaneidad y Fu la utilización. Ambos y cos φ deben estar entre 0 y 1, sin incluir 0. La longitud manual de ida prevalece sobre la automática. Para volver al cálculo automático, vacía ese campo. El guion indica datos insuficientes.</p>'+blocks+
+ '<p>Modelo de cargas con factores comunes por ramal. Demanda = suma de W × Fs × Fu. Corriente = demanda / (k × V × cos φ), con k = 1 o √3 para trifásica equilibrada y tensión entre fases. Caída resistiva = c × I nominal del PIA × longitud × resistividad del cobre a la temperatura considerada × cos φ / sección, con c = 2 o √3 respectivamente. No incluye reactancia, desequilibrio, armónicos, compensación ni comprobación térmica. El recuento de módulos usa los anchos indicados, sin deducirlos de los amperios. No acredita conformidad. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">ITC-BT-25 §3</a> · <a href="https://industria.gob.es/Calidad-Industrial/seguridadindustrial/instalacionesindustriales/baja-tension/Documents/bt/guia_bt_anexo_2_sep03R1.pdf">Guía BT, anexo 2</a>.</p>';
+}
+
 function circuitSection(edit=false){
  const {defs,points}=circuitInventory(),cfg=S.board||{};
  const {groups,total,missing,warnings}=boardData(points,defs,cfg);
@@ -2904,6 +2955,7 @@ function circuitSection(edit=false){
  ${diagram}<div style="overflow:auto"><table><thead><tr><th>Uso y ubicación</th><th>ID nº</th><th>PIA (A)</th><th>mm²</th><th>W</th></tr></thead><tbody>
  ${groups.map(g=>`<tr><td><b>${g.key} · ${g.name}</b> (${g.loads.length})<br>${g.loads.map(({r,q})=>esc(r.name)+' · '+esc(PT[q.t][0])).join('; ')}</td>${g.key==='Otro'?'<td colspan="3">Sin asignar</td>':['id','amp','section'].map((f,i)=>'<td>'+field(g.key,f,g[f],['Diferencial','Magnetotérmico','Sección'][i])+'</td>').join('')}<td>${g.watts}</td></tr>`).join('')}</tbody></table></div>
  <ul>${warnings.map(t=>'<li>'+t+'</li>').join('')}</ul>
+ ${electricalReport(lines,cfg,edit)}
  <p>ID = diferencial. PIA = magnetotérmico. Se suma la potencia introducida por punto, sin simultaneidad. El ramal 1 usa la categoría sin sufijo. Cada ramal adicional tiene sus propios ajustes. Los huecos indican datos desconocidos. Comprobaciones parciales para vivienda unifamiliar según <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">REBT, ITC-BT-25 §2.3</a>. Sin dimensionamiento ni validación profesional.</p></section>`;
 }
 
@@ -2919,17 +2971,17 @@ function printCircuits(){
  $('insprint').addEventListener('change',e=>{
    const t=e.target,d=t.dataset;
    if(d.branch!==undefined){
-     if(!t.checkValidity()){t.reportValidity();return}
+     if(!t.checkValidity()){t.reportValidity();t.value=t.defaultValue;return}
      points[+d.branch].q.branch=t.valueAsNumber===1?undefined:t.valueAsNumber;
      save();$('circuit-summary').innerHTML=circuitSection(true);return;
    }
    if(d.load===undefined&&!d.board)return;
-   if(!t.checkValidity()){t.reportValidity();return}
-   const value=t.value===''?undefined:t.valueAsNumber;
+   if(!t.checkValidity()){t.reportValidity();t.value=t.defaultValue;return}
+   const value=t.value===''?undefined:Number(t.value);
    if(d.load!==undefined)points[Number(d.load)].q.watts=value;
    else{
      const cfg=S.board&&typeof S.board==='object'&&!Array.isArray(S.board)?S.board:(S.board={});
-     if(d.board==='general')cfg.iga=value;
+     if(d.board==='general')cfg[d.field]=value;
      else cfg[d.board]={...cfg[d.board],[d.field]:value};
    }
    save();

@@ -2,7 +2,19 @@
 
 Entrega de desarrollo del 14 de diciembre de 2026. La PR 4 sigue en borrador. La web pública y el EXE original no se han modificado.
 
-## Probar la versión
+## MiReforma Ver-2 para Windows
+
+Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framework en Windows. Lleva la aplicación dentro y no necesita un servidor local. Los recursos y el perfil de Edge de esta versión se guardan en %LOCALAPPDATA%\MiReforma-Ver-2. La versión anterior conserva su propio perfil. Las operaciones que requieran servicios externos siguen necesitando conexión.
+
+Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
+
+La versión 2.0.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+
+Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
+
+Se comprobó la extracción mediante el propio EXE. En Chromium sin conexión se exportó un proyecto de ejemplo desde el HTML del EXE anterior, se importó en el de Ver-2, se recargó y se exportó otra vez. Se compararon nombres, medidas, tipos y posiciones de muebles. Se comprobó el cuadro. Falta validar el arranque interactivo en la ventana nativa de Edge y los proyectos personales reales.
+
+## Probar la versión web
 
 Descomprime Casa-desarrollo.zip en una carpeta nueva. Para una prueba rápida abre index.html. Para activar la PWA en Windows con Python instalado, abre una terminal en la carpeta y ejecuta `python -m http.server 8000 --bind 127.0.0.1`. Visita http://127.0.0.1:8000/ en Edge o Chrome. Carga la página con conexión antes de desconectarte. Si ya tenías una versión abierta, cierra las pestañas de esa dirección y vuelve a entrar. Cada dirección y perfil de navegador tiene su propio almacenamiento. Conserva una exportación JSON de tus proyectos antes de probar esta versión.
 
@@ -10,7 +22,9 @@ Descomprime Casa-desarrollo.zip en una carpeta nueva. Para una prueba rápida ab
 
 Abre Plano 2D → Luz y agua → Cuadro y circuitos. Clasifica los puntos y escribe la potencia de cada uno en W. Para separar dos ramales C4 elige C4 en las dos filas, asigna ramal 1 a la primera y 2 a la segunda. C4 y C4.2 admiten valores independientes de ID, PIA y sección. Los puntos antiguos sin número conservan el ramal 1. Los ajustes del ramal se guardan por proyecto y se recuperan si vuelves a utilizar su número.
 
-El esquema y el dosier suman las potencias indicadas. Los datos ausentes se declaran pendientes. Los avisos de agrupación son parciales, basados en la [ITC-BT-25, apartado 2.3 del REBT](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099) para vivienda unifamiliar. No se dimensionan protecciones ni se valida la instalación. Introduce los valores definidos por el profesional.
+El esquema y el dosier suman las potencias indicadas. Los datos ausentes se declaran pendientes. Los avisos de agrupación son parciales, basados en la [ITC-BT-25, apartado 2.3 del REBT](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099) para vivienda unifamiliar. En Capacidad del cuadro indica los módulos disponibles, los módulos generales incluidos los diferenciales y los módulos de cada ramal. El resumen calcula el espacio libre o faltante. En Estimación por ramal elige monofásico o trifásico equilibrado e introduce tensión, factor de potencia, factores de simultaneidad y utilización y resistividad del cobre a la temperatura considerada. No hay valores eléctricos precargados. La longitud manual de ida prevalece sobre la mayor longitud de los trazados automáticos aceptados del ramal. Vacíala para volver al dato del plano. El dosier y la impresión recogen los resultados.
+
+La estimación de demanda supone factores comunes para cada ramal. La caída resistiva usa la intensidad nominal del PIA y la sección introducida. Se muestra un aviso si supera la referencia del 3 % de la ITC-BT-25 §3. La [Guía BT, anexo 2](https://industria.gob.es/Calidad-Industrial/seguridadindustrial/instalacionesindustriales/baja-tension/Documents/bt/guia_bt_anexo_2_sep03R1.pdf) desarrolla las hipótesis de cálculo. Faltan reactancia, balance real por fases, temperatura calculada, comprobación térmica, cortocircuito y compensaciones. No se dimensionan protecciones ni se valida la instalación. Introduce los valores definidos por el profesional.
 
 ## Recorridos de la vivienda
 
@@ -32,7 +46,7 @@ Revisar interferencias muestra la menor distancia entre dos trazados de una esta
 
 Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
 
-- `node tests/cuadro.cjs` pasó 13 comprobaciones de potencias, avisos, modelos antiguos y ramales.
+- `node tests/cuadro.cjs` pasó 24 comprobaciones de potencias, avisos, modelos antiguos, ramales y estimaciones eléctricas.
 - `node tests/geometria.cjs` pasó 11 comprobaciones de A*, desvío mínimo, bloqueo total, tramos paralelos, verticales y a distinta altura.
 - `python -m pip install playwright`, después `python -m playwright install chromium` y finalmente `python tests/navegador.py`. Chromium pasó a 1600 × 920 y 390 × 920. Se generan proyectos temporales con tres estancias, dos plantas, un bloqueo, paso y subida. Se comprobaron persistencia, ruta rechazada, retirada del paso, 13 m de cable con margen, dos C4 independientes, recarga sin red con parámetros de URL, bytes PDF, cruces, paralelos, cambio de posición del frigorífico y recuperación de sugerencias. En escritorio se activó WebGL, se cambiaron capas y planta y se editó un punto desde la lista 3D.
 - La prueba opera algunos botones por programación. Se variaron dimensiones de pantalla en Chromium de Windows. Faltan pruebas táctiles físicas, impresión visual, rendimiento con proyectos grandes, instalación en otros navegadores y regresión completa. El escenario del frigorífico modifica los datos de entrada y recarga para comprobar la sincronización.
@@ -41,11 +55,13 @@ Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
 
 - El buscador combina A* ortogonal dentro de cada estancia con búsqueda de coste mínimo por pasos. Evalúa ejes en planta, sin envolvente del tubo, huecos en muros independientes, pendientes, desniveles complejos ni falsos techos. Los nuevos recorridos pueden compartir origen y volver a elegir el origen viable más cercano al recalcular. Se presupuesta cada recorrido aceptado por separado, con el margen existente del 10 % y precios orientativos. No hay deduplicación de canalizaciones compartidas.
 - La escena interactiva muestra una planta por vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. No hay corte volumétrico ni comprobación completa de estructuras, muebles o proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
-- La parte eléctrica sigue siendo orientativa. Faltan cálculos de intensidad, simultaneidad y caída de tensión, capacidad modular, subcuadros, fases y simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
-- Quedan pendientes otras mejoras de arquitectura, realismo, presupuestos, exportaciones, documentación, rendimiento y Windows. El repositorio original contenía HTML, manifest, service worker e iconos. No se localizó un proyecto de compilación del EXE.
+- La parte eléctrica sigue siendo orientativa. Faltan la verificación completa de cálculos, la asignación de fases, los subcuadros y la simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
+- Quedan pendientes otras mejoras de arquitectura, realismo, presupuestos, exportaciones, documentación, rendimiento y Windows. El repositorio original contenía HTML, manifest, service worker e iconos. Se añadió el nuevo proyecto de compilación en windows/.
 - Próximo paso técnico recomendado: probar la continuidad de rutas parciales y el cambio de origen con dos cuadros, definir cotas absolutas por planta y modelar la envolvente de cada canalización antes de extender los avisos a elementos estructurales. Mantener el proyecto de dos plantas como prueba de regresión.
 
 ## Respaldo
+
+Antes de Ver-2 se verificó la rama backup/antes-ver-2-1d94b0c en 1d94b0c032ed647e4f83e46546d9a77551868bf8.
 
 Se verificaron backup/antes-de-mejoras en 433ca33bfa5d33320a4933beb8de1676d473a0b5 y backup/instalaciones-20261214-82472cd en 82472cd0661a13b2a97203faa05cdf9dda77d435. Se creó backup/antes-ramales-8c6c24c en 8c6c24cb2384ef0aa485e597fb701b2737ee7672. Git y GitHub confirmaron que la rama de desarrollo ya incluía main al comenzar este lote.
 
@@ -83,15 +99,15 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Parcial · Magnetotérmicos.
 - [ ] Parcial · Circuitos independientes.
 - [ ] Parcial · Distribución de circuitos entre diferenciales.
-- [ ] Pendiente · Configuración monofásica y trifásica.
-- [ ] Pendiente · Potencia prevista.
+- [ ] Parcial · Configuración monofásica y trifásica.
+- [ ] Parcial · Potencia prevista.
 - [ ] Parcial · Potencia instalada.
-- [ ] Pendiente · Potencia simultánea estimada.
-- [ ] Pendiente · Intensidades.
+- [ ] Parcial · Potencia simultánea estimada.
+- [ ] Parcial · Intensidades.
 - [ ] Parcial · Secciones de conductores.
 - [ ] Pendiente · Longitudes de cable.
-- [ ] Pendiente · Caída de tensión.
-- [ ] Pendiente · Capacidad y módulos disponibles del cuadro.
+- [ ] Parcial · Caída de tensión.
+- [ ] Parcial · Capacidad y módulos disponibles del cuadro.
 - [ ] Pendiente · Posibilidad de ampliar el cuadro.
 - [ ] Parcial · Identificación de cada circuito.
 - [ ] Pendiente · Avisos de incompatibilidades y posibles errores.
@@ -107,7 +123,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Subcuadros.
 - [ ] Pendiente · Identificación de conductores.
 - [ ] Parcial · Secciones.
-- [ ] Pendiente · Intensidades.
+- [ ] Parcial · Intensidades.
 - [ ] Pendiente · Potencias.
 - [ ] Pendiente · Tomas de tierra.
 - [ ] Pendiente · Simbología eléctrica normalizada.
@@ -450,7 +466,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Actualización automática de conexiones.
 - [ ] Pendiente · Cuadro eléctrico.
 - [ ] Parcial · Esquema unifilar.
-- [ ] Pendiente · Cálculos eléctricos.
+- [ ] Parcial · Cálculos eléctricos.
 - [ ] Pendiente · Fontanería.
 - [ ] Pendiente · Saneamiento.
 - [ ] Pendiente · Telecomunicaciones.

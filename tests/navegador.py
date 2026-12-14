@@ -40,12 +40,24 @@ with sync_playwright() as pw:
   assert 'exclusivo' in p.inner_text('#circuit-summary')
   change('[data-board="C13"][data-field="id"]','2')
   assert 'exclusivo' not in p.inner_text('#circuit-summary')
+  p.select_option('[data-board="C13"][data-field="phases"]','1')
+  for key,val in [('volts','230'),('pf','1'),('fs','0.5'),('fu','1'),('amp','16'),('section','2.5'),('rho','0.02'),('length','25'),('modules','2')]:
+   change('[data-board="C13"][data-field="'+key+'"]',val)
+  change('[data-board="C1"][data-field="modules"]','2')
+  change('[data-field="generalModules"]','6')
+  change('[data-field="capacity"]','8')
+  assert 'Faltan 2 módulos' in p.inner_text('#circuit-summary')
+  change('[data-field="capacity"]','12')
+  assert 'Libres 2' in p.inner_text('#circuit-summary')
   p.context.set_offline(True)
   p.goto('http://127.0.0.1:%s/index.html?prueba=sin-red'%server.server_port)
   assert p.locator('#insbtn').count()==1
   show()
   assert p.input_value('[data-circuit-index="0"]')=='C13'
   assert '1200 W' in p.inner_text('#circuit-summary')
+  assert 'Caída 6,4 V' in p.inner_text('#circuit-summary')
+  assert 'Demanda 600 W' in p.inner_text('#circuit-summary')
+  assert 'Libres 2' in p.inner_text('#circuit-summary')
   assert p.input_value('[data-board="C13"][data-field="id"]')=='2'
   d=p.evaluate("JSON.parse(localStorage['mireforma-v2'])")
   lines=d['list'][d['i']]['rooms'][0]['ins']['c']
