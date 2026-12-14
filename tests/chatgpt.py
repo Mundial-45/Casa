@@ -8,65 +8,35 @@ with sync_playwright() as pw:
     errors=[]
     calls=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
+    p.on('request',lambda r:calls.append(r.url) if r.url.startswith('http') else None)
     p.set_default_timeout(4000)
-    key='sk-test-only-000000000'
-    def fake(route):
-        req=route.request
-        assert req.headers['authorization']=='Bearer '+key
-        data=req.post_data_json
-        calls.append(data)
-        assert not data['store'] and 'gemini-secret' not in req.post_data
-        if len(calls)==1:
-            route.fulfill(status=401,json={})
-            return
-        q=dict(tipo='muro' if len(calls)==3 else 'estancia',n=len(json.loads(data['input'][-1]['content'])['plano']['espacios'])-1 if len(calls)>2 else 0,nombre='Baño',x=0,y=0,ancho=200,fondo=10 if len(calls)==3 else 150)
-        msg=json.dumps(dict(respuesta='Propuesta <b>prueba</b>',propuesta=q))
-        route.fulfill(json={'output':[{'content':[{'type':'output_text','text':msg}]}]})
-    p.route('https://api.openai.com/**',fake)
     p.goto((Path.cwd()/'index.html').as_uri())
     p.evaluate("localStorage.setItem('mireforma-ia-key','gemini-secret')")
     p.locator('[data-id="open"]').first.evaluate('e=>e.click()')
     p.click('#gptButton')
-    p.fill('#gptSecret',key)
-    p.click('#gptUse')
-    p.fill('#gptInput','Consulta')
-    p.click('#gptSend')
-    p.wait_for_function("document.querySelector('#gptStatus').textContent.includes('no válida')")
-    p.click('#gptSend')
-    p.wait_for_selector('#gptLog p')
-    assert not p.locator('#gptLog b').count()
-    assert not p.is_visible('#gptReview')
-    assert json.loads(calls[-1]['input'][-1]['content'])['plano'] is None
-    p.check('#gptInclude')
-    def items():
-        return p.evaluate("()=>{const d=JSON.parse(localStorage['mireforma-v2']);return d.list[d.i].rooms.at(-1).items}")
-    before=items()
-    p.fill('#gptInput','Muro')
-    p.click('#gptSend')
-    p.click('#gptReview')
-    assert len(calls[-1]['input'])==3
-    assert p.input_value('#iwLen')=='200'
-    p.click('#iwClose')
-    assert items()==before
-    p.click('#gptButton')
+    assert not p.locator('#gptPanel input[type=password]').count()
     p.fill('#gptInput','Baño')
-    p.click('#gptSend')
+    p.click('#gptCopy')
+    assert p.text_content('#gptData')=='Baño'
+    p.check('#gptInclude')
+    p.click('#gptCopy')
+    data=p.text_content('#gptData')
+    assert 'gemini-secret' not in data
+    n=json.loads(data.splitlines()[-1])['actual']
+    p.click('#gptImport summary')
+    p.fill('#gptReply','{}')
+    p.click('#gptParse')
+    assert not p.is_visible('#gptReview')
+    p.fill('#gptReply',json.dumps(dict(tipo='estancia',nombre='Baño',n=n,x=0,y=0,ancho=200,fondo=150)))
+    p.click('#gptParse')
     p.click('#gptReview')
-    assert items()==before
-    p.click('#spaceApply')
-    assert any(i.get('name')=='Baño' for i in items())
-    p.click('#undo')
-    assert items()==before
-    assert key not in p.evaluate("JSON.stringify(localStorage)")
+    assert p.input_value('#spaceName')=='Baño'
+    p.click('#spaceCancel')
     p.click('#iabtn')
     assert p.is_visible('#ia')
-    p.click('#iaclose')
     assert p.evaluate("localStorage.getItem('mireforma-ia-key')")=='gemini-secret'
-    p.reload()
-    p.set_viewport_size(dict(width=390,height=844))
-    p.click('#gptButton')
-    assert p.is_visible('#gptSecret') and not p.input_value('#gptSecret')
+    assert not calls,calls
     assert not errors,errors
-    print('OK ChatGPT simulado, privacidad, Gemini, propuestas, cancelación y deshacer')
+    print('OK sin API, sin red, propuesta manual y Gemini independiente')
     browser.close()
 
