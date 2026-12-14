@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.1.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.2.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -42,6 +42,16 @@ En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
 
+## Ver-2 · revisión 2.2
+
+1. Coloca un cuadro eléctrico y, si corresponde, un subcuadro en Luz y agua. Abre Cuadro y circuitos. Asigna cada toma a una categoría y ramal. Para la alimentación del subcuadro reserva un ramal independiente con origen en el principal.
+2. En Asignación al plano edita el nombre y el origen de cada ramal. Para que las rutas automáticas sigan la asignación deben estar aceptadas y disponer de pasos viables. Al borrar el origen asignado se indica que falta y se retira la ruta gestionada. Las líneas manuales siguen requiriendo revisión. No se asignan cargas de forma automática a un subcuadro.
+3. En Estimación por ramal indica el tipo de suministro. Asigna L1, L2 o L3 a las cargas monofásicas. La vista suma los vatios declarados, excluye la alimentación del subcuadro para evitar duplicidades y reparte la potencia trifásica a partes iguales. Es una distribución de potencia instalada, sin simultaneidad, cálculo de neutro ni verificación de desequilibrio.
+4. Cada hoja de unifilar incluye hasta diez ramales por cuadro. Guarda las hojas por separado en SVG o usa Imprimir / Guardar PDF. Los bloques representan la agrupación declarada. No acreditan conexiones físicas, normalización de símbolos, continuidad del conductor de protección o dimensionamiento de las alimentaciones. El IGA se indica globalmente. La capacidad modular sigue siendo conjunta del proyecto.
+5. En Protecciones en presupuesto activa el desglose si la envolvente se valora aparte. Se contabilizan los ID por número y cuadro, los PIA asignados con intensidad indicada y un IGA por cuadro principal cuando se ha indicado su intensidad. Revisa las partidas sin precio y los posibles solapamientos con equipos ya incluidos. Por defecto se conserva el presupuesto anterior.
+6. La revisión de [ITC-BT-25, tabla 1](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099) compara el número de símbolos, la sección declarada y el PIA con referencias de 230 V monofásicos de C1 a C5 y C8 a C11. No se extrapola a otros circuitos. Revisar las excepciones de la tabla y la configuración real, en especial C4. Un símbolo doble se cuenta como un único elemento de dibujo. La ausencia de avisos no implica cumplimiento.
+7. Ejecuta `python tests/unifilar.py` desde la carpeta del proyecto. Comprueba asignación, nombres con caracteres especiales, dos cuadros con el mismo número de diferencial, cambio de origen, eliminación, reparto, avisos, dosier y exportaciones. Respaldo de partida en backup/ver2-b7cf0ff.
+
 ## Ver-2 · revisión 2.1
 
 - En Instalaciones en la vivienda 3D elige Todas las plantas. Puedes hacer transparente el modelo y cambiar la altura del corte horizontal desde la base. Las plantas se apilan en orden de nivel. La subida definida por el usuario determina la altura entre plantas. Con varias cotas se usa la mayor y se advierte del conflicto. Si no hay subidas, la vista utiliza la mayor altura de estancia sin forjado. No es un levantamiento de cotas reales.
@@ -67,7 +77,7 @@ Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
 
 - El buscador combina A* ortogonal dentro de cada estancia con búsqueda de coste mínimo por pasos. Evalúa ejes en planta, sin envolvente del tubo, huecos en muros independientes, pendientes, desniveles complejos ni falsos techos. Los nuevos recorridos pueden compartir origen y volver a elegir el origen viable más cercano al recalcular. Se presupuesta cada recorrido aceptado por separado, con el margen existente del 10 % y precios orientativos. No hay deduplicación de canalizaciones compartidas.
 - La escena permite aislar una planta o ver todas a la vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. Hay corte horizontal. Falta la comprobación completa de estructuras, muebles o proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
-- La parte eléctrica sigue siendo orientativa. Faltan la verificación completa de cálculos, la asignación de fases, los subcuadros y la simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
+- La parte eléctrica sigue siendo orientativa. Faltan la verificación completa de cálculos, el dimensionamiento de las alimentaciones de subcuadros y la simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
 - Quedan pendientes otras mejoras de arquitectura, realismo, presupuestos, exportaciones, documentación, rendimiento y Windows. El repositorio original contenía HTML, manifest, service worker e iconos. Se añadió el nuevo proyecto de compilación en windows/.
 - Próximo paso técnico recomendado: probar la continuidad de rutas parciales y el cambio de origen con dos cuadros, definir cotas absolutas por planta y modelar la envolvente de cada canalización antes de extender los avisos a elementos estructurales. Mantener el proyecto de dos plantas como prueba de regresión.
 

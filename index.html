@@ -2492,6 +2492,7 @@ hasH=v=>v!==null&&v!==''&&Number.isFinite(+v);
 // --- datos: clean() rehace las habitaciones, así que se pasan a mano (mismo orden) ---
 function sanIns(a){if(!a||typeof a!=='object')return undefined;
   const p=(Array.isArray(a.p)?a.p:[]).filter(q=>q&&Object.hasOwn(PT,q.t)).slice(0,400).map(q=>({id:okId(q.id),t:q.t,calc:q.calc&&typeof q.calc==="object"?q.calc:undefined,
+    panelId:typeof q.panelId==='string'&&/^[a-z0-9]{1,12}$/.test(q.panelId)?q.panelId:undefined,
     hubId:typeof q.hubId==='string'&&/^[a-z0-9]{1,12}$/.test(q.hubId)?q.hubId:undefined,
     sourceHub:typeof q.sourceHub==='string'&&/^[a-z0-9]{1,12}$/.test(q.sourceHub)?q.sourceHub:undefined,
     ports:Number.isInteger(q.ports)&&q.ports>0&&q.ports<=4096?q.ports:undefined,
@@ -2540,6 +2541,21 @@ needs=()=>{const L=needs0(),{p,c}=totals(S.rooms);
   let n=0,m=0;
   for(const [t,d] of Object.entries(PT))if(p[t]&&!routeControl(t)){row('i:'+t,d[1],d[0],'ud.',p[t],d[3]);n+=p[t]}
   for(const [k,d] of Object.entries(LN))if(c[k]){row('ic:'+k,d[1],d[0]+' (+10 % de margen)','m',Math.ceil(c[k]*1.1-1e-9),d[3]);m+=c[k]}
+  if(S.board?.parts===1){
+    const {points,defs}=circuitInventory(),{groups}=boardData(points,defs,S.board);
+    const ids=new Map(),origins=panelList();
+    for(const g of groups){
+      if(g.key==='Otro')continue;
+      const cfg=S.board[g.key]||{},source=origins.find(x=>x.q.panelId===cfg.panel);
+      if(!source)continue;
+      const label=source.name+' · ';
+      if(g.id)ids.set(source.q.panelId+':'+g.id,label+'Diferencial ID '+g.id);
+      if(g.amp)row('ip:pia:'+g.key+':'+g.amp,EL,label+'PIA '+g.key+' · '+g.amp+' A','ud.',1,0);
+    }
+    for(const [id,title] of ids)row('ip:id:'+id,EL,title,'ud.',1,0);
+    if(Number.isFinite(S.board.iga)&&S.board.iga>0)for(const x of origins.filter(a=>a.q.t==='cuadro'))
+      row('ip:iga:'+x.q.panelId+':'+S.board.iga,EL,x.name+' · IGA '+S.board.iga+' A','ud.',1,0);
+  }
   if(S.labor){row('l:ipoint','Mano de obra','Instalar puntos de electricidad, agua, datos y clima','ud.',n,35);row('l:irun','Mano de obra','Instalar recorridos de cables, tuberías y conductos','m',Math.ceil(m-1e-9),6)}
   return L};
 // la tabla del presupuesto solo pinta sus grupos: se añaden los nuestros
@@ -2944,16 +2960,21 @@ function boardData(points,defs,config){
    const loads=members.filter(({q})=>number(q)===n);
    if(!loads.length)continue;
    const opts=cfg[key]||{};
-   const watts=loads.reduce((s,{q})=>s+(positive(q.watts)||0),0);
+   const watts=loads.reduce((s,{q})=>s+(q.t==='subcuadro'?0:positive(q.watts)||0),0);
    total+=watts;
-   missing+=loads.filter(({q})=>!positive(q.watts)).length;
+   missing+=loads.filter(({q})=>q.t!=='subcuadro'&&!positive(q.watts)).length;
    if(key==='Otro')warnings.push(loads.length+' puntos pendientes de clasificación');
    groups.push({key,category,name,loads,watts,id:positive(opts.id),amp:positive(opts.amp),section:positive(opts.section)});
  }
  }
- const assigned=new Set(groups.map(g=>g.id).filter(Boolean));
- for(const id of assigned){
-   const branches=groups.filter(g=>g.id===id);
+ const assigned=new Map();
+ for(const g of groups)if(g.id){
+   const code=(cfg[g.key]?.panel||'')+':'+g.id;
+   if(!assigned.has(code))assigned.set(code,[]);
+   assigned.get(code).push(g);
+ }
+ for(const branches of assigned.values()){
+   const id=branches[0].id;
    if(branches.length>5)warnings.push('ID '+id+' agrupa más de cinco circuitos. Revisar distribución.');
    if(branches.length>1&&branches.some(g=>g.category==='C13'))warnings.push('C13 requiere un diferencial exclusivo en vivienda unifamiliar.');
  }
@@ -2989,7 +3010,7 @@ function electricalReport(lines,cfg,edit){
    const measured=routes.every(n=>n>0)?Math.max(...routes):null;
    const length=Number.isFinite(o.length)&&o.length>0?o.length:measured;
    const {amps,demand,drop,percent}=electricalEstimate({...o,length,watts:valid?g.watts:null});
-   if(demand!==null)watts+=demand;else complete=false;
+   if(demand!==null)watts+=demand;else if(g.loads.some(({q})=>q.t!=='subcuadro'))complete=false;
    if(used!==null&&Number.isInteger(o.modules)&&o.modules>0)used+=o.modules;else used=null;
    const phase=edit?'<select aria-label="'+g.key+' Fases" data-board="'+g.key+'" data-field="phases">'+[['','Fases…'],[1,'Monofásico'],[3,'Trifásico equilibrado']].map(([n,t])=>'<option value="'+n+'" '+(n===o.phases?'selected':'')+'>'+t+'</option>').join('')+'</select>':o.phases===3?'Trifásico equilibrado':o.phases===1?'Monofásico':'Fases sin indicar';
    const field=(f,t,max,integer)=>input(g.key,f,t,o[f],max,integer);
@@ -3011,22 +3032,96 @@ function electricalReport(lines,cfg,edit){
  '<p>Modelo de cargas con factores comunes por ramal. Demanda = suma de W × Fs × Fu. Corriente = demanda / (k × V × cos φ), con k = 1 o √3 para trifásica equilibrada y tensión entre fases. Caída resistiva = c × I nominal del PIA × longitud × resistividad del cobre a la temperatura considerada × cos φ / sección, con c = 2 o √3 respectivamente. No incluye reactancia, desequilibrio, armónicos, compensación ni comprobación térmica. El recuento de módulos usa los anchos indicados, sin deducirlos de los amperios. No acredita conformidad. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">ITC-BT-25 §3</a> · <a href="https://industria.gob.es/Calidad-Industrial/seguridadindustrial/instalacionesindustriales/baja-tension/Documents/bt/guia_bt_anexo_2_sep03R1.pdf">Guía BT, anexo 2</a>.</p>';
 }
 
+function electricalKey(q){
+ const base=q.circuit||(['techo','aplique','led','foco','exterior'].includes(q.t)?'C1':q.t==='cargaev'?'C13':q.t==='domotica'?'C11':'Otro');
+ return base!=='Otro'&&q.branch>1?base+'.'+q.branch:base;
+}
+function supplyModel(lines,cfg){
+ const phases=[0,0,0],warnings=[],refs={C1:[30,10,1.5],C2:[20,16,2.5],C3:[2,25,6],C4:[3,20,4],C5:[6,16,2.5],C8:[0,25,6],C9:[0,25,6],C10:[1,16,2.5],C11:[0,10,1.5]};
+ let pending=0;
+ for(const g of lines){
+   const opt=cfg[g.key]||{},p=opt.phase,ref=refs[g.category];
+   if(ref&&opt.phases===1&&opt.volts===230){
+     const [max,amp,sec]=ref;
+     if(max&&g.loads.length>max)warnings.push(g.key+' · '+g.loads.length+' puntos, máximo de referencia '+max+'. Revisar el reparto.');
+     if(g.amp&&g.amp!==amp)warnings.push(g.key+' · PIA distinto de la referencia de '+amp+' A.');
+     if(g.section&&g.section<sec)warnings.push(g.key+' · Sección inferior a la referencia de '+sec+' mm².');
+   }
+   if(g.loads.some(({q})=>q.t==='subcuadro')){
+     warnings.push(g.key+' · La potencia del subcuadro se excluye para evitar doble cómputo. Clasifica su alimentación en un ramal independiente.');
+     if(g.loads.every(({q})=>q.t==='subcuadro'))continue;
+   }
+   if(g.loads.some(({q})=>q.t!=='subcuadro'&&!(q.watts>0))){pending++;continue}
+   if(opt.phases===3)for(let i=0;i<3;i++)phases[i]+=g.watts/3;
+   else if(opt.phases===1&&[1,2,3].includes(p))phases[p-1]+=g.watts;
+   else pending++;
+ }
+ return {phases,pending,warnings};
+}
+function panelList(){
+ const panels=[];
+ for(const r of S.rooms)for(const q of P(r))if(['cuadro','subcuadro'].includes(q.t))panels.push({r,q,name:PT[q.t][0]+' · '+r.name+' · '+q.panelId});
+ return panels;
+}
+function singleLine(lines,cfg,edit){
+ const panels=panelList(),model=supplyModel(lines,cfg);
+ const costChoice=edit?'<label>Protecciones en presupuesto <select data-board="general" data-field="parts"><option value="0">Incluidas en el precio del cuadro</option><option value="1" '+(cfg.parts===1?'selected':'')+'>Desglosar IGA, ID y PIA</option></select></label>':'';
+ const costNote=cfg.parts===1?'<p>Desglose activo. Revisa el precio de la envolvente para evitar duplicidades. Se cuentan un IGA por cuadro principal con intensidad indicada, un ID por número y cuadro asignado, y un PIA por ramal asignado con intensidad indicada. Introduce los precios en Presupuesto.</p>':'';
+
+ const value=v=>Number.isFinite(v)&&v>0?v:'—';
+ const label=g=>String(cfg[g.key]?.alias||g.name).slice(0,42);
+ const phase=g=>cfg[g.key]?.phases===3?'3F':cfg[g.key]?.phases===1&&[1,2,3].includes(cfg[g.key]?.phase)?'L'+cfg[g.key].phase:'—';
+ const panel=g=>panels.find(x=>x.q.panelId===cfg[g.key]?.panel);
+ const name=g=>panel(g)?.name||(cfg[g.key]?.panel?'Cuadro eliminado · reasignar':'Sin cuadro asignado');
+ const parts=new Map();
+ for(const g of lines){
+   const id=name(g);if(!parts.has(id))parts.set(id,[]);parts.get(id).push(g);
+   if(!panel(g))model.warnings.push(g.key+' · '+id);
+   if(g.loads.some(({q})=>q.t==='subcuadro')&&panel(g)?.q.t==='subcuadro')model.warnings.push(g.key+' · Selecciona un cuadro principal como origen.');
+ }
+ function page(title,rows,index){
+   const h=140+rows.length*60;
+   let svg='<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Esquema unifilar orientativo" viewBox="0 0 920 '+h+'" width="920" height="'+h+'" style="max-width:100%;height:auto;break-inside:avoid" font-family="Arial" font-size="13" fill="#153246"><rect width="100%" height="100%" fill="#fff"/>';
+   const text=(x,y,t,weight=400)=>'<text x="'+x+'" y="'+y+'" font-weight="'+weight+'">'+esc(t)+'</text>';
+   const path=d=>'<path fill="none" stroke="#255568" stroke-width="2" d="'+d+'"/>';
+   const box=(x,y,w,t)=>'<rect x="'+x+'" y="'+y+'" rx="5" width="'+w+'" height="32" fill="#eaf4f5" stroke="#255568"/>'+text(x+8,y+21,t,600);
+   const main=panel(rows[0])?.q.t==='cuadro';
+   svg+=text(15,24,title.slice(0,78),700)+text(740,24,'ORIENTATIVO · '+index,700);
+   if(main)svg+=box(15,42,110,'Contador')+path('M125 58H154')+box(154,42,130,'IGA '+value(cfg.iga)+' A')+path('M284 58H317')+box(317,42,200,'Sobretensiones · revisar');
+   else svg+=box(15,42,502,panel(rows[0])?'Alimentación desde cuadro principal · revisar enlace':'Origen sin identificar');
+   svg+=path('M517 58H540V88H30V'+(117+(rows.length-1)*60));
+   let last=null;
+   rows.forEach((g,i)=>{
+     const y=117+i*60,id=g.id,n=id?rows.filter(b=>b.id===id).length:1;
+     if(!id||id!==last)svg+=path('M30 '+y+'H58M184 '+y+'H210v'+((n-1)*60))+box(58,y-16,126,'ID '+(id||'pendiente'));
+     last=id;
+     svg+=path('M210 '+y+'H250M382 '+y+'H410')+box(250,y-16,132,'PIA '+value(g.amp)+' A');
+     svg+=text(420,y-4,g.key+' · '+label(g),700)+text(420,y+16,phase(g)+' · '+value(g.section)+' mm² · '+g.watts+' W indicados · '+g.loads.length+' puntos');
+   });
+   return svg+text(16,h-10,'ID = diferencial · PIA = magnetotérmico · No representa continuidad de tierra ni certificación profesional.')+'</svg>';
+ }
+ const pages=[];
+ for(const [title,group] of parts)for(let i=0;i<group.length;i+=10)pages.push(page(title,group.slice(i,i+10),pages.length+1));
+ const controls=lines.map(g=>{
+   const opt=cfg[g.key]||{};
+   const sel=(f,items)=>'<select style="max-width:220px" data-board="'+g.key+'" data-field="'+f+'" aria-label="'+g.key+' '+f+'">'+items.map(([v,t])=>'<option value="'+esc(v)+'" '+(opt[f]===v?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>';
+   const supplies=g.loads.some(({q})=>q.t==='subcuadro');
+   return '<tr><td>'+g.key+'</td><td><input style="width:12em" maxlength="42" aria-label="Nombre '+g.key+'" data-board="'+g.key+'" data-field="alias" placeholder="'+esc(g.name)+'" value="'+esc(opt.alias||'')+'"></td><td>'+sel('panel',[['','Sin asignar'],...panels.filter(x=>!supplies||x.q.t==='cuadro').map(x=>[x.q.panelId,x.name])])+'</td><td>'+(opt.phases===3?'3F':sel('phase',[[0,'Sin fase'],[1,'L1'],[2,'L2'],[3,'L3']]))+'</td></tr>';
+ }).join('');
+ const title=edit?'<h3>Asignación al plano</h3><p>Elige el cuadro de origen de cada ramal. Al cambiarlo se recalculan sus rutas aceptadas. Las líneas manuales se mantienen. Indica el tipo de suministro en Estimación por ramal.</p><div style="overflow:auto"><table><tr><th>Ramal</th><th>Nombre</th><th>Cuadro</th><th>Fase</th></tr>'+controls+'</table></div>':'';
+ const max=Math.max(1,...model.phases);
+ return title+costChoice+costNote+'<h3>Potencia instalada clasificada por fase</h3>'+model.phases.map((n,i)=>'<div style="display:flex;align-items:center;gap:12px;margin:6px"><b>L'+(i+1)+'</b><span style="width:'+Math.round(n/max*60)+'%;height:10px;background:#176b75"></span>'+n.toLocaleString('es-ES',{maximumFractionDigits:1})+' W</div>').join('')+
+ '<p>'+model.pending+' ramales sin reparto por falta de datos. Se supone equilibrio en los ramales trifásicos. No se aplica simultaneidad.</p>'+
+ pages.map((v,i)=>'<div class="schemePage">'+v+(edit?'<button data-save-diagram="'+i+'">Guardar unifilar SVG · hoja '+(i+1)+'</button>':'')+'</div>').join('')+
+ '<h3>Revisión parcial · ITC-BT-25, tabla 1</h3><p>Comparación solo para ramales monofásicos indicados a 230 V, C1–C5 y C8–C11. Cuenta símbolos, no bases individuales. Referencia de dos conductores y tierra, PVC bajo tubo empotrado. Revisar las excepciones de C4 y los criterios de agrupación. No valida secciones ni protecciones.</p><ul>'+model.warnings.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
+}
+
 function circuitSection(edit=false){
  const {defs,points}=circuitInventory(),cfg=S.board||{};
  const {groups,total,missing,warnings}=boardData(points,defs,cfg);
  const field=(k,f,v,label)=>edit?`<input type="number" min="${f==='id'?1:0.01}" step="${f==='id'?'1':'any'}" aria-label="${k} ${label}" style="width:5.5em" data-board="${k}" data-field="${f}" value="${v||''}">`:v||'—';
  const lines=groups.filter(g=>g.key!=='Otro').sort((a,b)=>(a.id||Infinity)-(b.id||Infinity));
- let y=63,lastId,svg='';
- for(const g of lines){
-   const yy=y+22;
-   if(!g.id||lastId!==g.id){
-     const n=g.id?lines.filter(l=>l.id===g.id).length:1;
-     svg+=`<path d="M22 40V${yy}H60M165 ${yy}H188v${(n-1)*44}"/><rect x="60" y="${y+5}" width="105" height="34" rx="4"/><text x="69" y="${yy+5}">ID ${g.id||'pendiente'}</text>`;
-   }
-   svg+=`<path d="M188 ${yy}H224M335 ${yy}H360"/><rect x="224" y="${y+5}" width="111" height="34" rx="4"/><text x="231" y="${yy+5}">PIA ${g.amp||'—'} A</text><text x="368" y="${yy+5}">${g.key} · ${g.section||'—'} mm² · ${g.loads.length} puntos · ${g.watts} W</text>`;
-   lastId=g.id;y+=44;
- }
- const diagram=lines.length?`<svg viewBox="0 0 720 ${y+8}" style="width:100%;break-inside:avoid" role="img" aria-label="Distribución por diferencial"><g stroke="#175358" fill="#ecf6f4" font-size="14"><style>#insprint .unif text{fill:#153436;stroke:none}#insprint .unif path{fill:none}</style><g class="unif"><text x="12" y="28">Contador → IGA ${Number.isFinite(cfg.iga)?cfg.iga:'—'} A · Sobretensiones por revisar</text>${svg}</g></g></svg>`:'<p>Asigna circuitos a los puntos para generar el esquema.</p>';
+ const diagram=lines.length?singleLine(lines,cfg,edit):'<p>Asigna circuitos a los puntos para generar el esquema.</p>';
  return `<section><h2>Cuadro eléctrico · esquema orientativo</h2>
  <p>IGA (A) ${field('general','iga',Number.isFinite(cfg.iga)?cfg.iga:null,'IGA')} · Potencia indicada ${total} W · ${missing} puntos sin potencia</p>
  ${diagram}<div style="overflow:auto"><table><thead><tr><th>Uso y ubicación</th><th>ID nº</th><th>PIA (A)</th><th>mm²</th><th>W</th></tr></thead><tbody>
@@ -3040,28 +3135,34 @@ function printCircuits(){
  finish();closeSheet();const {defs,points}=circuitInventory();
  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div><section class="circuit-edit" style="overflow:auto"><h2>Asignación de circuitos</h2><p>Clasifica cada toma según su uso real. Usa el mismo número para compartir ramal dentro de una categoría. Por ejemplo, para dos C4 independientes usa 1 y 2. Elige la categoría antes de asignar el ramal.</p><table><tr><th>Estancia</th><th>Punto y posición (cm)</th><th>Potencia (W)</th><th>Circuito</th><th>Ramal</th></tr>'+points.map(({r,q},i)=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(PT[q.t][0])+' · '+Math.round(q.x)+', '+Math.round(q.y)+'</td><td><input type="number" min="0.01" step="any" style="width:6em" aria-label="Potencia del punto '+(i+1)+'" data-load="'+i+'" value="'+(q.watts||'')+'"></td><td><select data-circuit-index="'+i+'">'+defs.map(([k,n])=>'<option value="'+k+'" '+((q.circuit||(['techo','aplique','led','foco','exterior'].includes(q.t)?'C1':q.t==='cargaev'?'C13':q.t==='domotica'?'C11':'Otro'))===k?'selected':'')+'>'+k+' · '+esc(n)+'</option>').join('')+'</select></td><td><input data-branch="'+i+'" aria-label="Ramal del punto '+(i+1)+'" type="number" min="1" max="999" required style="width:5em" value="'+(q.branch||1)+'"></td></tr>').join('')+'</table></section><div id="circuit-summary">'+circuitSection(true)+'</div></div>');
  document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();
+ $('insprint').addEventListener('click',e=>{
+   const n=e.target.dataset.saveDiagram;if(n===undefined)return;
+   const svg=$('circuit-summary').querySelectorAll('.schemePage svg')[+n];
+   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
+   download(fname()+' unifilar '+(+n+1)+'.svg',url);setTimeout(()=>URL.revokeObjectURL(url),4000);
+ });
  const before=()=>$('circuit-summary').innerHTML=circuitSection();
  const after=()=>$('circuit-summary').innerHTML=circuitSection(true);
  window.addEventListener('beforeprint',before);window.addEventListener('afterprint',after);
- $('insclose').onclick=()=>{window.removeEventListener('beforeprint',before);window.removeEventListener('afterprint',after);closeSheet();render()};document.querySelectorAll('[data-circuit-index]').forEach(e=>e.onchange=()=>{points[Number(e.dataset.circuitIndex)].q.circuit=e.value;save();$('circuit-summary').innerHTML=circuitSection(true)});
+ $('insclose').onclick=()=>{window.removeEventListener('beforeprint',before);window.removeEventListener('afterprint',after);closeSheet();render()};document.querySelectorAll('[data-circuit-index]').forEach(e=>e.onchange=()=>{points[Number(e.dataset.circuitIndex)].q.circuit=e.value;refreshRoutes();save();$('circuit-summary').innerHTML=circuitSection(true)});
 
  $('insprint').addEventListener('change',e=>{
    const t=e.target,d=t.dataset;
    if(d.branch!==undefined){
      if(!t.checkValidity()){t.reportValidity();t.value=t.defaultValue;return}
      points[+d.branch].q.branch=t.valueAsNumber===1?undefined:t.valueAsNumber;
-     save();$('circuit-summary').innerHTML=circuitSection(true);return;
+     refreshRoutes();save();$('circuit-summary').innerHTML=circuitSection(true);return;
    }
    if(d.load===undefined&&!d.board)return;
    if(!t.checkValidity()){t.reportValidity();t.value=t.defaultValue;return}
-   const value=t.value===''?undefined:Number(t.value);
+   const value=t.value===''?undefined:['alias','panel'].includes(d.field)?t.value:Number(t.value);
    if(d.load!==undefined)points[Number(d.load)].q.watts=value;
    else{
      const cfg=S.board&&typeof S.board==='object'&&!Array.isArray(S.board)?S.board:(S.board={});
      if(d.board==='general')cfg[d.field]=value;
      else cfg[d.board]={...cfg[d.board],[d.field]:value};
    }
-   save();
+   refreshRoutes();save();
    $('circuit-summary').innerHTML=circuitSection(true);
  });
 }
@@ -3363,7 +3464,7 @@ function routeNetwork(){
  function node(r,x,y,q){const n={r,x,y,q,index:nodes.length};nodes.push(n);byRoom.get(r).push(n);return n}
  for(const r of rooms){byRoom.set(r,[]);boxes.set(r,routeBoxes(r))}
  for(const r of rooms)for(const q of P(r)){
-   if(!routeControl(q.t)){if(hubs.includes(q.t)||Object.values(routeRules).some(rule=>rule[0]===q.t))node(r,q.x,q.y,q);continue}
+   if(!routeControl(q.t)){if(q.t==='subcuadro'||hubs.includes(q.t)||Object.values(routeRules).some(rule=>rule[0]===q.t))node(r,q.x,q.y,q);continue}
    if(q.t==='bloqueo')continue;
    const up=q.t==='subida',W=r.w*100,H=r.l*100;
    for(const b of rooms){
@@ -3383,6 +3484,7 @@ function routeNetwork(){
    return cache.get(key);
  }
  return (r,q)=>{
+   const targetPanel=S.board?.[electricalKey(q)]?.panel;
    const [source,base]=routeRules[q.t],k=base==='red'&&q.cat6a?'red6a':base,start={r,x:q.x,y:q.y,index:nodes.length};
    cache.clear();
    const queue=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
@@ -3393,7 +3495,12 @@ function routeNetwork(){
      queue.delete(a);if(cost.get(a)>=best)break;
      if(a.q){const c=cost.get(a)+Math.abs(height(a.r)-zOf(a.q,a.r));if(c<best){best=c;finish=a}continue}
      for(const b of byRoom.get(a.r)){
-       if(a===b||b.q&&(source==='router'&&q.sourceHub?b.q.hubId!==q.sourceHub:b.q.t!==source))continue;
+       if(a===b)continue;
+       if(b.q){
+         if(source==='cuadro'&&targetPanel){
+           if(!['cuadro','subcuadro'].includes(b.q.t)||b.q.panelId!==targetPanel||q.t==='subcuadro'&&b.q.t!=='cuadro')continue;
+         }else if(source==='router'&&q.sourceHub?b.q.hubId!==q.sourceHub:b.q.t!==source)continue;
+       }
        const next=b.peer||b;
        if(cost.get(a)>=(cost.get(next)??Infinity))continue;
        const pts=path(a,b);if(!pts)continue;
@@ -3427,6 +3534,11 @@ function routeList(preview=false){
 }
 function refreshRoutes(){
  hubKeys();
+ const panelIds=new Set();
+ for(const r of S.rooms)for(const q of P(r))if(q.t==='cuadro'||q.t==='subcuadro'){
+    if(!q.panelId||panelIds.has(q.panelId))q.panelId=uid();
+    panelIds.add(q.panelId);
+ }
  const ids=new Set();
  for(const r of S.rooms)for(const q of P(r))if(q.routeId){
    if(ids.has(q.routeId))q.routeId=uid();
