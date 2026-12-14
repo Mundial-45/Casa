@@ -3396,11 +3396,11 @@ const icon=t=>`<svg class="insic" viewBox="-16 -16 32 32" aria-hidden="true">${g
 function layer(){const r=room(),p=$('plan'),vb=p.viewBox.baseVal;
   let g=`<rect x="${vb.x-2000}" y="${vb.y-2000}" width="${vb.width+4000}" height="${vb.height+4000}" fill="var(--canvas)" opacity=".62"/>`;
   const line=(l,pick,pts=l.pts)=>{const d=LN[l.k],path='M'+pts.map(v=>v.join(' ')).join('L');
-    return `${pick?`<path d="${path}" fill="none" stroke="#e0521d" stroke-width="13" opacity=".4"/>`:''}<path d="${path}" fill="none" stroke="${d[4]}" stroke-width="5" stroke-dasharray="${d[5]}" stroke-linejoin="round"/>`};
+    return `${pick?`<path d="${path}" fill="none" stroke="#e0521d" stroke-width="13" opacity=".4"/>`:''}<path d="${path}" fill="none" stroke="${d[4]}" stroke-width="5" stroke-dasharray="${l.preview?'12 6':d[1]===EL?'none':d[5]}" stroke-linejoin="round" />`};
   const label=l=>{let k=1,best=-1;for(let n=1;n<l.pts.length;n++){const s=Math.hypot(l.pts[n][0]-l.pts[n-1][0],l.pts[n][1]-l.pts[n-1][1]);if(s>best){best=s;k=n}}
     return txt((l.pts[k][0]+l.pts[k-1][0])/2,(l.pts[k][1]+l.pts[k-1][1])/2-6,mt(runLen(l,r)),LN[l.k][4])};
   for(const l of C(r))g+=line(l,l.id===sel);
-  if(cotas)for(const l of C(r))g+=label(l);
+  if(cotas)for(const l of C(r))if(!l.preview)g+=label(l);
   for(const q of P(r))if(q.t==='bloqueo')g+='<rect x="'+(q.x-25)+'" y="'+(q.y-25)+'" width="50" height="50" fill="#aa202033" stroke="#932e31" stroke-dasharray="4 3"/>';
   for(const q of P(r))g+=`<g transform="translate(${q.x} ${q.y})">${q.id===sel?'<circle r="21" fill="#e0521d55" stroke="#e0521d" stroke-width="3"/>':''}${glyph(q.t)}${cotas?txt(0,26,q.z==null&&PT[q.t][2]==null?'techo':Math.round(zOf(q,r))+' cm','#222'):''}</g>`;
   const s=C(r).find(l=>l.id===sel);if(s)g+=s.pts.map(v=>`<circle cx="${v[0]}" cy="${v[1]}" r="${px(p,7)}" fill="#fff" stroke="#e0521d" stroke-width="${px(p,3)}"/>`).join('');
@@ -3507,10 +3507,11 @@ let serviceGroup=1;
 function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
   const btn=(m,ic,t)=>`<button data-m="${m}" class="${mode===m?'on':''}" aria-pressed="${mode===m}">${ic}${t}</button>`,
     pts=g=>Object.entries(PT).filter(([,d])=>d[1]===g).map(([t,d])=>btn(t,icon(t),d[0])).join('');
-  b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button data-m="exit">✕ Salir de luz y agua</button></div>
+  b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button id="wireButton">Ver cables</button><button data-m="exit">✕ Salir de luz y agua</button></div>
     <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div><div><b>Red RJ45</b>${pts(NET)}</div><div><b>Climatización</b>${pts(HV)}</div>
     <div><b>Rutas</b>${pts('Rutas')}</div>
     <div><b>Líneas</b>${Object.entries(LN).map(([k,d])=>btn('c:'+k,lineIcon(k),SHORT[k])).join('')}</div>`;
+  $('wireButton').onclick=printElectricSheet;
   const groups=[...b.children],pick=document.createElement('select');
   pick.id='serviceGroup';pick.setAttribute('aria-label','Grupo de instalaciones');
   groups.slice(1).forEach((g,k)=>{pick.add(new Option(g.querySelector('b').textContent,String(k+1)));g.querySelector('b').hidden=true});
@@ -3532,9 +3533,9 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
   if($('insz'))$('insz').onchange=e=>{if(e.target.value!=='')q.z=num(e.target.value,0,600,q.z);render()};
   if($('insh'))$('insh').onchange=e=>{if(l.managed){freezeRoute(l.managed,false);sel=l.id}l.h=e.target.value===''?null:num(e.target.value,0,600,0);render()}}
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
-  const old=r.items.filter(i=>['x_interruptor','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
+  const old=r.items.filter(i=>['x_interruptor','x_toma_agua','x_desague'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscalc">Cálculos de agua y clima</button> <button id="insmaps">Planos SVG, PNG y DXF</button> <button id="insnet">Topología y puertos</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Ver cables y plano eléctrico</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscalc">Cálculos de agua y clima</button> <button id="insmaps">Planos SVG, PNG y DXF</button> <button id="insnet">Topología y puertos</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
@@ -3573,7 +3574,7 @@ function printWholeInstallations(){
    table+='<tr><td>'+esc(path.source.r.name)+' → '+esc(r.name)+'</td><td>'+esc(PT[q.t][0])+'</td><td>'+mt(path.cm/100)+(q.route==='on'?' · aceptada':' · propuesta')+'</td></tr>';
  }
  return '<section><h2>'+esc(g)+' · '+esc(LEVELS[level]||String(level))+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" style="width:100%;max-height:70vh">'+body+links+'</svg><p>Las propuestas discontinuas no se presupuestan hasta aceptarlas. Los pasos indicados deben revisarse en obra.</p><table><tr><th>Origen y destino</th><th>Punto</th><th>Longitud total</th></tr>'+table+'</table></section>';
- })).join('');insReport(sections);
+ })).join('');insReport(wirePreview().html+sections);
 }
 function planCrossings(){
  const hits=[];for(const r of S.rooms){const lines=C(r);for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){const a=lines[i],b=lines[j];if(LN[a.k]?.[1]===LN[b.k]?.[1])continue;
@@ -4350,7 +4351,7 @@ function printSheet(){finish();closeSheet();
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
 
 // Enlaces del plano. El cableado físico sigue los pasos y subidas aceptados.
-function catalogPoint(i){return ({x_enchufe:'enc',x_toma_tv:'rj45',x_router:'router'})[i.t]}
+function catalogPoint(i){return ({x_enchufe:'enc',x_toma_tv:'rj45',x_router:'router',x_cuadro_el:'cuadro',x_punto_luz:'techo'})[i.t]}
 function mainRouter(){
  const all=S.rooms.flatMap(r=>P(r).filter(q=>q.t==='router').map(q=>({q,r})));
  return all.find(a=>a.r.level===1)||all.find(a=>a.r.level<1);
@@ -4666,14 +4667,120 @@ function detectedServices(r){
   return {water,electric,hvac,data};
 }
 // --- plano eléctrico independiente, mediciones y guía de materiales ---
+// Vista de cables. Se calcula sobre una copia para no crear pasos ni modificar el presupuesto.
+function wirePreview(){
+ const original=S,rooms=S.rooms.map(r=>({...r,ins:{p:P(r).map(q=>({...q})),c:C(r).slice()}}));
+ const rows=[],lines=new Map(),markers=new Map();
+ const push=(map,r,v)=>{if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(v)};
+ const hasPanel=rooms.some(r=>P(r).some(q=>q.t==='cuadro'));
+ let trial=null;
+ try{
+   S={...original,rooms};place();
+   const boxes=new Map(rooms.map(r=>[r,routeBoxes(r)]));
+   const clear=(r,x,y)=>!boxes.get(r).some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);
+   const samples=[.5,2/3,1/3,.25,.75,.1,.9,.4,.6,.05,.95];
+   const occupied=new Set(),rises=new Set(rooms.filter(r=>P(r).some(q=>q.t==='subida')).map(r=>r.level));
+   function control(r,t,x,y){
+     const key=[r.level,r.px+x,r.py+y,t].join('/');
+     if(occupied.has(key))return;
+     occupied.add(key);
+     const q={id:uid(),t,x,y,z:PT[t][2],preview:true};
+     P(r).push(q);return q;
+   }
+   if(!hasPanel){
+     const ordered=rooms.slice().sort((a,b)=>Math.abs(a.level)-Math.abs(b.level)||a.px-b.px);
+     outer:for(const r of ordered)for(const f of samples){
+       const x=12,y=Math.round(r.l*100*f);
+       if(clear(r,x,y)){trial=control(r,'cuadro',x,y);trial.room=r.name;trial.roomId=r.id;trial.level=r.level;break outer}
+     }
+   }
+   const orderedRooms=rooms.slice().sort((a,b)=>a.px-b.px||a.py-b.py);
+   for(const a of orderedRooms)for(const b of orderedRooms){
+     if(a===b||!(b.level===a.level||b.level===a.level+1))continue;
+     const up=b.level>a.level;
+     const x0=Math.max(a.px,b.px),y0=Math.max(a.py,b.py);
+     const x1=Math.min(a.px+Math.round(a.w*100),b.px+Math.round(b.w*100));
+     const y1=Math.min(a.py+Math.round(a.l*100),b.py+Math.round(b.l*100));
+     const w=x1-x0,h=y1-y0;
+     if(up){
+       if(w<20||h<20||rises.has(a.level))continue;
+     }else if(!((w===0&&h>20&&a.px<b.px)||(h===0&&w>20&&a.py<b.py)))continue;
+     const t=up?'subida':'paso';
+     const exists=r=>P(r).some(q=>q.t===t&&r.px+q.x>=x0&&r.px+q.x<=x1&&r.py+q.y>=y0&&r.py+q.y<=y1);
+     if(exists(a)||!up&&exists(b))continue;
+     const crossings=up?samples:[2/3,...samples,...Array.from({length:39},(_,i)=>(i+1)/40)];
+     find:for(const f of (w?crossings:[0]))for(const g of (h?crossings:[0])){
+       const x=x0+Math.round(w*f),y=y0+Math.round(h*g);
+       if(!clear(a,x-a.px,y-a.py)||!clear(b,x-b.px,y-b.py))continue;
+       control(a,t,x-a.px,y-a.py);if(up)rises.add(a.level);break find;
+     }
+   }
+   const solve=routeNetwork();
+   for(const r of rooms)for(const q of P(r)){
+     const rule=routeRules[q.t];
+     if(rule?.[0]!=='cuadro'||q.route==='off')continue;
+     if(C(r).some(l=>l.k===rule[1]&&(l.managed&&l.managed===q.routeId||l.pts.some(([x,y])=>Math.hypot(q.x-x,q.y-y)<1))))continue;
+     const path=solve(r,q);
+     rows.push({r,q,path});
+     if(!path)continue;
+     for(const [n,part] of path.parts.entries()){
+       push(lines,part.r,{...part,preview:true});
+       const next=path.parts[n-1];
+       if(!next)continue;
+       const vertical=part.r.level!==next.r.level;
+       for(const [p,xy] of [[part,part.pts.at(-1)],[next,next.pts[0]]]){
+         const [x,y]=xy;
+         if(!markers.get(p.r.id)?.some(m=>m.x===x&&m.y===y))
+           push(markers,p.r,{x,y,t:vertical?'subida':'paso'});
+       }
+     }
+   }
+ }finally{S=original}
+ let html='<section class="wireOverview"><h2>Recorrido de los cables por planta</h2><p><b style="color:#b52f24">Rojo · enchufes</b> &nbsp; <b style="color:#925e00">Ámbar · luz</b> &nbsp; ━ Guardado &nbsp; ┄ Propuesta &nbsp; P · paso &nbsp; ↕ · cambio de planta</p>';
+ if(trial)html+='<p style="background:#fff0ce;padding:10px;color:#693f00"><b>Cuadro provisional</b> en '+esc(trial.room)+(trial.room.toLowerCase()===LEVELS[trial.level]?.toLowerCase()?'':' · '+esc(LEVELS[trial.level]))+'. Para ajustarlo, coloca «Cuadro eléctrico» en Luz y agua → Luz.</p>';
+ html+='<p>Los trazos discontinuos son una simulación. Pueden incluir pasos y subidas sin confirmar. No se guardan ni se suman al presupuesto. Verifica el trazado real con el instalador.</p>';
+ for(const level of [...new Set(rooms.map(r=>r.level))].sort((a,b)=>a-b)){
+   const floor=rooms.filter(r=>r.level===level);
+   const xs=floor.flatMap(r=>[r.px,r.px+r.w*100]),ys=floor.flatMap(r=>[r.py,r.py+r.l*100]);
+   const x0=Math.min(...xs),y0=Math.min(...ys),width=Math.max(...xs)-x0,height=Math.max(...ys)-y0;
+   let bg='',wires='',points='',labels='',count=0;
+   const marks=new Set();
+   for(const r of floor){
+     const group=body=>'<g transform="translate('+r.px+' '+r.py+')">'+body+'</g>';
+     bg+=group(`<rect width="${r.w*100}" height="${r.l*100}" fill="#f7fafb" stroke="#435268" stroke-width="3"/>`+routeBoxes(r).map(([x,y,u,v])=>`<rect x="${x}" y="${y}" width="${u-x}" height="${v-y}" fill="#cbd5df"/>`).join(''));
+     labels+=group(`<text x="${r.w*50}" y="29" text-anchor="middle" fill="#263849" stroke="white" paint-order="stroke" stroke-width="4" font-size="18">${esc(r.name)}</text>`);
+     for(const l of [...C(r).filter(l=>LN[l.k]?.[1]===EL),...(lines.get(r.id)||[])]){
+       wires+=group(`<polyline class="${l.preview?'wireDraft':'wireSaved'}" points="${l.pts.map(v=>v.join(',')).join(' ')}" fill="none" stroke="${LN[l.k][4]}" stroke-width="5" stroke-linejoin="round" stroke-dasharray="${l.preview?'12 6':'none'}"/>`);count++;
+     }
+     for(const q of P(r).filter(q=>PT[q.t]?.[1]===EL)){
+       points+=group(`<g transform="translate(${q.x} ${q.y})"><title>${esc(PT[q.t][0])}</title>${glyph(q.t)}</g>`);count++;
+     }
+     for(const m of markers.get(r.id)||[]){
+       const k=[m.x+r.px,m.y+r.py].join(',');
+       if(marks.has(k))continue;marks.add(k);
+       points+=group(`<g transform="translate(${m.x} ${m.y})"><circle r="13" fill="#116479"/><text y="6" text-anchor="middle" fill="white" font-size="17">${m.t==='paso'?'P':'↕'}</text></g>`);
+     }
+   }
+   if(!count)continue;
+   html+='<h3>'+esc(LEVELS[level]||String(level))+'</h3><svg class="wireFloor" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-height:58vh" viewBox="'+[x0-24,y0-24,width+48,height+48].join(' ')+'">'+bg+labels+wires+points+'</svg>';
+ }
+ const missing=rows.filter(v=>!v.path);
+ if(missing.length)html+='<p><b>Sin recorrido viable</b> · '+missing.map(({q,r})=>esc(r.name+' · '+PT[q.t][0]+' ('+Math.round(q.x)+', '+Math.round(q.y)+')')).join(' / ')+'. Revisa los obstáculos, pasos y subidas.</p>';
+ return {html:html+'</section>',lines,markers,trial};
+}
+
+
 function printElectricSheet(){
+  const preview=wirePreview();
   finish();closeSheet();
-  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===EL)||C(r).some(l=>LN[l.k]?.[1]===EL)||detectedServices(r).electric.length);
+  const rooms=S.rooms.filter(r=>preview.lines.has(r.id)||P(r).some(q=>PT[q.t]?.[1]===EL)||C(r).some(l=>LN[l.k]?.[1]===EL)||detectedServices(r).electric.length);
   if(!rooms.length){live('Coloca primero puntos eléctricos o recorridos de cable.',2500);return}
   const pointTotals={},lineTotals={},detected=[];
   const sheets=rooms.map(r=>{
     const original=r.ins,ep=P(r).filter(q=>PT[q.t]?.[1]===EL),ec=C(r).filter(l=>LN[l.k]?.[1]===EL);
-    r.ins={p:ep,c:ec};let svg='';
+    const overlay=[...(preview.markers.get(r.id)||[])];
+    if(preview.trial?.roomId===r.id)overlay.push(preview.trial);
+    r.ins={p:[...ep,...overlay],c:[...ec,...(preview.lines.get(r.id)||[])]};let svg='';
     try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
     const deviceNeeds=detectedServices(r).electric;deviceNeeds.forEach(x=>detected.push({room:r.name,...x}));
     const totalsRoom=totals([{...r,ins:{p:ep,c:ec}}]),p=totalsRoom.p,c=totalsRoom.c;
@@ -4697,7 +4804,7 @@ function printElectricSheet(){
   const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
   const deviceRows=detected.map(x=>'<tr><td>'+esc(x.room)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.need)+'</td></tr>').join('');
   const guide='<section><h2>Equipos detectados y previsión del cuadro</h2><p>Al colocar electrodomésticos y equipos en el plano, la aplicación detecta necesidades de alimentación para que se revisen en el diseño eléctrico. No asigna automáticamente magnetotérmicos ni secciones.</p><table><tr><th>Estancia</th><th>Equipo</th><th>Necesidad a comprobar</th></tr>'+deviceRows+'</table><h3>Resumen que se actualiza con los puntos colocados</h3><p>Enchufes simples: '+(pointTotals.enc||0)+'. Enchufes dobles: '+(pointTotals.enc2||0)+'. Puntos de luz: '+((pointTotals.techo||0)+(pointTotals.aplique||0))+'. Cuadros eléctricos dibujados: '+(pointTotals.cuadro||0)+'. Equipos que requieren revisión de alimentación: '+detected.length+'.</p><p>El instalador debe decidir la distribución real de circuitos, previsión de cargas y protecciones del cuadro conforme a los usos y potencias de los equipos.</p><h2>Materiales orientativos y preparación de obra</h2><p>Estimación a partir de los símbolos y recorridos dibujados. No contempla obstáculos, reservas adicionales ni todos los pasos verticales.</p><table><tr><th>Material</th><th>Cantidad estimada</th><th>Unidad</th></tr>'+matRows+'</table><p><b>Puntos registrados:</b> '+pointCount+'. <b>Longitud de recorridos:</b> '+mt(cableMetres)+' antes del margen.</p><h3>Familias de materiales que debe definir el instalador</h3><ul><li>Cables conductores certificados y adecuados a cada circuito y método de instalación.</li><li>Conductos apropiados, cajas de empotrar, cajas de derivación y accesorios compatibles.</li><li>Enchufes, interruptores, salidas de cable, puntos de iluminación, placas y soportes.</li><li>Cuadro eléctrico, interruptores diferenciales, disyuntores y protecciones específicas según circuitos y equipos.</li><li>Conectores homologados, fijaciones, etiquetas y material de identificación.</li></ul><h3>Guía de preparación y coordinación</h3><ol><li>Definir usos y potencia de los equipos; localizar cuadro, puntos, luminarias y necesidades de datos.</li><li>Revisar el plano con el instalador y acordar trazados, alturas, pasos por tabiques y zonas prohibidas.</li><li>El profesional calcula circuitos, secciones de conductores, canalizaciones, protecciones y puesta a tierra conforme al REBT (Real Decreto 842/2002) y a las ITC-BT que correspondan en España.</li><li>Antes de cerrar rozas o tabiques, comprobar recorridos, cajas accesibles y separación respecto a otras redes.</li><li>Realizar ensayos y verificaciones reglamentarias, identificar circuitos y actualizar el plano conforme a obra.</li></ol><h3>Comprobaciones imprescindibles</h3><ul><li>Protección diferencial y contra sobreintensidades coordinada con cada circuito.</li><li>Continuidad de tierra y conductores de protección; equipotencialidad cuando corresponda.</li><li>Volúmenes y distancias de seguridad en baños y otras zonas especiales.</li><li>Compatibilidad de cables, tubos, cajas, mecanismos y condiciones de instalación.</li><li>Pruebas, mediciones y documentación final realizadas por personal competente.</li></ul><p><b>Importante:</b> este documento no calcula secciones de cable, calibres de protecciones, número de circuitos ni cumplimiento normativo. No es una instrucción para conectar o energizar la instalación. No trabajes con circuitos bajo tensión; deja dimensionamiento, conexiones, pruebas y puesta en servicio a un electricista cualificado.</p><p>En España, la referencia eléctrica es el REBT (Real Decreto 842/2002) y sus ITC-BT vigentes. La solución debe verificarse según tipo de vivienda, superficie, distribución, equipos y estado de la instalación existente, además de los requisitos autonómicos que correspondan.</p></section>';
-  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+preview.html+sheets+guide+'</div>');
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
 }
 // --- plano de fontanería independiente y memoria de materiales ---
@@ -5952,7 +6059,7 @@ document.addEventListener('keydown',e=>{
    update();
  }).observe(tabs,{childList:true});
  const reports=[
-  ['quickElectric','⚡ Plano eléctrico','inselec'],['quickWater','💧 Plano de agua','inswater'],
+  ['quickElectric','⚡ Plano eléctrico y cables','inselec'],['quickWater','💧 Plano de agua','inswater'],
   ['quickAll','Todas las plantas','inswhole'],['quickData','Red RJ45','insdata'],
   ['quickAir','Climatización','inshvac'],['quickEdit','Editar instalaciones','']
  ].map(([id,name,action])=>{
