@@ -49,6 +49,33 @@ with sync_playwright() as pw:
         assert p.locator('#plan .arrival').count()==int(bool(shape)),shape
         if shape:assert p.get_attribute('#plan .arrival rect','x')=='45'
         assert not errors,errors
+    # Tres escaleras alineadas con distintos orígenes de habitación.
+    for n,offset in [(1,0),(2,0),(1,100),(2,100)]:
+        p.evaluate("""([n,offset])=>{
+          const d=JSON.parse(localStorage['mireforma-v2']),s=d.list[d.i];
+          s.rooms.forEach((r,k)=>{
+            r.items=[{id:'step'+k,t:'escalera',x:120-r.px+(n===k?offset:0),y:140-r.py,w:90,d:300,r:90,hz:280}];
+          });
+          s.cur=s.rooms[n].id;
+          localStorage['mireforma-v2']=JSON.stringify(d);
+        }""",[n,offset])
+        p.reload()
+        p.click('#v2')
+        for panel in ('#plan','#casa'):
+            if panel=='#casa':
+                p.click('#vc')
+                p.select_option('#clvl',str(n))
+            assert p.locator(panel+' .it').count()>=1
+            assert p.locator(panel+' .arrival').count()==int(bool(offset)),(panel,n,offset)
+            if offset:
+                marker=p.locator(panel+' .partial rect')
+                assert abs(float(marker.get_attribute('width'))-98)<.01
+                assert not p.locator(panel+' .arrival polygon').count()
+        p.click('#house3d')
+        p.wait_for_timeout(250)
+        assert not errors,errors
+
+
     b.close()
     print('OK llegada 2D y 3D, giro, tres plantas y sin duplicados')
 
