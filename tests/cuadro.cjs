@@ -1,0 +1,17 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const html=fs.readFileSync('index.html','utf8');
+const model=vm.runInNewContext('('+html.slice(html.indexOf('function boardData('),html.indexOf('function circuitSection('))+')');
+const defs=['C1','C2','C3','C4','C5','C6','C13','Otro'].map(k=>[k,k]);
+const points=defs.map(([circuit])=>({q:{circuit,watts:100}}));
+const cfg=Object.fromEntries(defs.map(([k])=>[k,{id:1}]));
+const result=model(points,defs,cfg);
+assert.equal(result.total,800);
+assert.equal(result.missing,0);
+assert.ok(result.warnings.some(t=>t.includes('exclusivo')));
+assert.ok(result.warnings.some(t=>t.includes('cinco')));
+assert.equal(model([],defs,{}).groups.length,0);
+const legacy=model([{q:{t:'techo'}},{q:{t:'enc'}}],defs,{});
+assert.equal(legacy.missing,2);
+assert.equal(legacy.groups[0].key,'C1');
+assert.equal(legacy.groups[1].key,'Otro');
+console.log('8 comprobaciones correctas');
