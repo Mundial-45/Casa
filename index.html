@@ -191,9 +191,9 @@ tbody tr:hover td{background:var(--surface-soft)}
   <aside id="right">
     <section><h2>Selección</h2><div class="row" id="sel"></div></section>
     <section><h2>Habitación</h2><label>Nombre<input id="name"></label>
-      <div class="g3"><label>Ancho (m)<input id="w" type="number" min="1" max="20" step="0.05"></label><label>Largo (m)<input id="l" type="number" min="1" max="20" step="0.05"></label><label>Alto (m)<input id="h" type="number" min="1.8" max="6" step="0.05"></label></div>
+      <div class="g3"><label>Ancho (m)<input id="w" type="number" min="1" max="20" step="0.05"></label><label>Largo (m)<input id="l" type="number" min="1" max="20" step="0.05"></label><label>Alto (m)<input id="h" type="number" min="1.8" max="12" step="0.01"></label></div>
       <div class="g3" style="grid-template-columns:1fr 1fr"><label>Planta<select id="level"></select></label><label>Techo<select id="roof"><option value="plano">Plano</option><option value="un">Inclinado (un agua)</option><option value="dos">Ático (dos aguas)</option></select></label></div>
-      <div id="roofbox"><div class="g3" style="grid-template-columns:1fr 1fr"><label>Alto mínimo (m)<input id="h2" type="number" min="0.3" max="6" step="0.05"></label><label>Baja hacia<select id="axis"><option value="x">Los lados</option><option value="y">Delante y detrás</option></select></label></div><button id="flip" style="margin-top:6px">Invertir pendiente</button></div>
+      <div id="roofbox"><div class="g3" style="grid-template-columns:1fr 1fr"><label>Alto mínimo (m)<input id="h2" type="number" min="0" max="6" step="0.01"></label><label id="secondEave">Derecha (m)<input id="h3" type="number" min="0" max="6" step="0.01"></label><label style="grid-column:1/-1">Baja hacia<select id="axis"><option value="x">Los lados</option><option value="y">Delante y detrás</option></select></label></div><div id="roofProfile"></div><div id="roofError" role="status"></div><button id="flip" style="margin-top:6px">Invertir pendiente</button></div>
       <div class="row" style="margin-top:8px"><button id="dup">Duplicar</button><button id="del">Borrar</button></div></section>
     <section><h2>Estilo y pintura</h2><div class="row" id="styles"></div>
       <div class="g3" style="grid-template-columns:1fr 1fr"><label>Paredes<input id="wall" type="color"></label><label>Muebles<input id="accent" type="color"></label></div>
@@ -750,7 +750,7 @@ function cleanBuild(b){if(!b||typeof b!=='object')return undefined;const n=(v,a,
 function regCustom(s){s.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c&&/^[a-z0-9]{1,12}$/.test(c.id)).map(c=>({id:c.id,name:String(c.name||'Mi mueble').replace(/[<>&"']/g,'').slice(0,40),w:num(c.w,10,2000,100),d:num(c.d,5,2000,50),h:num(c.h,2,600,80),color:hex(c.color),price:num(c.price,0,1e5,0),base:String(c.base||'').slice(0,12),b:cleanBuild(c.b)}));
   for(const c of s.custom)CAT['u_'+c.id]=[c.name,c.w,c.d,c.h,c.color,'Mis muebles',c.price]}
 function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;regCustom(s);
-  s.rooms=s.rooms.map(r=>({id:uid(),_old:r.id,calc:r.calc&&typeof r.calc==='object'?r.calc:undefined,name:String(r.name||'Habitación'),px:r.px==null?null:num(r.px,-20000,20000,0),py:num(r.py,-20000,20000,0),w:num(r.w,1,20,4),l:num(r.l,1,20,4),h:num(r.h,1.8,6,2.6),h2:Math.min(num(r.h2,.3,6,1.2),num(r.h,1.8,6,2.6)),roof:['un','dos'].includes(r.roof)?r.roof:'plano',axis:r.axis==='y'?'y':'x',flip:!!r.flip,wc:[0,1,2,3].map(n=>/^#[0-9a-f]{6}$/i.test(r.wc&&r.wc[n])?r.wc[n]:''),level:Math.round(num(r.level,-1,3,0)),wall:hex(r.wall),accent:hex(r.accent),floor:FLOORS[r.floor]?r.floor:'roble',
+  s.rooms=s.rooms.map(r=>({id:uid(),_old:r.id,calc:r.calc&&typeof r.calc==='object'?r.calc:undefined,name:String(r.name||'Habitación'),px:r.px==null?null:num(r.px,-20000,20000,0),py:num(r.py,-20000,20000,0),w:num(r.w,1,20,4),l:num(r.l,1,20,4),h:num(r.h,1.8,12,2.6),h2:Math.min(num(r.h2,0,12,1.2),num(r.h,1.8,12,2.6)),h3:r.h3==null?undefined:Math.min(num(r.h3,0,12,1.2),num(r.h,1.8,12,2.6)),roof:['un','dos'].includes(r.roof)?r.roof:'plano',axis:r.axis==='y'?'y':'x',flip:!!r.flip,wc:[0,1,2,3].map(n=>/^#[0-9a-f]{6}$/i.test(r.wc&&r.wc[n])?r.wc[n]:''),level:Math.round(num(r.level,-1,3,0)),wall:hex(r.wall),accent:hex(r.accent),floor:FLOORS[r.floor]?r.floor:'roble',
     photos:(r.photos||[]).filter(p=>String(p).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(p)),
     items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),serviceKey:typeof i.serviceKey==='string'&&/^[a-z0-9]{1,12}$/.test(i.serviceKey)?i.serviceKey:undefined,
       declined:Array.isArray(i.declined)?i.declined.filter(t=>typeof t==='string').slice(0,30):undefined,t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),st:i.st&&typeof i.st==='object'?{shape:String(i.st.shape||''),n:+i.st.n||0,rail:String(i.st.rail||''),open:!!i.st.open,land:i.st.land==null?undefined:Math.max(0,Math.min(2,Math.round(+i.st.land)||0)),l1:+i.st.l1||undefined,l2:+i.st.l2||undefined,w1:+i.st.w1||undefined,w2:+i.st.w2||undefined,ld:+i.st.ld||undefined,gap:i.st.gap==null?undefined:+i.st.gap||0,wn:+i.st.wn||undefined,per:Array.isArray(i.st.per)?i.st.per.slice(0,3).map(Number):undefined,turn:i.st.turn==='izq'?'izq':'der',nh:+i.st.nh||0,fit:i.st.fit==null?undefined:+i.st.fit}:undefined,floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,lock:!!i.lock,sh:i.sh?String(i.sh).slice(0,20):undefined,tw:!!i.tw||undefined,mat:FINISHES[i.mat]&&i.mat?i.mat:undefined,price:i.price==null||i.price===''?undefined:num(i.price,0,1e5,0),own:i.own==='tengo'?'tengo':undefined,ref:i.ref?String(i.ref).slice(0,200):undefined,link:i.link?String(i.link).slice(0,200):undefined,note:i.note?String(i.note).slice(0,200):undefined,dp:num(i.dp,0,1,.5),hg:!!(i.hg??(i.t==='puerta'&&i.dp>=.99)),out:!!i.out,v:VAR.puerta[i.v]&&i.t==='tabique'||VAR[i.t]?.[i.v]?i.v:'',blind:!!i.blind,bars:!!i.bars,demo:!!i.demo,hz:i.hz?num(i.hz,5,600,0):0,z0:i.z0==null?null:num(i.z0,0,500,95),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
@@ -840,7 +840,33 @@ function pieces(t,r,top){const out=[];let cur=0;for(const [a,b,z0,z1] of holes(t
 const LEVELS={'-1':'Sótano',0:'Planta baja',1:'Primera planta',2:'Segunda planta',3:'Ático'};
 // altura del techo (cm) en un punto de la habitación
 function ceilAt(r,x,y){if(r.roof!=='un'&&r.roof!=='dos')return r.h*100;let t=Math.max(0,Math.min(1,r.axis==='y'?y/(r.l*100):x/(r.w*100)));
-  if(r.roof==='dos')t=1-Math.abs(2*t-1);else if(r.flip)t=1-t;return (r.h2+(r.h-r.h2)*t)*100}
+  if(r.roof==='dos'){
+    const low=t<=.5?r.h2:(r.h3??r.h2);
+    return 100*(r.h-(r.h-low)*Math.abs(2*t-1));
+  }
+  if(r.flip)t=1-t;
+  return (r.h2+(r.h-r.h2)*t)*100
+}
+function roofEditor(r){
+ const dual=r.roof==='dos',across=r.axis==='x';
+ $('secondEave').hidden=!dual;
+ $('h2').parentNode.firstChild.textContent=dual?(across?'Izquierda (m)':'Arriba (m)'):'Alto mínimo (m)';
+ $('secondEave').firstChild.textContent=across?'Derecha (m)':'Abajo (m)';
+ $('h3').value=r.h3??r.h2;
+ $('h2').max=$('h3').max=r.h;
+ $('roofError').textContent='';
+ if(!dual){$('roofProfile').innerHTML='';return}
+ const left=r.h2,right=r.h3??left;
+ const scale=Math.min(220/(across?r.w:r.l),80/r.h);
+ const half=(across?r.w:r.l)*scale/2;
+ const y=h=>112-scale*h;
+ const m=h=>h.toFixed(2).replace('.',',')+' m';
+ $('roofProfile').innerHTML=`<svg viewBox="0 0 280 138" style="width:100%" role="img" aria-label="Sección del ático">
+ <path d="M${140-half} 112V${y(left)}L140 ${y(r.h)}L${140+half} ${y(right)}V112Z" fill="#278c881a" stroke="#237c78" stroke-width="2"/>
+ <path d="M140 112V${y(r.h)}" stroke="currentColor" stroke-dasharray="3 3"/>
+ <g text-anchor="middle" fill="currentColor" font-size="12"><text x="140" y="19">Cumbrera ${m(r.h)}</text>
+ <text x="36" y="130">${m(left)}</text><text x="244" y="130">${m(right)}</text></g></svg>`;
+}
 // perfil superior de un tramo de pared, incluida la cumbrera
 const wcol=(r,n)=>r.wc&&r.wc[n]||r.wall;
 function profile(r,a,b){const t=[0,1];if(r.roof==='dos'&&(r.axis==='x'?a[0]!==b[0]:a[1]!==b[1]))t.splice(1,0,.5);return t.map(k=>{const x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k;return [x,y,ceilAt(r,x,y)]})}
@@ -954,9 +980,14 @@ function itemsSvg(r,labels,only){const out=labels?15:5,inn=labels?0:5;
   return `<g class="it" data-id="${i.id}"${K_UP(i.t)&&!on?' opacity=".55"':''}>${g}</g>`}).join('')}
 function slopeSvg(r){if(r.roof==='plano'||!cotas)return '';const W=r.w*100,L=r.l*100,x=r.axis==='x',D=x?W:L,line=(p,dash,c)=>x?`<path d="M${p} 0V${L}" stroke="${c}" stroke-width="3" stroke-dasharray="${dash}" fill="none"/>`:`<path d="M0 ${p}H${W}" stroke="${c}" stroke-width="3" stroke-dasharray="${dash}" fill="none"/>`,
     text=(p,h)=>`<text x="${x?p:W/2}" y="${x?L-12:p}" text-anchor="middle" font-size="18" font-weight="700" fill="#111" stroke="#fff" stroke-width="4" paint-order="stroke">alto ${h.toFixed(2)} m</text>`;
-  let o='';const low=r.roof==='dos'?[[30,r.h2],[D-30,r.h2],[D/2,r.h]]:r.flip?[[30,r.h],[D-30,r.h2]]:[[30,r.h2],[D-30,r.h]];if(r.roof==='dos')o+=line(D/2,'2 0','#7a5533');low.forEach(([p,h])=>o+=text(x?Math.max(55,Math.min(D-55,p)):p,h));
+  let o='';const low=r.roof==='dos'?[[30,r.h2],[D-30,r.h3??r.h2],[D/2,r.h]]:r.flip?[[30,r.h],[D-30,r.h2]]:[[30,r.h2],[D-30,r.h]];if(r.roof==='dos')o+=line(D/2,'2 0','#7a5533');low.forEach(([p,h])=>o+=text(x?Math.max(55,Math.min(D-55,p)):p,h));
   // línea donde el techo baja de 1,50 m
-  if(r.h2<1.5&&r.h>1.5){const t=(1.5-r.h2)/(r.h-r.h2);for(const p of r.roof==='dos'?[t*D/2,D-t*D/2]:[r.flip?(1-t)*D:t*D])o+=line(p,'10 8','#c0392b')}
+  const lows=r.roof==='dos'?[r.h2,r.h3??r.h2]:[r.h2];
+  lows.forEach((low,i)=>{
+    if(low>=1.5||r.h<=1.5)return;
+    const run=(1.5-low)/(r.h-low)*D/lows.length;
+    o+=line((lows.length===2?i:r.flip)?D-run:run,'10 8','#c0392b');
+  });
   return `<g pointer-events="none">${o}</g>`}
 const divisionSnapshots=new WeakSet();
 function divideSpace(){
@@ -1372,7 +1403,7 @@ const eur=v=>Math.round(v).toLocaleString('es-ES')+' €';
 function wallAreas(r){const W=r.w*100,L=r.l*100;return [[[0,0],[W,0]],[[W,0],[W,L]],[[W,L],[0,L]],[[0,L],[0,0]]].map(([p,q],n)=>{const t=profile(r,p,q),len=Math.hypot(q[0]-p[0],q[1]-p[1]),
   gross=t.slice(1).reduce((b,v,k)=>b+(v[2]+t[k][2])/2*len/(t.length-1),0)/1e4;return Math.max(0,gross-r.items.filter(i=>isOpening(i)&&!hostOf(i,r)&&back(i,{...r,items:[]})===n).reduce((a,i)=>a+i.w*hgt(i)/1e4,0))})}
 const wallNet=r=>wallAreas(r).reduce((a,b)=>a+b,0);
-function ceilArea(r){const f=r.w*r.l;if(r.roof==='plano')return f;const D=r.axis==='x'?r.w:r.l,run=r.roof==='dos'?D/2:D;return f*Math.hypot(run,r.h-r.h2)/run}
+function ceilArea(r){const f=r.w*r.l;if(r.roof==='plano')return f;const D=r.axis==='x'?r.w:r.l,run=r.roof==='dos'?D/2:D;const first=Math.hypot(run,r.h-r.h2);return r.roof==='dos'?f*(first+Math.hypot(run,r.h-(r.h3??r.h2)))/D:f*first/run}
 function needs(){const M=new Map(),add=(k,group,name,unit,q,def,sw)=>{const m=M.get(k)||{k,group,name,unit,q:0,def,sw};m.q+=q;M.set(k,m)};
   for(const r of S.rooms){for(const i of (r.demo_||[]).filter(i=>!i.tw)){if(i.t==='tabique'){if(S.labor)add('l:demo','Mano de obra','Derribar tabiques y muros','m²',i.w*(i.hz||r.h*100)/1e4,25)}else if(S.labor)add('l:remove','Mano de obra',"Retirar puertas, muebles y aparatos viejos",'ud.',1,40)}
     const floor=r.w*r.l,op=r.items.filter(i=>isOpening(i)&&!hostOf(i,r)),walls=wallNet(r),ceil=ceilArea(r);
@@ -1418,7 +1449,7 @@ function render(){buildCatalog();if(R){if(view!==R.at)closeReal()}const r=room()
   $('tabs').innerHTML=S.rooms.map(x=>`<button data-id="${x.id}" class="${x.id===S.cur?'on':''}">${esc(x.name)}${x.level?' · '+LEVELS[x.level]:''}</button>`).join('')+'<button data-id="new">+ Habitación</button><button data-id="attic">+ Ático</button><button data-id="open">+ Espacio diáfano</button>';
   for(const k of ['name','w','l','h','h2','wall','accent','floor','level','roof','axis'])$(k).value=r[k];
   for(const n of [0,1,2,3])$('wc'+n).value=wcol(r,n);
-  $('roofbox').hidden=r.roof==='plano';$('flip').hidden=r.roof!=='un';$('h').parentNode.firstChild.textContent=r.roof==='plano'?'Alto (m)':'Alto máx. (m)';
+  $('roofbox').hidden=r.roof==='plano';$('flip').hidden=r.roof!=='un';$('h').parentNode.firstChild.textContent=r.roof==='plano'?'Alto (m)':r.roof==='dos'?'Cumbrera (m)':'Alto máx. (m)';roofEditor(r);
   $('del').disabled=S.rooms.length<2;$('del').textContent='Borrar';
   $('proj').innerHTML=DB.list.map((p,n)=>`<option value="${n}">${esc(n===DB.i?S.pname:p.pname)}</option>`).join('');$('proj').value=DB.i;$('pname').value=S.pname;$('pdel').disabled=DB.list.length<2;$('pdel').textContent='Borrar proyecto';
   for(const [id,v] of [['plan',2],['iso',3],['casa',4]])$(id).toggleAttribute('hidden',view!==v);
@@ -1437,12 +1468,31 @@ function render(){buildCatalog();if(R){if(view!==R.at)closeReal()}const r=room()
 $('divideBtn').onclick=divideSpace;
 $('tabs').onclick=e=>{const id=e.target.dataset.id;if(!id)return;walk=null;closeReal();if(id==='attic'){const n=newRoom('Ático');Object.assign(n,{w:6,l:5,h:2.6,h2:1,roof:'dos',level:3});S.rooms.push(n);S.cur=n.id;view=2}else if(id==='open'){const n=newRoom('Espacio diáfano');n.w=10;n.l=7;n.level=lvl;S.rooms.push(n);S.cur=n.id;view=2}else if(id==='new'){const n=newRoom('Habitación '+(S.rooms.length+1));S.rooms.push(n);S.cur=n.id}else S.cur=id;selId=null;lvl=room().level;render()};
 $('name').onchange=e=>{room().name=e.target.value.trim()||'Habitación';render()};
-for(const [k,a,b] of [['w',1,20],['l',1,20],['h',1.8,6]])$(k).onchange=e=>{const r=room();r[k]=num(e.target.value,a,b,r[k]);r.h2=Math.min(r.h2,r.h);r.items.forEach(i=>fit(i,r));render()};
+for(const [k,a,b] of [['w',1,20],['l',1,20]])$(k).onchange=e=>{const r=room();r[k]=num(e.target.value,a,b,r[k]);r.h2=Math.min(r.h2,r.h);r.items.forEach(i=>fit(i,r));render()};
 for(const k of ['wall','accent','floor'])$(k).onchange=e=>{room()[k]=e.target.value;render()};
 $('level').innerHTML=[-1,0,1,2,3].map(k=>`<option value="${k}">${LEVELS[k]}</option>`).join('');
 $('level').onchange=e=>{const r=room();r.level=+e.target.value;r.px=null;lvl=r.level;render()};
-$('roof').onchange=e=>{const r=room();r.roof=e.target.value;if(r.roof!=='plano')r.h2=Math.min(r.h2,Math.max(.3,r.h-.5));render()};
-$('h2').onchange=e=>{const r=room();r.h2=Math.min(r.h,num(e.target.value,.3,6,r.h2));render()};
+$('roof').onchange=e=>{const r=room();r.roof=e.target.value;if(r.h2>=r.h)r.h2=Math.max(0,r.h-.5);render()};
+for(const key of ['h','h2','h3'])$(key).onchange=e=>{
+ const r=room(),height=e.target.valueAsNumber;
+ const peak=key==='h',dual=r.roof==='dos';
+ const low=Math.max(r.h2,dual?(r.h3??r.h2):0);
+ if(!Number.isFinite(height)||height<(peak?1.8:0)||height>12||
+    (r.roof!=='plano'&&(peak?height<=low:height>=r.h))){
+   e.target.value=r[key]??r.h2;
+   $('roofError').textContent='La altura superior debe superar las bajas. Introduce de 1,80 a 12 m arriba y desde 0 m en los laterales.';
+   return;
+ }
+ if(dual&&r.h3==null)r.h3=r.h2;
+ r[key]=height;
+ if(peak)r.items.forEach(i=>fit(i,r));
+ if(r.roof==='plano')r.h2=Math.min(r.h2,height);
+ if(r.h3!=null)r.h3=Math.min(r.h3,r.h);
+ const active3d=R&&!R.dims;
+ if(active3d)closeReal();
+ render();
+ if(active3d&&!R)openReal();
+};
 $('axis').onchange=e=>{room().axis=e.target.value;render()};$('flip').onclick=()=>{room().flip=!room().flip;render()};
 for(const n of [0,1,2,3])$('wc'+n).onchange=e=>{const r=room();r.wc=r.wc||['','','',''];r.wc[n]=e.target.value;render()};
 $('wcx').onclick=()=>{room().wc=['','','',''];render()};
@@ -2143,7 +2193,7 @@ function iaInit(){document.head.insertAdjacentHTML('beforeend',`<style>#ia{width
 iaInit();
 // ---------- dosier en PDF, opciones de diseño y notas en el plano ----------
 (()=>{
-const copy=o=>JSON.parse(JSON.stringify(o)),NKEYS=['w','l','h','h2','roof','axis','flip','wc','wall','accent','floor','items'];
+const copy=o=>JSON.parse(JSON.stringify(o)),NKEYS=['w','l','h','h2','h3','roof','axis','flip','wc','wall','accent','floor','items'];
 const design=r=>copy(Object.fromEntries(NKEYS.map(k=>[k,k==='wc'?r.wc||['','','','']:r[k]])));
 
 // --- guardado: clean() reconstruye las habitaciones, así que notas y opciones se pasan a mano (mismo orden) ---
@@ -2315,7 +2365,7 @@ function roomPage(r,o){let h=`<section class="ds-page"><h2>${esc(r.name)} <small
   if(o.plan)h+=shot('plan',r.id);
   if(o.iso)h+=shot('iso',r.id,'ds3d');
   if(o.areas){const walls=[0,1,2,3].map(n=>wcol(r,n)),one=walls.every(c=>c===walls[0]),zones=r.items.filter(i=>i.t==='zona');
-    h+=`<h3>Superficies</h3><table><tr><td>Medidas</td><td>${r.w.toFixed(2)} × ${r.l.toFixed(2)} m · alto ${r.h.toFixed(2)} m${r.roof==='plano'?'':` (mínimo ${r.h2.toFixed(2)} m)`}</td></tr>
+    h+=`<h3>Superficies</h3><table><tr><td>Medidas</td><td>${r.w.toFixed(2)} × ${r.l.toFixed(2)} m · alto ${r.h.toFixed(2)} m${r.roof==='plano'?'':` (baja ${r.h2.toFixed(2)} m${r.roof==='dos'?' / '+(r.h3??r.h2).toFixed(2)+' m':''})`}</td></tr>
     <tr><td>Suelo</td><td>${size2(r.w*r.l)}</td></tr><tr><td>Paredes (sin puertas ni ventanas)</td><td>${size2(wallNet(r))}</td></tr><tr><td>Techo</td><td>${size2(ceilArea(r))}</td></tr></table>
     <h3>Colores y suelo</h3><div class="ds-cols">${(one?[['Paredes',walls[0]]]:['Pared de arriba','Pared derecha','Pared de abajo','Pared izquierda'].map((n,k)=>[n,walls[k]])).map(([n,c])=>`<span>${sw(c)}${n} ${c}</span>`).join('')}<span>${sw(r.accent)}Muebles ${r.accent}</span><span>${sw(FLOORS[r.floor][1])}Suelo: ${FLOORS[r.floor][0]}</span>${zones.filter(z=>z.floor).map(z=>`<span>${sw(FLOORS[z.floor][1])}${esc(z.name||'Zona')}: ${FLOORS[z.floor][0]}</span>`).join('')}</div>`}
   const notes=(r.notes||[]).filter(n=>n.text);
@@ -3608,7 +3658,7 @@ function serviceReport(edit=false){
    return controls+'<p><b>'+values.map(([k,v])=>k+' '+fmt(v)).join(' · ')+'</b></p>';
  };
  const body=S.rooms.map((r,index)=>{
-   const volume=r.w*r.l*(r.roof==='plano'?r.h:(r.h+r.h2)/2);
+   const volume=r.w*r.l*(r.roof==='plano'?r.h:r.roof==='dos'?(2*r.h+r.h2+(r.h3??r.h2))/4:(r.h+r.h2)/2);
    const env=physics({...r.calc,volume});
    const air=block(r,index,-1,[...(r.roof==='plano'?[['ceilingDrop','Descuelgue de falso techo (cm)',0]]:[]),['changes','Renovaciones/h'],['airSpeed','Velocidad aire (m/s)'],['ua','Pérdidas de envolvente UA (W/K)'],['delta','Salto térmico (K)']],[['Volumen (m³)',volume],['Caudal (m³/h)',env.air],['Sección libre (cm²)',env.area],['Transmisión (W)',env.transmission],['Calefacción sensible (W)',env.heat]]);
    const water=P(r).map((q,i)=>{
