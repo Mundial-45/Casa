@@ -1,6 +1,6 @@
 # Mi Reforma · Instalaciones de la vivienda
 
-Entrega de desarrollo del 14 de diciembre de 2026. La PR 4 sigue en borrador. La web pública y el EXE original no se han modificado.
+Entrega de desarrollo del 14 de diciembre de 2026. El desarrollo continúa en la PR 7. La web pública y el EXE original no se han modificado.
 
 ## MiReforma Ver-2 para Windows
 
@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.3.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.5.1.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -41,6 +41,44 @@ La estimación de demanda supone factores comunes para cada ramal. La caída res
 En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las capas disponibles y oculta las paredes de las estancias. Arrastra para girar y usa la rueda para acercarte. Pulsa sobre un punto o elígelo en la lista, modifica X, Y o altura en cm y pulsa Aplicar. En las líneas se puede modificar el diámetro de dibujo. Los valores iniciales sirven para visualizar el modelo. Sustitúyelos por medidas reales antes de interpretar una holgura.
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
+
+## Ver-2 · revisión 2.5.1
+
+ChatGPT funciona mediante copia manual. No hay integración de pago ni campo de clave de OpenAI. Prepara la consulta, incluye el resumen solo si quieres y pega el texto en ChatGPT o Codex. Puedes pegar la propuesta JSON en Mi Reforma y revisar las medidas antes de crear un muro o estancia. Gemini permanece independiente.
+
+## Ver-2 · revisión 2.5.0
+
+ChatGPT tiene un botón propio junto a Gemini. Introduce una clave de API de OpenAI en el panel para usar GPT-5.4 mini. Se usa desde el navegador en memoria de sesión. La API puede generar costes. Usa una clave personal en un dispositivo de confianza. El historial es temporal por proyecto. El envío del resumen del plano es opcional y se puede revisar antes de enviarlo. Las propuestas de muros y estancias se abren en el editor para su revisión y confirmación. Las peticiones de nuevas funciones pueden copiarse a Codex. No hay acceso directo al repositorio desde el chat. Prueba con API simulada en tests/chatgpt.py.
+
+## Ver-2 · revisión 2.4.3
+
+En plantas con escaleras superpuestas se da prioridad a la escalera actual. La bajada solo se marca en la zona libre del plano. En 3D se conservan el hueco y los peldaños inferiores y se omite la barandilla inferior cuando las huellas coinciden total o parcialmente.
+
+## Ver-2 · revisión 2.4.2
+
+La planta inmediatamente superior muestra la bajada de la escalera. Para moverla o quitarla, edita la escalera de origen. En Casa completa comprueba que las plantas coincidan en posición. El hueco rectangular ocupa toda la huella de la escalera y se recorta en el suelo 3D del nivel superior. Es una representación visual y no descuenta materiales del presupuesto.
+
+En Plano 2D o Casa completa pulsa + Muro interior. Elige el espacio, la orientación, el largo, el grosor, la altura y las distancias desde la izquierda y desde arriba. El dibujo libre conserva grosor y altura. El muro pertenece a la estancia y puede seleccionarse para editarlo o quitarlo. Pruebas en tests/muros.py y tests/escaleras.py.
+
+## Ver-2 · revisión 2.4.1
+
+En el ático a dos aguas se pueden editar la cumbrera centrada y las dos alturas laterales en metros. Las etiquetas cambian según el eje. Los proyectos anteriores usan la misma altura a ambos lados hasta que se editen. La sección, el techo interior, el volumen y la superficie inclinada usan las tres cotas. La cubierta exterior automática sigue siendo independiente. Prueba en tests/atico.py.
+
+## Ver-2 · revisión 2.4
+
+En Plano 2D o Casa completa pulsa + Crear estancia en hueco. Arrastra entre esquinas o introduce X, Y, ancho y fondo en cm. Dentro de una estancia las coordenadas parten de su esquina superior izquierda. Selecciona baño, pasillo, habitación u otro uso, cambia el suelo, el grosor de los tabiques y el acceso. La puerta automática busca un lado interior de al menos 90 cm. En Pasillo se propone un espacio abierto. En Casa completa el dibujo dentro de una habitación activa la edición interior. En un hueco libre crea una habitación independiente.
+
+Las divisiones interiores se representan como una zona de suelo con nombre y tabiques editables dentro de la estancia original. Se conserva la superficie de la planta. Las zonas nuevas deben ocupar huecos rectangulares libres de zonas previas. Los tabiques nuevos se comprueban contra los objetos de la estancia. Revisa los recorridos y los giros de puertas. Deshacer revierte la creación completa. Al aplicar la primera división del proyecto en la sesión se solicita al navegador la descarga de una copia JSON de la biblioteca. Comprueba la carpeta de descargas. El perfil de usuario se conserva entre versiones.
+
+Prueba reproducible con python tests/estancias.py. Respaldo de partida en backup/ver2-fcaff82.
+
+## Ver-2 · revisión 2.3.2
+
+Guardar biblioteca descarga los proyectos del perfil actual en un único JSON. Abrir archivo acepta esa biblioteca, el archivo de recuperación o un proyecto individual. Al abrir una biblioteca elige las copias legibles y pulsa Añadir selección. Si un nombre ya existe, se añade un sufijo numerado. Cancelar conserva la selección de proyecto anterior. Un archivo JSON ilegible en su totalidad requiere reparación. La prueba tests/recuperacion.py cubre exportación, cancelación, restauración selectiva con registros dañados y persistencia de instalaciones. Respaldo anterior en backup/ver2-3ab462f.
+
+## Ver-2 · revisión 2.3.1
+
+Al abrir la aplicación se recuperan individualmente los proyectos legibles. Se conserva el proyecto activo si puede recuperarse. Si falla, se abre el primero recuperado. Descargar datos anteriores conserva el archivo original completo, incluso después de volver a abrir el programa. Cerrar aviso oculta el acceso desde ese aviso. Un JSON ilegible en su totalidad requiere reparación externa. La prueba tests/recuperacion.py cubre una biblioteca con dos proyectos del mismo nombre y un registro dañado entre ellos. Respaldo anterior en backup/ver2-2b247bd.
 
 ## Ver-2 · revisión 2.3
 
