@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.3.2.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.4.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -41,6 +41,14 @@ La estimación de demanda supone factores comunes para cada ramal. La caída res
 En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las capas disponibles y oculta las paredes de las estancias. Arrastra para girar y usa la rueda para acercarte. Pulsa sobre un punto o elígelo en la lista, modifica X, Y o altura en cm y pulsa Aplicar. En las líneas se puede modificar el diámetro de dibujo. Los valores iniciales sirven para visualizar el modelo. Sustitúyelos por medidas reales antes de interpretar una holgura.
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
+
+## Ver-2 · revisión 2.4
+
+En Plano 2D o Casa completa pulsa + Crear estancia en hueco. Arrastra entre esquinas o introduce X, Y, ancho y fondo en cm. Dentro de una estancia las coordenadas parten de su esquina superior izquierda. Selecciona baño, pasillo, habitación u otro uso, cambia el suelo, el grosor de los tabiques y el acceso. La puerta automática busca un lado interior de al menos 90 cm. En Pasillo se propone un espacio abierto. En Casa completa el dibujo dentro de una habitación activa la edición interior. En un hueco libre crea una habitación independiente.
+
+Las divisiones interiores se representan como una zona de suelo con nombre y tabiques editables dentro de la estancia original. Se conserva la superficie de la planta. Las zonas nuevas deben ocupar huecos rectangulares libres de zonas previas. Los tabiques nuevos se comprueban contra los objetos de la estancia. Revisa los recorridos y los giros de puertas. Deshacer revierte la creación completa. Al aplicar la primera división del proyecto en la sesión se solicita al navegador la descarga de una copia JSON de la biblioteca. Comprueba la carpeta de descargas. El perfil de usuario se conserva entre versiones.
+
+Prueba reproducible con python tests/estancias.py. Respaldo de partida en backup/ver2-fcaff82.
 
 ## Ver-2 · revisión 2.3.2
 
