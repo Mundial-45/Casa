@@ -1,0 +1,15 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
+const s=fs.readFileSync('index.html','utf8');
+const calc=vm.runInNewContext('('+s.slice(s.indexOf('function physics('),s.indexOf('function serviceReport('))+')');
+const w=calc({flow:.2,speed:1,dia:20,friction:.02,local:0,len:10,pressure:300,rise:2});
+assert.ok(Math.abs(w.remaining-278.3536)<.001);
+assert.ok(Math.abs(w.diameter-15.958)<.001);
+assert.equal(calc({horizontal:5,fall:-10}).slope,-2);
+assert.equal(calc({horizontal:0,fall:10}).slope,undefined);
+assert.equal(calc({flow:.2,dia:0}).velocity,undefined);
+const a=calc({volume:100,changes:2,airSpeed:2,ua:100,delta:15});
+assert.equal(a.air,200);
+assert.equal(a.heat,2505);
+assert.ok(Math.abs(a.area-277.7778)<.001);
+assert.equal(calc({ua:100,delta:15}).heat,undefined);
+console.log('9 comprobaciones de agua y clima correctas');

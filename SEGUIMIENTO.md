@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.0.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.1.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -42,7 +42,19 @@ En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
 
+## Ver-2 · revisión 2.1
+
+- En Instalaciones en la vivienda 3D elige Todas las plantas. Puedes hacer transparente el modelo y cambiar la altura del corte horizontal desde la base. Las plantas se apilan en orden de nivel. La subida definida por el usuario determina la altura entre plantas. Con varias cotas se usa la mayor y se advierte del conflicto. Si no hay subidas, la vista utiliza la mayor altura de estancia sin forjado. No es un levantamiento de cotas reales.
+- En Luz y agua → Topología y puertos indica la capacidad del router, switch o panel. Selecciona un origen y un número de puerto por destino. Se muestran duplicados y reservas fuera de capacidad. Selecciona Cat 6 o Cat 6A y acepta las propuestas en Recorridos de la vivienda. Las reservas lógicas no garantizan continuidad de enlace, capacidad de alimentación ni potencia PoE. Los nuevos elementos sin precio llevan una indicación en el presupuesto. Sustituye sus importes antes de utilizar el total.
+- En Luz y agua → Cálculos de agua y clima introduce los datos de diseño. El diámetro calculado es teórico. La pérdida de presión supone un conducto de diámetro uniforme, un factor de Darcy y coeficientes locales indicados por el usuario. La presión restante incluye el desnivel. En evacuación se calcula la pendiente media de la proyección horizontal, sin redistribuir cotas. En climatización se estiman renovaciones, sección libre y potencia sensible de calefacción. El dosier recoge hipótesis y resultados. Faltan redes hidráulicas ramificadas, simultaneidad de aparatos, comprobación tramo a tramo, cargas de refrigeración y validación normativa.
+- En Luz y agua → Planos SVG, PNG y DXF elige la estancia y la capa. SVG y PNG incluyen leyenda. El lado mayor del PNG mide 4096 píxeles. En DXF R12 importa una unidad como un milímetro. Contiene perímetro, ejes y círculos de ubicación en 2D. No incluye arquitectura completa ni objetos IFC.
+- En Presupuesto profesional → Excel XLSX se genera un libro con resumen, partidas, materiales y estancias. Los importes son los del momento de la exportación. Los importes de partidas son previos a imprevistos y descuentos. IVA general inicial del 21 % según la [Agencia Tributaria](https://sede.agenciatributaria.gob.es/Sede/iva/iva-operaciones-inmobiliarias/que-tipo-se-aplica-obras-viviendas/obras-renovacion-reparacion.html). Los valores configurados se respetan. Revisa los tipos por capítulo y los requisitos de cualquier reducción.
+- El ejecutable se construye a partir del contenido exacto de Git, sin transformar los finales de línea. La copia de seguridad antes de la revisión 2.1 es backup/ver2-b5f51f2. La PR de continuación es la 7.
+
 ## Registro de pruebas
+
+- Esta revisión supera 44 comprobaciones unitarias en total. Ejecuta también `node tests/servicios.cjs` para agua, pendientes y calefacción. Para comprobar los archivos instala `python -m pip install openpyxl ezdxf` y ejecuta `python tests/exportaciones.py`. Se comprobó la lectura de XLSX con openpyxl, auditoría de DXF con ezdxf, análisis XML de SVG, dimensiones de PNG, puertos y duplicados, Cat 6A, cálculos, persistencia e inclusión en el dosier. Chromium de escritorio también pasó las pruebas con dos plantas, transparencia y corte horizontal a 240 cm.
+
 
 Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
 
@@ -54,7 +66,7 @@ Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
 ## Límites y continuación
 
 - El buscador combina A* ortogonal dentro de cada estancia con búsqueda de coste mínimo por pasos. Evalúa ejes en planta, sin envolvente del tubo, huecos en muros independientes, pendientes, desniveles complejos ni falsos techos. Los nuevos recorridos pueden compartir origen y volver a elegir el origen viable más cercano al recalcular. Se presupuesta cada recorrido aceptado por separado, con el margen existente del 10 % y precios orientativos. No hay deduplicación de canalizaciones compartidas.
-- La escena interactiva muestra una planta por vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. No hay corte volumétrico ni comprobación completa de estructuras, muebles o proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
+- La escena permite aislar una planta o ver todas a la vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. Hay corte horizontal. Falta la comprobación completa de estructuras, muebles o proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
 - La parte eléctrica sigue siendo orientativa. Faltan la verificación completa de cálculos, la asignación de fases, los subcuadros y la simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
 - Quedan pendientes otras mejoras de arquitectura, realismo, presupuestos, exportaciones, documentación, rendimiento y Windows. El repositorio original contenía HTML, manifest, service worker e iconos. Se añadió el nuevo proyecto de compilación en windows/.
 - Próximo paso técnico recomendado: probar la continuidad de rutas parciales y el cambio de origen con dos cuadros, definir cotas absolutas por planta y modelar la envolvente de cada canalización antes de extender los avisos a elementos estructurales. Mantener el proyecto de dos plantas como prueba de regresión.
@@ -72,27 +84,27 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 
 ## 4. Instalación eléctrica inteligente
 - [ ] Parcial · Enchufes simples y dobles.
-- [ ] Pendiente · Enchufes especiales.
+- [ ] Parcial · Enchufes especiales.
 - [ ] Pendiente · Interruptores.
-- [ ] Pendiente · Conmutadores.
-- [ ] Pendiente · Cruzamientos.
-- [ ] Pendiente · Pulsadores.
+- [ ] Parcial · Conmutadores.
+- [ ] Parcial · Cruzamientos.
+- [ ] Parcial · Pulsadores.
 - [ ] Pendiente · Puntos de luz.
-- [ ] Pendiente · Iluminación LED.
+- [ ] Parcial · Iluminación LED.
 - [ ] Pendiente · Apliques.
-- [ ] Pendiente · Focos empotrados.
-- [ ] Pendiente · Iluminación exterior.
-- [ ] Pendiente · Detectores de presencia.
-- [ ] Pendiente · Cajas de derivación.
-- [ ] Pendiente · Tomas de tierra.
+- [ ] Parcial · Focos empotrados.
+- [ ] Parcial · Iluminación exterior.
+- [ ] Parcial · Detectores de presencia.
+- [ ] Parcial · Cajas de derivación.
+- [ ] Parcial · Tomas de tierra.
 - [ ] Pendiente · Cuadros eléctricos.
-- [ ] Pendiente · Subcuadros.
-- [ ] Pendiente · Contadores.
+- [ ] Parcial · Subcuadros.
+- [ ] Parcial · Contadores.
 - [ ] Pendiente · Alimentación de electrodomésticos.
-- [ ] Pendiente · Recarga de vehículos eléctricos.
+- [ ] Parcial · Recarga de vehículos eléctricos.
 - [ ] Pendiente · Instalaciones fotovoltaicas.
-- [ ] Pendiente · Baterías.
-- [ ] Pendiente · Domótica.
+- [ ] Parcial · Baterías.
+- [ ] Parcial · Domótica.
 - [ ] Parcial · Interruptor general automático.
 - [ ] Pendiente · Protección contra sobretensiones.
 - [ ] Parcial · Interruptores diferenciales.
@@ -120,12 +132,12 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Parcial · Diferenciales.
 - [ ] Parcial · Magnetotérmicos.
 - [ ] Pendiente · Circuitos.
-- [ ] Pendiente · Subcuadros.
+- [ ] Parcial · Subcuadros.
 - [ ] Pendiente · Identificación de conductores.
 - [ ] Parcial · Secciones.
 - [ ] Parcial · Intensidades.
 - [ ] Pendiente · Potencias.
-- [ ] Pendiente · Tomas de tierra.
+- [ ] Parcial · Tomas de tierra.
 - [ ] Pendiente · Simbología eléctrica normalizada.
 - [ ] Pendiente · Leyenda.
 - [ ] Pendiente · Numeración automática.
@@ -134,21 +146,21 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Exportación e impresión en PDF.
 
 ## 6. Fontanería y saneamiento
-- [ ] Pendiente · Agua fría.
-- [ ] Pendiente · Agua caliente sanitaria.
-- [ ] Pendiente · Retorno de ACS.
-- [ ] Pendiente · Contadores.
+- [ ] Parcial · Agua fría.
+- [ ] Parcial · Agua caliente sanitaria.
+- [ ] Parcial · Retorno de ACS.
+- [ ] Parcial · Contadores.
 - [ ] Pendiente · Llaves de paso.
 - [ ] Pendiente · Colectores.
-- [ ] Pendiente · Válvulas.
+- [ ] Parcial · Válvulas.
 - [ ] Pendiente · Reductores de presión.
 - [ ] Pendiente · Termos.
 - [ ] Pendiente · Calderas.
 - [ ] Pendiente · Aerotermia.
-- [ ] Pendiente · Acumuladores.
-- [ ] Pendiente · Bombas.
-- [ ] Pendiente · Filtros.
-- [ ] Pendiente · Descalcificadores.
+- [ ] Parcial · Acumuladores.
+- [ ] Parcial · Bombas.
+- [ ] Parcial · Filtros.
+- [ ] Parcial · Descalcificadores.
 - [ ] Pendiente · Fregaderos.
 - [ ] Pendiente · Lavabos.
 - [ ] Pendiente · Duchas.
@@ -165,23 +177,23 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Aguas pluviales.
 
 ## 7. Telecomunicaciones y redes
-- [ ] Pendiente · Tomas RJ45.
-- [ ] Pendiente · Cableado Cat 6 y Cat 6A.
+- [ ] Parcial · Tomas RJ45.
+- [ ] Parcial · Cableado Cat 6 y Cat 6A.
 - [ ] Pendiente · Fibra óptica.
 - [ ] Pendiente · Router.
 - [ ] Pendiente · ONT.
-- [ ] Pendiente · Switch.
-- [ ] Pendiente · Patch panel.
+- [ ] Parcial · Switch.
+- [ ] Parcial · Patch panel.
 - [ ] Pendiente · Armario rack.
 - [ ] Pendiente · Puntos de acceso WiFi.
 - [ ] Pendiente · Redes PoE.
 - [ ] Pendiente · Tomas de televisión.
 - [ ] Pendiente · Antenas.
 - [ ] Pendiente · Videoporteros.
-- [ ] Pendiente · Cámaras de seguridad.
-- [ ] Pendiente · Alarmas.
+- [ ] Parcial · Cámaras de seguridad.
+- [ ] Parcial · Alarmas.
 - [ ] Pendiente · Sensores.
-- [ ] Pendiente · Domótica.
+- [ ] Parcial · Domótica.
 - [ ] Pendiente · Canalizaciones de comunicaciones.
 
 ## 8. Climatización, calefacción y ventilación
@@ -190,7 +202,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Unidades interiores y exteriores.
 - [ ] Pendiente · Aire acondicionado por conductos.
 - [ ] Pendiente · Aerotermia.
-- [ ] Pendiente · Bombas de calor.
+- [ ] Parcial · Bombas de calor.
 - [ ] Pendiente · Calderas.
 - [ ] Pendiente · Radiadores.
 - [ ] Pendiente · Suelo radiante.
@@ -203,7 +215,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Extractores.
 - [ ] Pendiente · Ventilación mecánica.
 - [ ] Pendiente · Ventilación de doble flujo.
-- [ ] Pendiente · Recuperadores de calor.
+- [ ] Parcial · Recuperadores de calor.
 - [ ] Pendiente · Tuberías frigoríficas.
 - [ ] Pendiente · Evacuación de condensados.
 - [ ] Pendiente · Aislamiento térmico.
@@ -248,11 +260,11 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Parcial · Colores diferenciados.
 - [ ] Parcial · Capas independientes.
 - [ ] Parcial · Activación y desactivación de cada instalación.
-- [ ] Pendiente · Paredes transparentes.
+- [ ] Parcial · Paredes transparentes.
 - [ ] Parcial · Ocultación de paredes.
 - [ ] Pendiente · Ocultación de techos.
-- [ ] Pendiente · Vista de sección.
-- [ ] Pendiente · Vista de corte.
+- [ ] Parcial · Vista de sección.
+- [ ] Parcial · Vista de corte.
 - [ ] Parcial · Rotación.
 - [ ] Parcial · Zoom.
 - [ ] Pendiente · Desplazamiento.
@@ -386,7 +398,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Transporte.
 - [ ] Pendiente · Gestión de residuos.
 - [ ] Pendiente · Gastos adicionales.
-- [ ] Pendiente · IVA configurable.
+- [ ] Parcial · IVA configurable.
 - [ ] Pendiente · Márgenes de desperdicio configurables.
 - [ ] Pendiente · Imprevistos.
 - [ ] Parcial · Comparación de presupuestos.
@@ -446,7 +458,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Motor de cálculos.
 - [ ] Parcial · Motor de interferencias.
 - [ ] Parcial · Presupuestos.
-- [ ] Pendiente · Exportaciones.
+- [ ] Parcial · Exportaciones.
 - [ ] Pendiente · Persistencia.
 - [ ] Pendiente · Pruebas.
 
@@ -477,7 +489,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Parcial · Detección de interferencias.
 - [ ] Parcial · Mediciones.
 - [ ] Parcial · Presupuestos.
-- [ ] Pendiente · Exportaciones.
+- [ ] Parcial · Exportaciones.
 - [ ] Parcial · Impresión PDF.
 - [ ] Parcial · Funcionamiento en PC.
 - [ ] Parcial · Funcionamiento en móvil.
