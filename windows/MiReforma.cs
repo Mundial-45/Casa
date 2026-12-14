@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Mi Reforma Ver-2")]
 [assembly: AssemblyProduct("Mi Reforma Ver-2")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 internal static class MiReforma {
     static string Edge() {
@@ -38,6 +38,15 @@ internal static class MiReforma {
             string dir=test ? Path.Combine(Environment.CurrentDirectory,"prueba-ver2") :
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiReforma-Ver-2");
             Extract(dir);
+            // Entrada local opcional. El proyecto no se compila ni se publica con el programa.
+            string incoming=Path.Combine(dir,"proyecto-pendiente.json");
+            if (File.Exists(incoming) && new FileInfo(incoming).Length<=3000000) {
+                string encoded=Convert.ToBase64String(File.ReadAllBytes(incoming));
+                string html=Path.Combine(dir,"index.html");
+                string page=File.ReadAllText(html);
+                int pos=page.IndexOf("</head>",StringComparison.OrdinalIgnoreCase);
+                if (pos>=0) File.WriteAllText(html,page.Insert(pos,"<meta name=\"proyecto-local\" content=\""+encoded+"\">"),new System.Text.UTF8Encoding(false));
+            }
             if (test) return 0;
             string url=new Uri(Path.Combine(dir,"index.html")).AbsoluteUri;
             string profile=Path.Combine(dir,"perfil");
