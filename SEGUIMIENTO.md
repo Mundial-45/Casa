@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.2.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.3.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -41,6 +41,16 @@ La estimación de demanda supone factores comunes para cada ramal. La caída res
 En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las capas disponibles y oculta las paredes de las estancias. Arrastra para girar y usa la rueda para acercarte. Pulsa sobre un punto o elígelo en la lista, modifica X, Y o altura en cm y pulsa Aplicar. En las líneas se puede modificar el diámetro de dibujo. Los valores iniciales sirven para visualizar el modelo. Sustitúyelos por medidas reales antes de interpretar una holgura.
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
+
+## Ver-2 · revisión 2.3
+
+1. Abre Luz y agua → Revisar interferencias. Se muestran coordenadas locales en centímetros, estancia, planta, gravedad y elementos afectados. Plano y 3D señalan el punto y el volumen implicado. El dosier reproduce los avisos sin los controles de edición.
+2. En Cálculos de agua y clima puedes indicar cuánto desciende el falso techo desde la cubierta plana, en cm. Cero lo desactiva. Un cruce con ese plano o con el espacio de una ventana requiere revisión y puede ser intencionado.
+3. Probar desvío recalcula una ruta gestionada usando los obstáculos a su altura y el radio de dibujo. Si no encuentra una alternativa libre de obstáculos conserva la ruta anterior. Comprueba los cruces con otras redes y la nueva medición. Puedes deshacer o restablecer todos los desvíos de obstáculos. Las líneas manuales permanecen intactas.
+4. Conexiones y duplicados muestra símbolos repetidos, trazados coincidentes, extremos libres y rutas sin continuidad aparente. Compara los enlaces con una tolerancia inferior a 1 cm. No elimina automáticamente tramos compartidos ni equivale a verificar una red completa.
+5. Se corrigió la apertura de proyectos con huecos en muros independientes. Si no se puede leer el archivo de proyectos, se intenta conservar una copia local antes de volver a guardar. Descarga los datos anteriores desde el aviso. El archivo de recuperación contiene el conjunto de datos sin reparar. Si falta espacio se bloquea el guardado automático para proteger el original. No se pueden reconstruir datos que ya estuvieran sobrescritos.
+6. La geometría usa cajas rectangulares, ejes y diámetros gráficos. Una holgura negativa indica solape estimado y no mide profundidad de penetración dentro del sólido. No comprueba barridos de puertas, todos los encuentros entre plantas, aislamiento ni separación reglamentaria. Los puntos en equipos y los objetos irregulares pueden producir avisos que requieren revisión manual.
+7. Se verificaron 51 aserciones unitarias en total, incluidas 7 distancias a cajas. Ejecuta también `python tests/obstaculos.py`. Chromium probó el paso por encima de un equipo, desvío viable e inviable, persistencia, falso techo, muros con huecos, duplicados, descarga de datos dañados y localización 2D y 3D. Respaldo anterior en backup/ver2-24ee72d.
 
 ## Ver-2 · revisión 2.2
 
@@ -76,10 +86,10 @@ Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
 ## Límites y continuación
 
 - El buscador combina A* ortogonal dentro de cada estancia con búsqueda de coste mínimo por pasos. Evalúa ejes en planta, sin envolvente del tubo, huecos en muros independientes, pendientes, desniveles complejos ni falsos techos. Los nuevos recorridos pueden compartir origen y volver a elegir el origen viable más cercano al recalcular. Se presupuesta cada recorrido aceptado por separado, con el margen existente del 10 % y precios orientativos. No hay deduplicación de canalizaciones compartidas.
-- La escena permite aislar una planta o ver todas a la vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. Hay corte horizontal. Falta la comprobación completa de estructuras, muebles o proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
+- La escena permite aislar una planta o ver todas a la vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. Hay corte horizontal. La comprobación de estructuras y muebles usa volúmenes aproximados y no incluye proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
 - La parte eléctrica sigue siendo orientativa. Faltan la verificación completa de cálculos, el dimensionamiento de las alimentaciones de subcuadros y la simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
 - Quedan pendientes otras mejoras de arquitectura, realismo, presupuestos, exportaciones, documentación, rendimiento y Windows. El repositorio original contenía HTML, manifest, service worker e iconos. Se añadió el nuevo proyecto de compilación en windows/.
-- Próximo paso técnico recomendado: probar la continuidad de rutas parciales y el cambio de origen con dos cuadros, definir cotas absolutas por planta y modelar la envolvente de cada canalización antes de extender los avisos a elementos estructurales. Mantener el proyecto de dos plantas como prueba de regresión.
+- Próximo paso técnico recomendado: probar la continuidad de rutas parciales y el cambio de origen con dos cuadros, definir cotas absolutas por planta y modelar la envolvente de cada canalización para afinar los avisos de elementos estructurales. Mantener el proyecto de dos plantas como prueba de regresión.
 
 ## Respaldo
 
