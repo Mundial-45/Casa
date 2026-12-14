@@ -173,7 +173,7 @@ tbody tr:hover td{background:var(--surface-soft)}
   <span class="sp"></span>
   <button id="undo" title="Ctrl+Z">↶ Deshacer</button><button id="redo" title="Ctrl+Y">↷ Rehacer</button><button id="full">Pantalla completa</button>
 </header>
-<div id="tabbar" class="row"><div class="row" id="tabs"></div><span class="sp"></span><span class="row" id="files"><button id="afterb">👁 Después de la obra</button><button id="png">Guardar imagen</button><button id="print">Imprimir / PDF</button><button id="fsave">Guardar archivo</button><span><button id="fopen">Abrir archivo</button><input id="ffile" type="file" accept=".json" hidden></span></span></div>
+<div id="tabbar" class="row"><div class="row" id="tabs"></div><span class="sp"></span><span class="row" id="files"><button id="afterb">👁 Después de la obra</button><button id="png">Guardar imagen</button><button id="print">Imprimir / PDF</button><button id="libraryBackup">Guardar biblioteca</button><button id="fsave">Guardar archivo</button><span><button id="fopen">Abrir archivo</button><input id="ffile" type="file" accept=".json" hidden></span></span></div>
 <div id="work">
   <aside id="left"><h2>Catálogo</h2><input id="find" type="search" placeholder="Buscar mueble…" style="width:100%;margin-bottom:6px"><div id="catalog"></div>
     <details style="margin-top:10px"><summary><b>+ Crear mi propio mueble</b></summary><label>Nombre<input id="mkn"></label><div class="g3"><label>Ancho cm<input id="mkw" type="number" value="100"></label><label>Fondo cm<input id="mkd" type="number" value="50"></label><label>Alto cm<input id="mkh" type="number" value="80"></label></div><div class="g3" style="grid-template-columns:1fr 1fr"><label>Color<input id="mkc" type="color" value="#a88a66"></label><label>Precio €<input id="mkp" type="number" value="0"></label></div><button id="mk" style="margin-top:6px">Añadir al catálogo</button></details></aside>
@@ -1501,7 +1501,67 @@ $('png').onclick=()=>{if(view>4){$('v2').click()}const svg=$(view===3?'iso':view
 $('print').onclick=()=>{if(view>4)$('v2').click();window.print()};
 $('fsave').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));download(fname()+'.json',u);setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('fopen').onclick=()=>$('ffile').click();
-$('ffile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const p=clean(JSON.parse(await f.text()));DB.list.push(p);open_(DB.list.length-1)}catch(x){$('hint').textContent='Ese archivo no es un proyecto válido.'}e.target.value=''};
+$('libraryBackup').onclick=()=>{
+ const data={format:'MiReforma-biblioteca-1',date:new Date().toISOString(),i:DB.i,list:DB.list.map((p,i)=>i===DB.i?S:p)};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ download('MiReforma-biblioteca-'+data.date.replace(/[:.]/g,'-')+'.json',url);
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+function restoreLibrary(data){
+ const dialog=document.createElement('dialog');
+ dialog.style.cssText='max-width:min(92vw,560px);max-height:85vh;border:1px solid #879ca1;border-radius:14px;padding:22px;background:var(--card);color:var(--ink)';
+ dialog.innerHTML='<h2>Recuperar proyectos</h2><p>Marca las copias que quieres añadir. Se conservarán tus proyectos actuales.</p><div class="entries"></div><p role="status"></p><button id="restoreSelected" disabled>Añadir selección</button> <button id="cancelRestore">Cancelar</button>';
+ const entries=dialog.querySelector('.entries'),status=dialog.querySelector('[role=status]'),apply=dialog.querySelector('#restoreSelected');
+ const candidates=[];
+ data.list.forEach((source,index)=>{
+   const label=document.createElement('label');
+   label.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #9995';
+   entries.append(label);
+   try{
+     const project=clean(structuredClone(source));
+     const input=document.createElement('input');input.type='checkbox';
+     input.onchange=()=>{apply.disabled=!candidates.some(c=>c.input.checked)};
+     label.append(input,document.createTextNode((index+1)+'. '+project.pname+' · '+project.rooms.length+' estancias'));
+     candidates.push({project,input});
+   }catch{label.textContent='Registro '+(index+1)+' · dañado'}
+ });
+ status.textContent=candidates.length+' de '+data.list.length+' proyectos legibles.';
+ dialog.querySelector('#cancelRestore').onclick=()=>dialog.close();
+ dialog.onclose=()=>dialog.remove();
+ document.body.append(dialog);dialog.showModal();
+ apply.onclick=()=>{
+   const names=new Set(DB.list.map(p=>p.pname));
+   const copies=candidates.filter(c=>c.input.checked).map(({project})=>{
+     const copy=structuredClone(project);
+     let n=1;
+     while(names.has(copy.pname))copy.pname=project.pname+' (copia '+(n++)+')';
+     names.add(copy.pname);
+     return copy;
+   });
+   if(!copies.length)return;
+   const first=DB.list.length;
+   const list=DB.list.map((p,i)=>i===DB.i?S:p).concat(copies);
+   try{
+     if(recoveryBlocked)throw Error();
+     localStorage.setItem(KEY,JSON.stringify({list,i:first}));
+   }catch{
+     status.textContent='Guardado bloqueado o espacio insuficiente. Se conserva la biblioteca anterior.';
+     return;
+   }
+   DB.list=list;dialog.close();open_(first);
+   $('hint').textContent='Proyectos añadidos: '+copies.length;
+ };
+}
+$('ffile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+   const data=JSON.parse(await file.text());
+   if(Array.isArray(data?.list)&&!Array.isArray(data.rooms))restoreLibrary(data);
+   else{const project=clean(data);DB.list.push(project);open_(DB.list.length-1)}
+ }catch{$('hint').textContent='Ese archivo no es un proyecto o biblioteca válido.'}
+ finally{e.target.value=''}
+};
+
 $('v5').onclick=()=>{view=5;render()};$('v6').onclick=()=>{view=6;render()};
 $('find').oninput=e=>{const n=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),q=n(e.target.value);
   $('catalog').querySelectorAll('details').forEach(d=>{let any=false;const g=n(d.dataset.g).includes(q);d.querySelectorAll('button').forEach(b=>{b.hidden=!g&&!n(b.textContent).includes(q);any=any||!b.hidden});d.hidden=!any;d.open=q?true:!closed.includes(d.dataset.g)})};

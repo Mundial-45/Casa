@@ -26,4 +26,21 @@ with sync_playwright() as pw:
     p.reload()
     assert p.get_by_text('Cerrar aviso',exact=True).count()==0
     print('OK · recuperación selectiva, proyecto activo, instalaciones, copia íntegra y reapertura')
+    with p.expect_download() as collection:
+        p.locator('#libraryBackup').evaluate('el=>el.click()')
+    backup=collection.value.path()
+    assert len(json.loads(backup.read_text())['list'])==2
+    p.set_input_files('#ffile',dict(name='biblioteca.json',mimeType='application/json',buffer=backup.read_bytes()))
+    p.click('#cancelRestore')
+    assert len(state()['list'])==2
+    p.set_input_files('#ffile',dict(name='recuperacion.json',mimeType='application/json',buffer=raw.encode()))
+    assert p.locator('dialog .entries input').count()==2
+    p.locator('dialog .entries input').last.check()
+    p.click('#restoreSelected')
+    p.reload()
+    d=state()
+    assert len(d['list'])==3 and d['i']==2
+    assert d['list'][2]['pname']=='Casa (copia 1)'
+    assert d['list'][2]['rooms'][0]['ins']['p'][0]['id']=='dos'
+    print('OK · biblioteca, cancelación, restauración selectiva y nombres repetidos')
     browser.close()
