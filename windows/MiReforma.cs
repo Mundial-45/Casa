@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Mi Reforma Ver-2")]
 [assembly: AssemblyProduct("Mi Reforma Ver-2")]
-[assembly: AssemblyVersion("2.4.1.0")]
-[assembly: AssemblyFileVersion("2.4.1.0")]
+[assembly: AssemblyVersion("2.4.2.0")]
+[assembly: AssemblyFileVersion("2.4.2.0")]
 
 internal static class MiReforma {
     static string Edge() {
