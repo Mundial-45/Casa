@@ -3503,6 +3503,7 @@ $('left').insertAdjacentHTML('beforeend','<div id="insleft" hidden></div>');
 $('right').insertAdjacentHTML('afterbegin','<div id="insright" hidden></div>');
 
 const SHORT={luz:'Cable de luz',fuerza:'Cable enchufes',datos:'Cable TV/red',red:'Cable RJ45',tfria:'Agua fría',tcal:'Agua caliente',tdes:'Desagüe',tgas:'Gas',tcalef:'Calefacción',refrigerante:'Línea frigorífica',conducto:'Conducto climatización',vent:'Ventilación',descond:'Condensados',control:'Control / termostato'};
+let serviceGroup=1;
 function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
   const btn=(m,ic,t)=>`<button data-m="${m}" class="${mode===m?'on':''}" aria-pressed="${mode===m}">${ic}${t}</button>`,
     pts=g=>Object.entries(PT).filter(([,d])=>d[1]===g).map(([t,d])=>btn(t,icon(t),d[0])).join('');
@@ -3510,7 +3511,13 @@ function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
     <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div><div><b>Red RJ45</b>${pts(NET)}</div><div><b>Climatización</b>${pts(HV)}</div>
     <div><b>Rutas</b>${pts('Rutas')}</div>
     <div><b>Líneas</b>${Object.entries(LN).map(([k,d])=>btn('c:'+k,lineIcon(k),SHORT[k])).join('')}</div>`;
-  [...b.children].forEach((c,n)=>c.scrollLeft=scroll[n]||0)}
+  const groups=[...b.children],pick=document.createElement('select');
+  pick.id='serviceGroup';pick.setAttribute('aria-label','Grupo de instalaciones');
+  groups.slice(1).forEach((g,k)=>{pick.add(new Option(g.querySelector('b').textContent,String(k+1)));g.querySelector('b').hidden=true});
+  const show=n=>{serviceGroup=n;groups.slice(1).forEach((g,k)=>g.hidden=k+1!==n)};
+  pick.value=String(serviceGroup);pick.onchange=()=>show(+pick.value);
+  groups[0].querySelector('b').replaceWith(pick);show(serviceGroup);
+  groups.forEach((c,n)=>c.scrollLeft=scroll[n]||0)}
 function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r).find(l=>l.id===sel),close='<button class="insdel" data-a="del">🗑 Quitar</button>';
   if(draft)b.innerHTML=`${lineIcon(draft.k)}<b>${LN[draft.k][0]}</b><span>${draft.pts.length<2?'Toca el siguiente punto':mt(runLen(draft,r))}</span><button class="on" data-a="end"${draft.pts.length<2?' disabled':''}>✓ Terminar</button><button data-a="back">↶ Último punto</button><button data-a="cancel">✕ Cancelar</button>`;
   else if(q)b.innerHTML=`${icon(q.t)}<b>${PT[q.t][0]}</b><label>X (cm)<input id="insx" type="number" min="0" max="${Math.round(r.w*100)}" step="1" value="${Math.round(q.x)}"></label><label>Y (cm)<input id="insy" type="number" min="0" max="${Math.round(r.l*100)}" step="1" value="${Math.round(q.y)}"></label><label>Altura (cm)<input id="insz" type="number" min="0" max="600" step="1" value="${Math.round(zOf(q,r))}" style="width:74px"></label>${close}`;
@@ -5815,5 +5822,174 @@ document.addEventListener('keydown',e=>{
 </script>
 
 <script>if(location.protocol!=='file:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+<style>
+@media screen{
+ body>header,#tabbar,#tools,#editbar{padding:5px 9px;gap:5px}
+ body>header.row,body>header nav.row,#tabbar,#tabs,#tools,#tools>.row,#insbar>div{flex-wrap:nowrap;min-width:0;align-items:center}
+ body>header nav,#tabs,#tools,#insbar>div{overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+ body>header nav.row{flex:1;gap:3px;padding:2px 0}
+ body>header .sp,#tabbar>.sp{display:none}
+ body>header .brand{font-size:16px;white-space:nowrap;margin:0 6px 0 0}
+ #proj{max-width:155px}
+ body>header :is(button,input,select),#tabbar button,#tools :is(button,select,input),#editbar :is(button,input,select),.compactMenu :is(button,input,select){min-height:30px;font-size:12px;padding:4px 8px;line-height:1.28;white-space:nowrap;flex-shrink:0}
+ #tabbar{flex:none;overflow:visible}
+ #tabs{flex:1;gap:4px;padding-block:2px}
+ #tabs button{max-width:205px;text-overflow:ellipsis;overflow:hidden}
+ #tabs .on{background:var(--acc);color:white}
+ #tabsPrev,#tabsNext{font-size:18px;padding:0 7px}
+ #tools>.row{flex:none;gap:5px}
+ #tools #clvl{margin:0;width:145px}
+ #tools label.row{white-space:nowrap;flex-wrap:nowrap;gap:5px}
+ #tools #tpl{max-width:145px}
+ #tools{flex:none}
+ #tools #zo,#tools #zi{width:30px;padding:2px;font-size:17px}
+ #work{grid-template-columns:clamp(195px,16vw,245px) minmax(0,1fr) clamp(230px,18vw,290px)}
+ #right>#editbar{background:var(--canvas);padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;gap:6px}
+ #editbar>b,#editbar>.row,#editbar>.row label{width:100%;min-width:0}
+ #right #editbar input,#right #editbar select{width:100%!important;max-width:100%;min-width:0}
+ #right #editbar>label{flex:1 1 36%;min-width:65px}
+ #right #editbar label{display:block;white-space:normal}
+ #right #editbar button{white-space:normal}
+ #right #editbar .row{padding-top:7px;border-top:1px solid var(--line)}
+ #work aside{padding:10px}
+ #status{padding:4px 9px;font-size:11px}
+ #work #insbar>div{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto}
+ #insbar #serviceGroup{font-size:12px;padding:4px 6px;max-width:145px}
+ #work #insbar>div[hidden]{display:none}
+ .compactMenu{position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:calc(100vw - 16px);width:350px;max-height:70dvh;overflow:auto;background:var(--card);color:var(--ink);padding:13px;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 32px #162c4730}
+ .compactMenu:popover-open{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+ .compactMenu:not(:popover-open){display:none}
+ .compactMenu h3{margin:4px 0;width:100%;font-size:12px;color:var(--mut)}
+ .compactMenu label.row,.compactMenu .row{flex-wrap:wrap;max-width:100%}
+ .compactMenu #pname{width:100%!important}
+ .compactMenu button:hover,#widePlan:hover{border-color:var(--acc)}
+ #widePlan{background:#126861;color:#fff;border-color:#126861;font-weight:600}
+ body.widePlan #work{grid-template-columns:minmax(0,1fr)}
+ body.widePlan #work>aside{display:none!important}
+ body.widePlan #center{grid-column:1}
+ body.widePlan #tabbar{display:none!important}
+ body.widePlan #stage{height:auto;max-height:none;min-height:0;flex:1}
+ body.widePlan{height:100dvh;overflow:hidden}
+ body.widePlan #work{min-height:0}
+ #work #center #stage svg#casa{touch-action:none}
+ #tools #planMenuToggle{color:#10665d;border-color:#76b6a8;background:#ecf8f6;font-weight:650}
+ #tools>.row,#tools{gap:4px}
+ #insbar>div:not(:first-child) button{flex:none}
+ #projectMenu #files{flex-wrap:wrap}
+ @media(max-width:1230px){
+  body>header .brand,body>header kbd{display:none}
+  #proj{max-width:125px}
+ }
+ @media(max-width:900px){
+  body>header nav.row{flex-wrap:nowrap} #work{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body>header.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto}
+  body>header nav{grid-column:1/-1;grid-row:2}
+  body>header #proj{width:100%;max-width:100%;min-width:0}
+  body>header #mr-command-btn{grid-column:1;grid-row:3}
+  body>header #widePlan{grid-row:3;grid-column:2/-1}
+  #tabbar,#tools{overflow-x:auto}
+  #tabs{flex:1 0 36vw}
+  #tabbar #tabs{flex:1 0 36vw}
+  #work #center{grid-column:1/-1}
+  #right #editbar{flex-wrap:wrap;overflow:visible}
+  #work:has(#casa:not([hidden])) #right{order:0}
+  #files.row{flex-wrap:wrap;min-width:0}
+  #work #insbar>div{flex-wrap:nowrap}
+  body.widePlan #work #center{height:auto;min-height:0;overflow:hidden}
+ }
+ @media(max-width:560px){
+  #work{grid-template-columns:minmax(0,1fr)}
+  #tabbar{padding:4px;gap:3px}
+  #tabbar #tabs{flex:1 0 50vw}
+  #status #hint{display:none}
+ }
+}
+@media print{.compactMenu,#widePlan{display:none!important}}
+</style>
+<script>
+(()=>{
+ const by=id=>document.getElementById(id);
+ const header=document.querySelector('body>header'),tabs=by('tabs'),tabbar=by('tabbar');
+ const button=(id,label,tip)=>{const b=document.createElement('button');b.type='button';b.id=id;b.textContent=label;b.title=tip||label;b.setAttribute('aria-label',tip||label);return b};
+ const title=text=>{const h=document.createElement('h3');h.textContent=text;return h};
+ function menu(place,id,label,...children){
+   const b=button(id+'Toggle',label+' ▾'),box=document.createElement('div');
+   box.id=id;box.className='compactMenu';box.popover='auto';box.setAttribute('aria-label',label);
+   b.setAttribute('popovertarget',id);place.append(b);document.body.append(box);box.append(...children);
+   function align(){
+     const p=b.getBoundingClientRect();
+     box.style.left=Math.max(8,Math.min(p.left,innerWidth-box.offsetWidth-8))+'px';
+     box.style.top=Math.max(8,Math.min(p.bottom+5,innerHeight-box.offsetHeight-8))+'px';
+   }
+   box.addEventListener('beforetoggle',e=>{if(e.newState==='open')requestAnimationFrame(align)});
+   box.addEventListener('click',e=>{if(e.target.closest('button')&&box.matches(':popover-open'))box.hidePopover()});
+   window.addEventListener('resize',()=>{if(box.matches(':popover-open'))align()});
+   return b;
+ }
+ if(!('showPopover' in HTMLElement.prototype))return;
+ const file=menu(header,'projectMenu','Archivo',title('Proyecto'),by('pname'),by('pnew'),by('pdel'),title('Guardar y compartir'),by('files'),title('Revisión'),by('mr-check-btn'),by('full'));
+ header.insertBefore(file,by('proj'));
+ for(const [id,label,tip] of [['undo','↶','Deshacer · Ctrl+Z'],['redo','↷','Rehacer · Ctrl+Y'],['divideBtn','+ Estancia','Crear estancia en hueco'],['editZones','Editar estancia','Editar baño o estancia'],['gptButton','Ajustar medidas','ChatGPT y asistente local'],['iabtn','Gemini','Asistente Gemini'],['house3d','Casa 3D','Ver la casa en 3D']]){
+   const b=by(id);b.title=tip;b.setAttribute('aria-label',tip);b.textContent=label;
+ }
+ const prev=button('tabsPrev','‹','Estancias anteriores'),next=button('tabsNext','›','Más estancias');
+ tabbar.prepend(by('divideBtn'),by('editZones'),prev);tabbar.append(next,by('iabtn'),by('gptButton'));
+ for(const [btn,dir] of [[prev,-1],[next,1]])btn.onclick=()=>tabs.scrollBy({left:dir*tabs.clientWidth*.8,behavior:'smooth'});
+ const update=()=>{
+   const overflow=tabs.scrollWidth>tabs.clientWidth+1;
+   prev.disabled=!overflow||tabs.scrollLeft<=1;
+   next.disabled=!overflow||tabs.scrollLeft+tabs.clientWidth>=tabs.scrollWidth-1;
+ };
+ tabs.addEventListener('scroll',update);new ResizeObserver(update).observe(tabs);
+ let activeId;
+ new MutationObserver(()=>{
+   const on=tabs.querySelector('.on');
+   if(on&&on.dataset.id!==activeId){
+     activeId=on.dataset.id;
+     const r=tabs.getBoundingClientRect(),a=on.getBoundingClientRect();
+     if(a.right>r.right||a.left<r.left)tabs.scrollLeft+=a.left-r.left-(r.width-a.width)/2;
+   }
+   update();
+ }).observe(tabs,{childList:true});
+ const reports=[
+  ['quickElectric','⚡ Plano eléctrico','inselec'],['quickWater','💧 Plano de agua','inswater'],
+  ['quickAll','Todas las plantas','inswhole'],['quickData','Red RJ45','insdata'],
+  ['quickAir','Climatización','inshvac'],['quickEdit','Editar instalaciones','']
+ ].map(([id,name,action])=>{
+   const b=button(id,name);
+   b.onclick=()=>{
+     if(by('plan').hasAttribute('hidden'))by('v2').click();
+     if(!document.body.classList.contains('insmode'))by('insbtn').click();
+     if(action)by(action).click();
+   };
+   return b;
+ });
+ const service=menu(by('tools'),'planMenu','Instalaciones',title('Planos y materiales'),...reports);
+ by('tools').prepend(service);
+ const house=by('casabar');
+ const level=by('clvl').parentElement;
+ house.prepend(level,by('insideHouse'),by('house3d'));
+ const more=menu(house,'houseMenu','Más',title('Vistas'),by('cext'),by('cwalk'),title('Muros'),by('cwall'),by('nwl').parentElement,by('addh'),by('addv'),title('Habitaciones'),by('nrw').parentElement,by('addr'),by('presets'),title('Imagen de referencia'),by('pimg').parentElement,by('pw').parentElement,by('prm'),by('calm').parentElement,by('calb'));
+ house.insertBefore(more,by('house3d'));
+ const build=by('buildbar');
+ menu(build,'buildMenu','Construir',by('twall'),by('troom'),by('tpl'),by('grid'));
+ by('right').prepend(by('editbar'));
+ let showEdit=false;
+ new MutationObserver(()=>{const open=!by('editbar').hidden;if(open&&!showEdit)by('right').scrollTop=0;showEdit=open}).observe(by('editbar'),{attributes:true,attributeFilter:['hidden']});
+ const wide=button('widePlan','Ampliar plano','Ocultar o mostrar paneles laterales');
+ header.append(wide);
+ function expand(on){
+   document.body.classList.toggle('widePlan',on);
+   wide.textContent=on?'Mostrar paneles':'Ampliar plano';wide.setAttribute('aria-pressed',String(on));
+   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
+ }
+ wide.onclick=()=>expand(!document.body.classList.contains('widePlan'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('widePlan')&&!document.querySelector('dialog[open],:popover-open,.mr-overlay')&&by('real').hidden)expand(false)});
+ new MutationObserver(()=>{wide.hidden=by('work').hidden;if(wide.hidden)expand(false)}).observe(by('work'),{attributes:true,attributeFilter:['hidden']});
+})();
+</script>
+
+
+
 </body>
 </html>
