@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.5.1.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.6.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -41,6 +41,10 @@ La estimación de demanda supone factores comunes para cada ramal. La caída res
 En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las capas disponibles y oculta las paredes de las estancias. Arrastra para girar y usa la rueda para acercarte. Pulsa sobre un punto o elígelo en la lista, modifica X, Y o altura en cm y pulsa Aplicar. En las líneas se puede modificar el diámetro de dibujo. Los valores iniciales sirven para visualizar el modelo. Sustitúyelos por medidas reales antes de interpretar una holgura.
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
+
+## Ver-2 · revisión 2.6.0
+
+En ChatGPT · Ajustar medidas, el asistente local reconoce órdenes predefinidas sin conexión. Elige la estancia o un objeto, escribe la petición y pulsa Revisar petición. Comprueba los valores antes de aplicar. Ejemplos: «3,5 x 4 m», «ancho 350 cm», «laterales 80 cm y 110 cm, cumbrera 3,5 m», «mueve 20 cm a la derecha», «añade baño de 2 x 1,5 m». Para crear estancias o muros se abre el editor. Los muebles mantienen sus dimensiones al cambiar la estancia. No redimensiona grupos ni redistribuye instalaciones. Revisa las posibles interferencias y usa Deshacer si hace falta. Pruebas en tests/medidas.py.
 
 ## Ver-2 · revisión 2.5.1
 

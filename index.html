@@ -2287,7 +2287,7 @@ function iaInit(){document.head.insertAdjacentHTML('beforeend',`<style>#ia{width
 iaInit();
 // ChatGPT · sesión independiente por proyecto
 (()=>{
- $('iabtn').insertAdjacentHTML('afterend','<button id="gptButton">ChatGPT</button>');
+ $('iabtn').insertAdjacentHTML('afterend','<button id="gptButton">ChatGPT · Ajustar medidas</button>');
  const box=document.createElement('dialog');
  box.id='gptPanel';box.setAttribute('aria-labelledby','gptTitle');
  box.innerHTML=`<style>
@@ -2305,8 +2305,15 @@ iaInit();
  #gptStatus{font-size:13px;font-weight:600}
  </style>
  <div class="row"><strong class="sp" id="gptTitle">ChatGPT · Mi Reforma</strong><button id="gptClose">Cerrar</button></div>
- <p>Prepara tu consulta aquí y pégala en tu conversación de ChatGPT o Codex. Mi Reforma no utiliza la API de OpenAI ni envía el plano automáticamente.</p>
- <textarea id="gptInput" aria-label="Consulta" placeholder="¿Qué quieres consultar o cambiar?"></textarea>
+ <strong>Ajustar medidas · Asistente local</strong>
+ <p>Elige qué quieres cambiar. Usa metros para la estancia y centímetros para objetos, o indica la unidad. Las órdenes se procesan en este equipo.</p>
+ <select id="gptTarget" aria-label="Estancia o elemento" style="width:100%"></select>
+ <textarea id="gptInput" aria-label="Consulta" placeholder="Ej. Cambia la habitación a 3,50 x 4 m"></textarea>
+ <div id="gptExamples" class="row"><button>Superficie</button><button>3,5 x 4 m</button><button>Añade baño de 2 x 1,5 m</button><button>Añade muro de 2 m x 10 cm</button><button>Centra</button><button>Mueve 20 cm a la derecha</button></div>
+ <div class="row"><button id="gptTry" class="on">Revisar petición</button><button id="gptApply" hidden>Aplicar cambio</button></div>
+ <p id="gptResult" role="status" style="white-space:pre-line;background:#279d8d18;padding:12px;border-radius:10px"></p>
+ <hr><strong>Consulta externa opcional</strong>
+ <small>Para otras preguntas, copia el texto a tu chat. El asistente local usa órdenes predefinidas.</small>
  <label><input id="gptInclude" type="checkbox"> Incluir resumen del plano con nombres, medidas y elementos</label>
  <details><summary>Ver el texto que se copiará</summary><pre id="gptData"></pre></details>
  <div class="row"><button id="gptCopy">Copiar consulta</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir ChatGPT</a></div>
@@ -2335,8 +2342,125 @@ iaInit();
    if(!sessions.has(S))sessions.set(S,{draft:''});
    session=sessions.get(S);
    el('Input').value=session.draft;el('Reply').value='';el('Include').checked=false;
-   el('Review').hidden=true;el('Import').open=false;status('');preview();box.showModal();
+   el('Review').hidden=true;el('Import').open=false;status('');preview();startLocal();box.showModal();
  };
+ let action;
+ const target=()=>room().items[+el('Target').value];
+ const fmt=n=>Number(n.toFixed(3)).toLocaleString('es-ES');
+ const dims=(r,i)=>i?(i.name||CAT[i.t][0])+' · '+i.w+' × '+i.d+' cm · X '+fmt(i.x)+' · Y '+fmt(i.y):
+   r.name+' · '+fmt(r.w)+' × '+fmt(r.l)+' × '+fmt(r.h)+' m · '+fmt(r.w*r.l)+' m²'+(r.roof==='dos'?' · Laterales '+fmt(r.h2)+' / '+fmt(r.h3??r.h2)+' m':'');
+ function resetLocal(){
+   action=null;el('Apply').hidden=true;el('Result').textContent=dims(room(),target());
+ }
+ function startLocal(){
+   const list=el('Target');list.replaceChildren(new Option('Estancia · '+room().name,'-1'));
+   room().items.forEach((i,n)=>{
+     if(i.t==='zona')return;
+     list.add(new Option((i.name||CAT[i.t][0])+' · '+i.w+' × '+i.d+' cm · #'+(n+1),String(n)));
+     if(i.id===selId)list.value=String(n);
+   });
+   resetLocal();
+ }
+ el('Target').onchange=resetLocal;
+ el('Input').addEventListener('input',resetLocal);
+ el('Examples').onclick=e=>{
+   if(e.target.tagName!=='BUTTON')return;
+   el('Input').value=e.target.textContent;preview();el('Try').click();
+ };
+ el('Try').onclick=()=>{
+   resetLocal();
+   const r=room(),i=target(),out=el('Result'),state=snap(),id=r.id;
+   const say=t=>out.textContent=t;
+   function offer(text,fn,label='Aplicar cambio'){
+     say(text);el('Apply').textContent=label;el('Apply').hidden=false;
+     action=()=>{
+       if(project!==S||room().id!==id||snap()!==state){resetLocal();say('El plano ha cambiado. Vuelve a revisar la petición.');return}
+       fn();
+     };
+   }
+   const t=el('Input').value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/,/g,'.').replace(/×/g,'x').trim();
+   const values=[...t.matchAll(/(\d+(?:\.\d+)?)\s*(milimetros?|mm|centimetros?|cm|metros?|m\b)?/g)];
+   const unit=v=>!v?null:v==='mm'||v.startsWith('mili')?.1:v.startsWith('c')?1:100;
+   const fallback=unit(values.at(-1)?.[2]);
+   const cm=values.map(v=>Math.round(+v[1]*(unit(v[2])??fallback??(i&&!/anade|crea|dibuja/.test(t)?1:100))));
+   const [a,b,c]=cm;
+   if(/-\s*\d|\d\.\d+\.|[<>]/.test(t))return say('Usa medidas positivas con unidades, por ejemplo 2,40 m o 85 cm.');
+   if(!cm.length&&/superficie|area|metros cuadrados|medidas|perimetro/.test(t))return say(dims(r,i)+'\nPerímetro de la estancia: '+fmt(2*(r.w+r.l))+' m.');
+   const create=/\b(anad\w*|crea\w*|pon|constru\w*|dibuja\w*|nuevo|nueva)\b/.test(t);
+   const name=['Baño','Pasillo','Habitación','Cocina','Salón','Aseo','Lavadero','Vestidor','Despacho','Trastero'].find(n=>t.includes(n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
+   const wall=/\b(muro|tabique)\b/.test(t);
+   if(create&&(wall||name)&&!/^pon (la |el )?(habitacion|salon|cocina|bano) a /.test(t)&&!/\b(altura|alto|ancho|largo) de la\b/.test(t)){
+     if(cm.length!==2)return say('Indica dos medidas con unidades. Ejemplo: añade un baño de 2 m por 1,5 m.');
+     const w=wall&&t.includes('vertical')?Math.min(a,b):a,h=wall&&t.includes('vertical')?Math.max(a,b):b;
+     if(w>r.w*100+.01||h>r.l*100+.01||Math.min(w,h)<(wall?5:100)||wall&&Math.max(w,h)<30)return say('Revisa las medidas. El elemento debe caber dentro de la estancia.');
+     const q={tipo:wall?'muro':'estancia',nombre:name,n:S.rooms.indexOf(r),x:t.includes('derecha')?Math.round(r.w*100-w):0,y:t.includes('abajo')?Math.round(r.l*100-h):0,ancho:w,fondo:h};
+     return offer((wall?'Muro':name)+' en '+r.name+' · '+w+' × '+h+' cm. Ajusta la posición en el editor.',()=>{
+       session.plan={q,context:summary()};el('Review').hidden=false;el('Review').click();
+     },'Elegir posición');
+   }
+   const after=()=>{box.close();closeReal();walk=null;tool=null;wallSel=null;selId=i?.id??null;view=2;lvl=r.level;render();live('Cambio aplicado · Puedes usar Deshacer',3500)};
+   const hint='Elige la estancia o un objeto. Prueba «ancho 3,5 m», «largo 4 m», «altura 250 cm», «mueve 20 cm a la derecha» o «centra».';
+   const pair=cm.length>=2&&/\d\s*(?:[a-z]+)?\s*(?:x|por)\s*\d/.test(t);
+   const key=/\b(cumbrera|alto|altura)\b/.test(t)?'h':/\b(ancho|ancha|anchura)\b/.test(t)?'w':/\b(largo|larga|longitud|fondo|grosor)\b/.test(t)?'l':'';
+   if(!i){
+     if(/mueble|escalera|tabique|muro|ventana|puerta|sofa|mesa/.test(t))return say('Selecciona el elemento en la lista antes de ajustar sus medidas.');
+     const n={...r},roof=r.roof==='dos'&&/lateral|baja|cumbrera/.test(t);
+     if(roof&&cm.length===3&&/^laterales/.test(t)&&t.includes('cumbrera')){n.h2=a/100;n.h3=b/100;n.h=c/100}
+     else if(roof&&cm.length===1&&/izquierd|derech/.test(t)){
+       n.h3=r.h3??r.h2;n[t.includes('izquierd')?'h2':'h3']=a/100;
+     }else if(pair&&cm.length<=3){n.w=a/100;n.l=b/100;if(c!=null)n.h=c/100}
+     else if(key&&cm.length===1&&!/lateral|baja|grosor|muro|tabique|escalera|puerta|ventana|mueble|mueve/.test(t)){
+       const sign=/aument|ampli|alarg|suma/.test(t)?1:/reduc|acorta|resta/.test(t)?-1:0;
+       n[key]=sign?Math.round(r[key]*100+sign*a)/100:a/100;
+     }else return say(hint);
+     if(Math.min(n.w,n.l)<1||Math.max(n.w,n.l)>20||n.h<1.8||n.h>12)return say('Ancho y largo de 1 a 20 m. Altura de 1,80 a 12 m.');
+     if(n.roof!=='plano'&&Math.max(n.h2,n.roof==='dos'?n.h3??n.h2:0)>=n.h)return say('La cumbrera debe superar las alturas bajas.');
+     const anchored=o=>WALL.has(o.t)||isOpening(o)&&!hostOf(o,r);
+     const outside=r.items.find(o=>{if(anchored(o))return false;const [w,h]=size(o);return o.x+w>n.w*100+.01||o.y+h>n.l*100+.01});
+     if(outside&&(n.w<r.w||n.l<r.l))return say('Quedaría fuera: '+(outside.name||CAT[outside.t][0])+'. Muévelo antes de reducir la estancia.');
+     const moved=[];
+     if(n.w!==r.w||n.l!==r.l){
+       if(n.px!=null&&S.rooms.some(o=>o!==r&&o.level===r.level&&o.px!=null&&n.px<o.px+o.w*100-.01&&o.px<n.px+n.w*100-.01&&n.py<o.py+o.l*100-.01&&o.py<n.py+n.l*100-.01))return say('Estas medidas se solapan con otra estancia. Revisa Casa completa.');
+       for(const o of r.items.filter(anchored)){
+         const copy={...o},[w,h]=size(o);
+         if(o.r%180&&Math.abs(o.x+w-r.w*100)<1)copy.x=n.w*100-w;
+         if(!(o.r%180)&&Math.abs(o.y+h-r.l*100)<1)copy.y=n.l*100-h;
+         if(copy.x<0||copy.y<0||copy.x+w>n.w*100+.01||copy.y+h>n.l*100+.01)return say('Reubica primero '+CAT[o.t][0]+'.');
+         fit(copy,n);
+         if(copy.w!==o.w||copy.r!==o.r||isOpening(o)&&hostOf(copy,n)!==hostOf(o,r))return say('Revisa primero el anclaje de '+CAT[o.t][0]+'.');
+         if(copy.x!==o.x||copy.y!==o.y){
+           if(o.lock)return say('Hay un elemento fijado en la pared. Desbloquéalo antes de cambiar sus medidas.');
+           moved.push([o,copy]);
+         }
+       }
+     }
+     return offer('Antes: '+dims(r)+'\nDespués: '+dims(n)+'\n'+(moved.length?moved.length+' elementos ajustados a la pared. ':'')+'Los muebles conservan sus medidas.',()=>{
+       Object.assign(r,n);for(const [o,copy] of moved)Object.assign(o,copy);after();
+     });
+   }
+   if(i.lock||i.g||i.t==='tabique'&&(i.door||hosted(i,r).length))return say('Elemento fijado, agrupado o con huecos. Usa su editor para mantener los vínculos.');
+   const j={...i},[w,h]=size(i);
+   if(!cm.length&&/centr/.test(t)){j.x=(r.w*100-w)/2;j.y=(r.l*100-h)/2}
+   else if(cm.length===1&&/derecha|izquierda|arriba|abajo/.test(t)){
+     if(/derecha|izquierda/.test(t))j.x+=t.includes('derecha')?a:-a;else j.y+=t.includes('abajo')?a:-a;
+   }else if(pair&&cm.length===2&&!isOpening(i)){j.w=a;j.d=b}
+   else if(key&&cm.length===1){
+     const k=key==='h'?'hz':key==='w'||i.t==='tabique'&&!t.includes('grosor')?'w':'d';
+     if(isOpening(i)&&k==='d'||isStair(i)&&k==='hz')return say('Usa el editor específico para esta medida.');
+     j[k]=a;
+   }else return say(hint);
+   const [W,H]=size(j);
+   if(j.w<10||j.d<5||j.hz!==i.hz&&(j.hz<5||j.hz>600)||j.x<0||j.y<0||j.x+W>r.w*100+.01||j.y+H>r.l*100+.01)return say('El elemento no cabe o la medida está fuera de rango.');
+   if(isOpening(j)||WALL.has(j)){
+     const check={...j};fit(check,r);
+     if(check.x!==j.x||check.y!==j.y||check.r!==j.r||check.w!==j.w)return say('Ese cambio separaría el elemento de su pared.');
+   }
+   const collides=r.items.some(o=>{if(o===i||o.t==='zona')return false;const [u,v]=size(o);return j.x<o.x+u&&j.y<o.y+v&&j.x+W>o.x&&j.y+H>o.y});
+   return offer('Antes: '+dims(r,i)+'\nDespués: '+dims(r,j)+(j.hz!==i.hz?'\nAltura: '+j.hz+' cm':'')+(collides?'\nAviso: coincide con otro elemento en planta.':''),()=>{Object.assign(i,j);after()});
+ };
+ el('Apply').onclick=()=>action?.();
+
+
  el('Input').oninput=el('Include').onchange=preview;
  el('Close').onclick=()=>box.close();
  box.onclose=()=>{session.draft=el('Input').value;el('Data').textContent=''};
