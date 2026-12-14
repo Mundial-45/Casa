@@ -1,32 +1,54 @@
-# Mi Reforma · Seguimiento del 14 de diciembre de 2026
+# Mi Reforma · Instalaciones de la vivienda
 
-## Entrega parcial de electricidad y persistencia
+Entrega de desarrollo del 14 de diciembre de 2026. La PR 4 sigue en borrador. La web pública y el EXE original no se han modificado.
 
-Se ha comprobado el respaldo original 433ca33bfa5d33320a4933beb8de1676d473a0b5 y creado backup/instalaciones-20261214-82472cd en 82472cd0661a13b2a97203faa05cdf9dda77d435. Rama de trabajo mejoras/instalaciones-profesionales. PR 4 en borrador, con conflictos de fusión detectados al inicio. Sin cambios en main. El HTML probado corresponde al objeto Git ef2463dad9ee293a00aef34f90ba79f3cf3dea5d del commit 35e9ff0. Descartar el commit intermedio 7d40551, que contiene un archivo truncado.
+## Probar la versión
 
-## Instalación y uso
+Descomprime Casa-desarrollo.zip en una carpeta nueva. Para una prueba rápida abre index.html. Para activar la PWA en Windows con Python instalado, abre una terminal en la carpeta y ejecuta `python -m http.server 8000 --bind 127.0.0.1`. Visita http://127.0.0.1:8000/ en Edge o Chrome. Carga la página con conexión antes de desconectarte. Si ya tenías una versión abierta, cierra las pestañas de esa dirección y vuelve a entrar. Cada dirección y perfil de navegador tiene su propio almacenamiento. Conserva una exportación JSON de tus proyectos antes de probar esta versión.
 
-Descomprime el ZIP en una carpeta nueva. Para una prueba rápida abre index.html. Para probar la PWA con Python 3 instalado, abre una terminal en esa carpeta y ejecuta `python -m http.server 8000 --bind 127.0.0.1`. En Edge o Chrome abre http://127.0.0.1:8000/ y espera a que cargue antes de desconectar la red. El almacenamiento es propio de cada dirección y navegador. Exporta una copia JSON de tu proyecto antes de importarlo en esta versión. No contiene el EXE original ni su código de compilación.
+## Cuadro y circuitos
 
-1. Abre Plano 2D y entra en Luz y agua. Coloca enchufes y luces en el plano y abre el cuadro de circuitos en el panel de instalaciones.
-2. Asigna el uso de cada toma e introduce los vatios totales por punto. Las luces parten de C1. Una toma doble cuenta como un punto. Las potencias vacías quedan pendientes.
-3. Introduce los datos que haya determinado el profesional. El número ID identifica un diferencial compartido. Cambia de campo para guardar. El gráfico agrupa las salidas por ese número. La tabla muestra una fila por categoría con puntos. Las entradas sin asignar quedan fuera del dibujo.
-4. Usa Imprimir / Guardar PDF. Para corregir datos vuelve a la tabla. El dosier utiliza el mismo resumen.
+Abre Plano 2D → Luz y agua → Cuadro y circuitos. Clasifica los puntos y escribe la potencia de cada uno en W. Para separar dos ramales C4 elige C4 en las dos filas, asigna ramal 1 a la primera y 2 a la segunda. C4 y C4.2 admiten valores independientes de ID, PIA y sección. Los puntos antiguos sin número conservan el ramal 1. Los ajustes del ramal se guardan por proyecto y se recuperan si vuelves a utilizar su número.
 
-## Alcance y límites
+El esquema y el dosier suman las potencias indicadas. Los datos ausentes se declaran pendientes. Los avisos de agrupación son parciales, basados en la [ITC-BT-25, apartado 2.3 del REBT](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099) para vivienda unifamiliar. No se dimensionan protecciones ni se valida la instalación. Introduce los valores definidos por el profesional.
 
-- Se conservan las categorías y las relaciones de líneas automáticas válidas al leer proyectos. Los extremos de esas líneas siguen las coordenadas del punto al redibujar. Se conservan vértices intermedios dentro de la estancia. No se pueden recuperar identificadores ya borrados por versiones anteriores.
-- Se suman los W introducidos sin coeficiente de simultaneidad. No es una previsión de demanda. Se muestran datos incompletos, agrupaciones de más de cinco categorías por ID y C13 compartido. Solo vivienda unifamiliar. Referencia consultada [REBT consolidado, ITC-BT-25, apartado 2.3](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099). Los avisos son parciales y el gráfico es orientativo. No certifica cumplimiento. No dimensiona ni valida protecciones. Faltan ramales repetidos de una misma categoría, conductores, fases, tierra, contador vinculado, módulos, subcuadros y simbología normalizada.
-- El inventario sigue limitado a enchufes simples y dobles, luces de techo y apliques. La configuración es por proyecto. No se han completado la revisión de otras normas, el trazado entre plantas, la geometría 3D ni las restantes secciones. No usar propuestas de recorrido como instrucciones de obra.
+## Recorridos de la vivienda
 
-## Pruebas reproducibles desde la carpeta del proyecto
+1. Coloca las estancias en Casa completa. Para conectar dos estancias contiguas de una misma planta sus bordes deben coincidir. Para una conexión vertical debe haber superficie común con la planta inmediatamente superior.
+2. En Luz y agua coloca un origen y un destino compatibles, por ejemplo un cuadro y un enchufe. En la fila Rutas coloca Paso sobre el borde común, fuera de las esquinas. Ajusta X o Y a 0 o al extremo de la habitación. Si el paso no coincide con otra estancia, el programa no crea una abertura.
+3. Coloca Subida en la estancia inferior dentro de la zona compartida. Introduce el espesor de forjado en cm. Si queda en cero, la altura entre plantas se estima con la altura de la estancia inferior. Cada cambio de planta necesita un paso. Puedes poner varios pasos para ofrecer alternativas al buscador.
+4. Usa Bloqueo para excluir un cuadrado de 50 × 50 cm. Los tabiques, pilares, escaleras, huecos, vigas identificables y muros independientes se tratan como obstáculos rectangulares en planta. Un muro independiente que cubra el paso lo bloquea. Puertas y ventanas no se consideran pasos de instalaciones.
+5. En Recorridos de la vivienda revisa origen, destino y longitudes. Acepta una propuesta o todas las viables. Rechazar retira el recorrido gestionado. Reconsiderar permite proponerlo otra vez. El plano general representa las propuestas disponibles con líneas discontinuas. Si una ruta aceptada queda bloqueada, se retira de las mediciones y se intenta de nuevo cuando cambia la geometría.
+6. Para modificar una ruta mueve sus puntos o pasos. Arrastrar un vértice o editar la altura de un tramo gestionado convierte la ruta en manual. Sus subidas se guardan como desplazamientos verticales fijos. Revisa las uniones al editarla. Los trazados anteriores se conservan y no se recalculan con A* automáticamente. Para sustituir uno conserva una copia, retíralo y solicita otra propuesta.
+7. Al activar Luz y agua en un proyecto se vinculan las nuevas sugerencias a sus aparatos compatibles. Se respeta un punto manual cercano. Quitar un punto sugerido guarda el descarte para ese equipo. Recuperar sugerencias descartadas restaura las de la estancia. Si borras el aparato, desaparecen sus puntos vinculados. Revisa las líneas manuales que hayan quedado sin conectar.
 
-- Con Node.js 24 ejecuta `node tests/cuadro.cjs`. Pasaron 8 aserciones de suma, datos incompletos, avisos, proyecto vacío y clasificación anterior.
-- Con Python ejecuta `python -m pip install playwright`, `python -m playwright install chromium` y `python tests/navegador.py`. Pasó en Chromium sin interfaz a 1600 × 920 y 390 × 920. Se usó un proyecto de prueba generado a partir del ejemplo inicial, con tres puntos y dos líneas. Se probó edición, aparición y retirada del aviso C13, recarga sin red, conservación de datos y vértices, corrección de un extremo desfasado y generación de bytes PDF. Se abre el cuadro por su control programáticamente. No se ha comprobado la accesibilidad táctil, la maquetación impresa, el arrastre físico ni toda la regresión. Edge se cerró al iniciar la automatización.
+## Vista 3D e interferencias
 
-## Siguiente intervención
+En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las capas disponibles y oculta las paredes de las estancias. Arrastra para girar y usa la rueda para acercarte. Pulsa sobre un punto o elígelo en la lista, modifica X, Y o altura en cm y pulsa Aplicar. En las líneas se puede modificar el diámetro de dibujo. Los valores iniciales sirven para visualizar el modelo. Sustitúyelos por medidas reales antes de interpretar una holgura.
 
-Añadir un identificador estable por ramal independiente de la categoría, migrar asignaciones existentes y comprobar dos C4 con diferenciales distintos al guardar, deshacer, duplicar estancia y exportar. Después modelar pasos autorizados y obstáculos por planta antes de implementar búsqueda A*, derivar geometría común para 3D e interferencias y conectar mediciones. Validar cada etapa con proyectos de varias plantas.
+Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
+
+## Registro de pruebas
+
+Ejecuta desde la carpeta descomprimida con Node.js 24 y Python 3.12.
+
+- `node tests/cuadro.cjs` pasó 13 comprobaciones de potencias, avisos, modelos antiguos y ramales.
+- `node tests/geometria.cjs` pasó 11 comprobaciones de A*, desvío mínimo, bloqueo total, tramos paralelos, verticales y a distinta altura.
+- `python -m pip install playwright`, después `python -m playwright install chromium` y finalmente `python tests/navegador.py`. Chromium pasó a 1600 × 920 y 390 × 920. Se generan proyectos temporales con tres estancias, dos plantas, un bloqueo, paso y subida. Se comprobaron persistencia, ruta rechazada, retirada del paso, 13 m de cable con margen, dos C4 independientes, recarga sin red con parámetros de URL, bytes PDF, cruces, paralelos, cambio de posición del frigorífico y recuperación de sugerencias. En escritorio se activó WebGL, se cambiaron capas y planta y se editó un punto desde la lista 3D.
+- La prueba opera algunos botones por programación. Se variaron dimensiones de pantalla en Chromium de Windows. Faltan pruebas táctiles físicas, impresión visual, rendimiento con proyectos grandes, instalación en otros navegadores y regresión completa. El escenario del frigorífico modifica los datos de entrada y recarga para comprobar la sincronización.
+
+## Límites y continuación
+
+- El buscador combina A* ortogonal dentro de cada estancia con búsqueda de coste mínimo por pasos. Evalúa ejes en planta, sin envolvente del tubo, huecos en muros independientes, pendientes, desniveles complejos ni falsos techos. Los nuevos recorridos pueden compartir origen y volver a elegir el origen viable más cercano al recalcular. Se presupuesta cada recorrido aceptado por separado, con el margen existente del 10 % y precios orientativos. No hay deduplicación de canalizaciones compartidas.
+- La escena interactiva muestra una planta por vez. Las subidas se dibujan desde un extremo de cada cambio de nivel. No hay corte volumétrico ni comprobación completa de estructuras, muebles o proximidad entre estancias. La edición manual pierde la actualización automática de la ruta completa.
+- La parte eléctrica sigue siendo orientativa. Faltan cálculos de intensidad, simultaneidad y caída de tensión, capacidad modular, subcuadros, fases y simbología normalizada. Las otras instalaciones aún necesitan dimensionamiento y revisión normativa específica.
+- Quedan pendientes otras mejoras de arquitectura, realismo, presupuestos, exportaciones, documentación, rendimiento y Windows. El repositorio original contenía HTML, manifest, service worker e iconos. No se localizó un proyecto de compilación del EXE.
+- Próximo paso técnico recomendado: probar la continuidad de rutas parciales y el cambio de origen con dos cuadros, definir cotas absolutas por planta y modelar la envolvente de cada canalización antes de extender los avisos a elementos estructurales. Mantener el proyecto de dos plantas como prueba de regresión.
+
+## Respaldo
+
+Se verificaron backup/antes-de-mejoras en 433ca33bfa5d33320a4933beb8de1676d473a0b5 y backup/instalaciones-20261214-82472cd en 82472cd0661a13b2a97203faa05cdf9dda77d435. Se creó backup/antes-ramales-8c6c24c en 8c6c24cb2384ef0aa485e597fb701b2737ee7672. Git y GitHub confirmaron que la rama de desarrollo ya incluía main al comenzar este lote.
+
 
 ## Lista de control
 
@@ -59,7 +81,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Protección contra sobretensiones.
 - [ ] Parcial · Interruptores diferenciales.
 - [ ] Parcial · Magnetotérmicos.
-- [ ] Pendiente · Circuitos independientes.
+- [ ] Parcial · Circuitos independientes.
 - [ ] Parcial · Distribución de circuitos entre diferenciales.
 - [ ] Pendiente · Configuración monofásica y trifásica.
 - [ ] Pendiente · Potencia prevista.
@@ -172,71 +194,71 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 
 ## 9. Recorridos automáticos entre habitaciones y plantas
 - [ ] Pendiente · Conectar instalaciones de toda la vivienda.
-- [ ] Pendiente · Conectar diferentes habitaciones.
-- [ ] Pendiente · Conectar diferentes plantas.
-- [ ] Pendiente · Detectar muros.
-- [ ] Pendiente · Detectar tabiques.
-- [ ] Pendiente · Detectar puertas y ventanas.
-- [ ] Pendiente · Detectar pilares y obstáculos.
+- [ ] Parcial · Conectar diferentes habitaciones.
+- [ ] Parcial · Conectar diferentes plantas.
+- [ ] Parcial · Detectar muros.
+- [ ] Parcial · Detectar tabiques.
+- [ ] Parcial · Detectar puertas y ventanas.
+- [ ] Parcial · Detectar pilares y obstáculos.
 - [ ] Pendiente · Considerar falsos techos.
 - [ ] Pendiente · Considerar patinillos.
 - [ ] Pendiente · Considerar pasos de instalaciones.
 - [ ] Pendiente · Considerar suelos y forjados.
-- [ ] Pendiente · Configurar zonas prohibidas de paso.
+- [ ] Parcial · Configurar zonas prohibidas de paso.
 - [ ] Pendiente · Generar rutas alternativas.
-- [ ] Pendiente · Optimizar longitudes.
-- [ ] Pendiente · Evitar obstáculos.
-- [ ] Pendiente · Editar manualmente cada recorrido.
+- [ ] Parcial · Optimizar longitudes.
+- [ ] Parcial · Evitar obstáculos.
+- [ ] Parcial · Editar manualmente cada recorrido.
 - [ ] Pendiente · Mantener conexiones mediante identificadores persistentes.
-- [ ] Pendiente · Actualizar los recorridos al mover o eliminar elementos.
-- [ ] Pendiente · Conservar los recorridos manuales del usuario.
-- [ ] Pendiente · Calcular longitudes horizontales y verticales.
-- [ ] Pendiente · Incorporar los recorridos al presupuesto.
+- [ ] Parcial · Actualizar los recorridos al mover o eliminar elementos.
+- [ ] Parcial · Conservar los recorridos manuales del usuario.
+- [ ] Parcial · Calcular longitudes horizontales y verticales.
+- [ ] Parcial · Incorporar los recorridos al presupuesto.
 
 ## 10. Instalaciones integradas en 3D
-- [ ] Pendiente · Electricidad en 3D.
-- [ ] Pendiente · Fontanería en 3D.
-- [ ] Pendiente · Saneamiento en 3D.
-- [ ] Pendiente · Telecomunicaciones en 3D.
-- [ ] Pendiente · Climatización en 3D.
-- [ ] Pendiente · Ventilación en 3D.
+- [ ] Parcial · Electricidad en 3D.
+- [ ] Parcial · Fontanería en 3D.
+- [ ] Parcial · Saneamiento en 3D.
+- [ ] Parcial · Telecomunicaciones en 3D.
+- [ ] Parcial · Climatización en 3D.
+- [ ] Parcial · Ventilación en 3D.
 - [ ] Pendiente · Tuberías con diámetros representados.
-- [ ] Pendiente · Cables y canalizaciones.
+- [ ] Parcial · Cables y canalizaciones.
 - [ ] Pendiente · Conductos.
-- [ ] Pendiente · Conexiones verticales.
+- [ ] Parcial · Conexiones verticales.
 - [ ] Pendiente · Alturas reales.
-- [ ] Pendiente · Recorridos entre plantas.
+- [ ] Parcial · Recorridos entre plantas.
 - [ ] Pendiente · Cuadros eléctricos y equipos.
-- [ ] Pendiente · Colores diferenciados.
-- [ ] Pendiente · Capas independientes.
-- [ ] Pendiente · Activación y desactivación de cada instalación.
+- [ ] Parcial · Colores diferenciados.
+- [ ] Parcial · Capas independientes.
+- [ ] Parcial · Activación y desactivación de cada instalación.
 - [ ] Pendiente · Paredes transparentes.
-- [ ] Pendiente · Ocultación de paredes.
+- [ ] Parcial · Ocultación de paredes.
 - [ ] Pendiente · Ocultación de techos.
 - [ ] Pendiente · Vista de sección.
 - [ ] Pendiente · Vista de corte.
-- [ ] Pendiente · Rotación.
-- [ ] Pendiente · Zoom.
+- [ ] Parcial · Rotación.
+- [ ] Parcial · Zoom.
 - [ ] Pendiente · Desplazamiento.
 - [ ] Pendiente · Selección de elementos.
-- [ ] Pendiente · Visualización de propiedades.
-- [ ] Pendiente · Edición sincronizada entre 2D y 3D.
+- [ ] Parcial · Visualización de propiedades.
+- [ ] Parcial · Edición sincronizada entre 2D y 3D.
 
 ## 11. Detección avanzada de interferencias
-- [ ] Pendiente · Cruces entre cables y tuberías.
-- [ ] Pendiente · Colisiones entre conductos.
-- [ ] Pendiente · Interferencias entre instalaciones y estructuras.
-- [ ] Pendiente · Interferencias con mobiliario.
-- [ ] Pendiente · Interferencias con puertas y ventanas.
-- [ ] Pendiente · Interferencias con pilares.
-- [ ] Pendiente · Interferencias con falsos techos.
-- [ ] Pendiente · Tramos paralelos demasiado próximos.
+- [ ] Parcial · Cruces entre cables y tuberías.
+- [ ] Parcial · Colisiones entre conductos.
+- [ ] Parcial · Interferencias entre instalaciones y estructuras.
+- [ ] Parcial · Interferencias con mobiliario.
+- [ ] Parcial · Interferencias con puertas y ventanas.
+- [ ] Parcial · Interferencias con pilares.
+- [ ] Parcial · Interferencias con falsos techos.
+- [ ] Parcial · Tramos paralelos demasiado próximos.
 - [ ] Pendiente · Colisiones entre elementos considerando sus dimensiones.
-- [ ] Pendiente · Diferencias de altura.
-- [ ] Pendiente · Separaciones insuficientes.
+- [ ] Parcial · Diferencias de altura.
+- [ ] Parcial · Separaciones insuficientes.
 - [ ] Pendiente · Tuberías con pendientes incorrectas.
 - [ ] Pendiente · Elementos desconectados.
-- [ ] Pendiente · Recorridos incompletos.
+- [ ] Parcial · Recorridos incompletos.
 - [ ] Pendiente · Duplicados.
 - [ ] Pendiente · Equipos sin alimentación.
 - [ ] Pendiente · Aparatos sanitarios sin conexiones necesarias.
@@ -301,7 +323,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Baños completos.
 - [ ] Pendiente · Armarios a medida.
 - [ ] Pendiente · Muebles personalizados.
-- [ ] Pendiente · Recorrido virtual en primera persona.
+- [ ] Parcial · Recorrido virtual en primera persona.
 - [ ] Pendiente · Comparación antes y después.
 - [ ] Pendiente · Capturas de alta calidad.
 - [ ] Pendiente · Vistas realistas de la vivienda.
@@ -351,11 +373,11 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · IVA configurable.
 - [ ] Pendiente · Márgenes de desperdicio configurables.
 - [ ] Pendiente · Imprevistos.
-- [ ] Pendiente · Comparación de presupuestos.
-- [ ] Pendiente · Presupuesto por estancia.
-- [ ] Pendiente · Presupuesto por planta.
-- [ ] Pendiente · Presupuesto por oficio.
-- [ ] Pendiente · Presupuesto general.
+- [ ] Parcial · Comparación de presupuestos.
+- [ ] Parcial · Presupuesto por estancia.
+- [ ] Parcial · Presupuesto por planta.
+- [ ] Parcial · Presupuesto por oficio.
+- [ ] Parcial · Presupuesto general.
 
 ## 16. Documentación técnica y exportaciones
 - [ ] Pendiente · Portada.
@@ -377,10 +399,10 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Planos de ventilación.
 - [ ] Pendiente · Vistas 3D.
 - [ ] Pendiente · Leyendas.
-- [ ] Pendiente · Mediciones.
+- [ ] Parcial · Mediciones.
 - [ ] Pendiente · Listas de materiales.
-- [ ] Pendiente · Presupuestos.
-- [ ] Pendiente · Informes de interferencias.
+- [ ] Parcial · Presupuestos.
+- [ ] Parcial · Informes de interferencias.
 - [ ] Pendiente · Advertencias técnicas.
 - [ ] Pendiente · Referencias normativas.
 - [ ] Pendiente · Estado de validación profesional.
@@ -406,8 +428,8 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Motor de instalaciones.
 - [ ] Pendiente · Motor de rutas.
 - [ ] Pendiente · Motor de cálculos.
-- [ ] Pendiente · Motor de interferencias.
-- [ ] Pendiente · Presupuestos.
+- [ ] Parcial · Motor de interferencias.
+- [ ] Parcial · Presupuestos.
 - [ ] Pendiente · Exportaciones.
 - [ ] Pendiente · Persistencia.
 - [ ] Pendiente · Pruebas.
@@ -421,7 +443,7 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Edición de dimensiones.
 - [ ] Pendiente · Colocación de mobiliario.
 - [ ] Pendiente · Movimiento de objetos.
-- [ ] Pendiente · Guardado y apertura de proyectos.
+- [ ] Parcial · Guardado y apertura de proyectos.
 - [ ] Pendiente · Compatibilidad con proyectos antiguos.
 - [ ] Pendiente · Deshacer y rehacer.
 - [ ] Pendiente · Creación y eliminación de instalaciones.
@@ -433,15 +455,15 @@ Pendiente indica que falta implementar o verificar el alcance completo, incluso 
 - [ ] Pendiente · Saneamiento.
 - [ ] Pendiente · Telecomunicaciones.
 - [ ] Pendiente · Climatización.
-- [ ] Pendiente · Recorridos entre habitaciones.
-- [ ] Pendiente · Recorridos entre plantas.
+- [ ] Parcial · Recorridos entre habitaciones.
+- [ ] Parcial · Recorridos entre plantas.
 - [ ] Pendiente · Instalaciones 3D.
-- [ ] Pendiente · Detección de interferencias.
-- [ ] Pendiente · Mediciones.
-- [ ] Pendiente · Presupuestos.
+- [ ] Parcial · Detección de interferencias.
+- [ ] Parcial · Mediciones.
+- [ ] Parcial · Presupuestos.
 - [ ] Pendiente · Exportaciones.
 - [ ] Parcial · Impresión PDF.
-- [ ] Pendiente · Funcionamiento en PC.
-- [ ] Pendiente · Funcionamiento en móvil.
+- [ ] Parcial · Funcionamiento en PC.
+- [ ] Parcial · Funcionamiento en móvil.
 - [ ] Pendiente · Rendimiento.
 - [ ] Parcial · Funcionamiento sin conexión.

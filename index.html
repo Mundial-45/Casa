@@ -752,7 +752,8 @@ function regCustom(s){s.custom=(Array.isArray(s.custom)?s.custom:[]).filter(c=>c
 function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;regCustom(s);
   s.rooms=s.rooms.map(r=>({id:uid(),_old:r.id,name:String(r.name||'Habitación'),px:r.px==null?null:num(r.px,-20000,20000,0),py:num(r.py,-20000,20000,0),w:num(r.w,1,20,4),l:num(r.l,1,20,4),h:num(r.h,1.8,6,2.6),h2:Math.min(num(r.h2,.3,6,1.2),num(r.h,1.8,6,2.6)),roof:['un','dos'].includes(r.roof)?r.roof:'plano',axis:r.axis==='y'?'y':'x',flip:!!r.flip,wc:[0,1,2,3].map(n=>/^#[0-9a-f]{6}$/i.test(r.wc&&r.wc[n])?r.wc[n]:''),level:Math.round(num(r.level,-1,3,0)),wall:hex(r.wall),accent:hex(r.accent),floor:FLOORS[r.floor]?r.floor:'roble',
     photos:(r.photos||[]).filter(p=>String(p).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(p)),
-    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),st:i.st&&typeof i.st==='object'?{shape:String(i.st.shape||''),n:+i.st.n||0,rail:String(i.st.rail||''),open:!!i.st.open,land:i.st.land==null?undefined:Math.max(0,Math.min(2,Math.round(+i.st.land)||0)),l1:+i.st.l1||undefined,l2:+i.st.l2||undefined,w1:+i.st.w1||undefined,w2:+i.st.w2||undefined,ld:+i.st.ld||undefined,gap:i.st.gap==null?undefined:+i.st.gap||0,wn:+i.st.wn||undefined,per:Array.isArray(i.st.per)?i.st.per.slice(0,3).map(Number):undefined,turn:i.st.turn==='izq'?'izq':'der',nh:+i.st.nh||0,fit:i.st.fit==null?undefined:+i.st.fit}:undefined,floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,lock:!!i.lock,sh:i.sh?String(i.sh).slice(0,20):undefined,tw:!!i.tw||undefined,mat:FINISHES[i.mat]&&i.mat?i.mat:undefined,price:i.price==null||i.price===''?undefined:num(i.price,0,1e5,0),own:i.own==='tengo'?'tengo':undefined,ref:i.ref?String(i.ref).slice(0,200):undefined,link:i.link?String(i.link).slice(0,200):undefined,note:i.note?String(i.note).slice(0,200):undefined,dp:num(i.dp,0,1,.5),hg:!!(i.hg??(i.t==='puerta'&&i.dp>=.99)),out:!!i.out,v:VAR.puerta[i.v]&&i.t==='tabique'||VAR[i.t]?.[i.v]?i.v:'',blind:!!i.blind,bars:!!i.bars,demo:!!i.demo,hz:i.hz?num(i.hz,5,600,0):0,z0:i.z0==null?null:num(i.z0,0,500,95),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
+    items:(r.items||[]).filter(i=>CAT[i.t]).map(i=>({id:uid(),serviceKey:typeof i.serviceKey==='string'&&/^[a-z0-9]{1,12}$/.test(i.serviceKey)?i.serviceKey:undefined,
+      declined:Array.isArray(i.declined)?i.declined.filter(t=>typeof t==='string').slice(0,30):undefined,t:i.t,x:num(i.x,0,2000,0),y:num(i.y,0,2000,0),r:num(i.r,0,270,0),w:num(i.w,10,2000,CAT[i.t][1]),d:num(i.d,5,2000,CAT[i.t][2]),g:i.g?String(i.g):'',name:String(i.name||''),st:i.st&&typeof i.st==='object'?{shape:String(i.st.shape||''),n:+i.st.n||0,rail:String(i.st.rail||''),open:!!i.st.open,land:i.st.land==null?undefined:Math.max(0,Math.min(2,Math.round(+i.st.land)||0)),l1:+i.st.l1||undefined,l2:+i.st.l2||undefined,w1:+i.st.w1||undefined,w2:+i.st.w2||undefined,ld:+i.st.ld||undefined,gap:i.st.gap==null?undefined:+i.st.gap||0,wn:+i.st.wn||undefined,per:Array.isArray(i.st.per)?i.st.per.slice(0,3).map(Number):undefined,turn:i.st.turn==='izq'?'izq':'der',nh:+i.st.nh||0,fit:i.st.fit==null?undefined:+i.st.fit}:undefined,floor:FLOORS[i.floor]?i.floor:'',door:!!i.door,lock:!!i.lock,sh:i.sh?String(i.sh).slice(0,20):undefined,tw:!!i.tw||undefined,mat:FINISHES[i.mat]&&i.mat?i.mat:undefined,price:i.price==null||i.price===''?undefined:num(i.price,0,1e5,0),own:i.own==='tengo'?'tengo':undefined,ref:i.ref?String(i.ref).slice(0,200):undefined,link:i.link?String(i.link).slice(0,200):undefined,note:i.note?String(i.note).slice(0,200):undefined,dp:num(i.dp,0,1,.5),hg:!!(i.hg??(i.t==='puerta'&&i.dp>=.99)),out:!!i.out,v:VAR.puerta[i.v]&&i.t==='tabique'||VAR[i.t]?.[i.v]?i.v:'',blind:!!i.blind,bars:!!i.bars,demo:!!i.demo,hz:i.hz?num(i.hz,5,600,0):0,z0:i.z0==null?null:num(i.z0,0,500,95),color:/^#[0-9a-f]{6}$/i.test(i.color)?i.color:''}))}));
   s.cur=(s.rooms.find(r=>r._old===s.cur)||s.rooms[0]).id;s.rooms.forEach(r=>delete r._old);const P=s.plan;s.plan=P&&String(P.src).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(P.src)?{src:P.src,w:num(P.w,2,100,10),ratio:num(P.ratio,.05,20,1)}:null;s.pname=String(s.pname||'Mi casa');s.labor=!!s.labor;s.walls=(Array.isArray(s.walls)?s.walls:[]).map(w=>({id:uid(),x:num(w.x,-20000,20000,0),y:num(w.y,-20000,20000,0),len:num(w.len,10,5000,200),v:!!w.v,t:num(w.t,5,60,10),h:num(w.h,50,600,250),demo:!!w.demo,level:Math.round(num(w.level,-1,3,0)),ops:(Array.isArray(w.ops)?w.ops:[]).filter(o=>isOpening(o)).map(o=>({t:o.t,pos:num(o.pos,0,5000,0),w:num(o.w,30,500,90),hg:!!o.hg,out:!!o.out,v:VAR[o.t]?.[o.v]?o.v:''}))}));s.checks=s.checks||{};s.prices=s.prices||{};s.have=s.have||{};s.extra=(Array.isArray(s.extra)?s.extra:[]).map(x=>({id:uid(),_o:x.id,name:String(x.name),q:num(x.q,0,1e5,1),p:num(x.p,0,1e5,0)}));
   s.extra.forEach(x=>{for(const o of [s.have,s.prices])if('x:'+x._o in o){o['x:'+x.id]=o['x:'+x._o];delete o['x:'+x._o]}delete x._o});return s}
 let S,DB,selId=null,view=2,drag=null,zoom=1;
@@ -1739,10 +1740,10 @@ function drawReal(){if(!R)return;const r=R.dims||room(),cam=R.cam,b=$('real').ge
   else if(R.inside){cam.position.set(r.w/2,Math.min(1.6,ceilAt(r,r.w*50,r.l*100-15)/100-.15),r.l-.15);cam.rotation.set(R.pitch,R.yaw,0,'YXZ')}
   else if(r.ext){const d=Math.max(r.w,r.l,r.h)*1.9*R.zoom*Math.max(1,.95/cam.aspect);cam.position.set(r.w/2+d*Math.sin(R.az)*Math.cos(R.el),1+d*Math.sin(R.el),r.l/2+d*Math.cos(R.az)*Math.cos(R.el));cam.lookAt(r.w/2,r.h*.35,r.l/2)}
   else{const d=Math.max(r.w,r.l,r.h)*1.75*R.zoom;cam.position.set(r.w/2+d*Math.sin(R.az)*Math.cos(R.el),.6+d*Math.sin(R.el),r.l/2+d*Math.cos(R.az)*Math.cos(R.el));cam.lookAt(r.w/2,.6,r.l/2)}
-  R.ceil.visible=R.inside;const v=new THREE.Vector3(),n=new THREE.Vector3();const q_=new THREE.Quaternion(),p_=new THREE.Vector3();R.walls.forEach(g=>{n.set(0,0,1).applyQuaternion(g.getWorldQuaternion(q_));v.copy(cam.position).sub(g.getWorldPosition(p_));g.visible=R.inside||v.dot(n)>0});$('rmode').hidden=!!R.dims;
+  R.ceil.visible=R.inside;const v=new THREE.Vector3(),n=new THREE.Vector3();const q_=new THREE.Quaternion(),p_=new THREE.Vector3();R.walls.forEach(g=>{n.set(0,0,1).applyQuaternion(g.getWorldQuaternion(q_));v.copy(cam.position).sub(g.getWorldPosition(p_));g.visible=($('serviceWalls')?.checked??true)&&(R.inside||v.dot(n)>0)});$('rmode').hidden=!!R.dims;
   R.stubs.forEach(o=>o.visible=false);R.opens.forEach((o,k)=>o.visible=R.walls[k].visible);
   R.ren.render(R.sc,cam);$('rmode').textContent=R.inside?'Ver desde fuera':'Ver desde dentro'}
-function closeReal(){if(!R)return;R.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.ren.dispose();R.ren.forceContextLoss();R.ren.domElement.remove();R=null;$('real').hidden=true}
+function closeReal(){$('servicePanel')?.remove();if(!R)return;R.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.ren.dispose();R.ren.forceContextLoss();R.ren.domElement.remove();R=null;$('real').hidden=true}
 function openReal(house){house=house===true;closeReal();if(house&&!EXTERIOR&&!S.rooms.some(r=>r.level===lvl))return;$('real').hidden=false;let ren;
   try{ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){$('real').hidden=true;$('hint').textContent='Este equipo no permite gráficos 3D (WebGL).';return}
   ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1;
@@ -2419,6 +2420,9 @@ mInit();
 const EL='Electricidad',FO='Fontanería y calefacción',NET='Red y datos',HV='Climatización y ventilación',
 // tipo: [nombre, grupo, altura cm (null=techo), €/ud. de ejemplo, color, dibujo, texto]
 PT={
+  paso:['Paso','Rutas',0,0,'#38628a','','P'],
+  subida:['Subida','Rutas',0,0,'#38628a','','↑'],
+  bloqueo:['Bloqueo','Rutas',0,0,'#932e31','','×'],
   enc:['Enchufe',EL,30,8,'#c0392b','M-8 3A8 8 0 0 1 8 3M-9 3H9M0 -5V-10'],
   enc2:['Enchufe doble',EL,30,14,'#c0392b','M-8 4A8 8 0 0 1 8 4M-9 4H9M-3 -3V-10M3 -3V-10'],
   int:['Interruptor',EL,110,9,'#6a3d9a','M-7 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M-2 3L6 -8L10 -5'],
@@ -2452,9 +2456,16 @@ hasH=v=>v!==null&&v!==''&&Number.isFinite(+v);
 // --- datos: clean() rehace las habitaciones, así que se pasan a mano (mismo orden) ---
 function sanIns(a){if(!a||typeof a!=='object')return undefined;
   const p=(Array.isArray(a.p)?a.p:[]).filter(q=>q&&Object.hasOwn(PT,q.t)).slice(0,400).map(q=>({id:okId(q.id),t:q.t,
+    owner:typeof q.owner==='string'&&/^[a-z0-9]{1,12}$/.test(q.owner)?q.owner:undefined,
+    anchor:Array.isArray(q.anchor)&&q.anchor.length===2&&q.anchor.every(Number.isFinite)?q.anchor:undefined,
+    route:['on','off'].includes(q.route)?q.route:undefined,
+    diameter:q.diameter==null?undefined:num(q.diameter,.1,200,2),
+    routeId:typeof q.routeId==='string'&&/^[a-z0-9]{1,12}$/.test(q.routeId)?q.routeId:undefined,
+    slab:q.t==='subida'?num(q.slab,0,200,0):undefined,
+    branch:Number.isInteger(q.branch)&&q.branch>1&&q.branch<=999?q.branch:undefined,
     circuit:typeof q.circuit==='string'&&/^(C([1-9]|1[0-3])|Otro)$/.test(q.circuit)?q.circuit:undefined,
     watts:typeof q.watts==='number'&&Number.isFinite(q.watts)&&q.watts>=0?q.watts:undefined,x:num(q.x,0,2000,0),y:num(q.y,0,2000,0),z:hasH(q.z)?num(q.z,0,600,0):null}));
-  const c=(Array.isArray(a.c)?a.c:[]).filter(l=>l&&Object.hasOwn(LN,l.k)&&Array.isArray(l.pts)).slice(0,200).map(l=>({id:okId(l.id),k:l.k,
+  const c=(Array.isArray(a.c)?a.c:[]).filter(l=>l&&!l.managed&&Object.hasOwn(LN,l.k)&&Array.isArray(l.pts)).slice(0,200).map(l=>({id:okId(l.id),k:l.k,...(l.fixedRise===true?{fixedRise:true,dz0:num(l.dz0,-2000,2000,0),dz1:num(l.dz1,-2000,2000,0)}:{}),diameter:l.diameter==null?undefined:num(l.diameter,.1,200,2),
     ...(l.auto===true&&typeof l.from==='string'&&typeof l.to==='string'?{auto:true,from:l.from,to:l.to}:{} ),h:hasH(l.h)?num(l.h,0,600,0):null,
     pts:l.pts.filter(Array.isArray).slice(0,100).map(v=>[num(v[0],0,2000,0),num(v[1],0,2000,0)])})).filter(l=>l.pts.length>1);
   const ids=new Set(p.map(q=>q.id));
@@ -2470,9 +2481,11 @@ const active=()=>on&&view===2,P=r=>r.ins?.p||[],C=r=>r.ins?.c||[],
   store=r=>r.ins||(r.ins={p:[],c:[]}),
   zOf=(q,r)=>q.z??Math.round(ceilAt(r,q.x,q.y)),
   runZ=(l,r,x,y)=>l.h??ceilAt(r,x,y),
-  linked=(r,v)=>P(r).filter(q=>Math.hypot(q.x-v[0],q.y-v[1])<1);
+  linked=(r,v)=>P(r).filter(q=>!routeControl(q.t)&&Math.hypot(q.x-v[0],q.y-v[1])<1);
 // metros de un tramo: recorrido en planta más las bajadas/subidas hasta cada punto que toca
-function runLen(l,r){let s=0;l.pts.forEach((v,n)=>{if(n)s+=Math.hypot(v[0]-l.pts[n-1][0],v[1]-l.pts[n-1][1]);
+function runLen(l,r){
+  if(l.managed||l.fixedRise)return (horizontal(l.pts)+Math.abs(l.dz0)+Math.abs(l.dz1))/100;
+  let s=0;l.pts.forEach((v,n)=>{if(n)s+=Math.hypot(v[0]-l.pts[n-1][0],v[1]-l.pts[n-1][1]);
     const q=linked(r,v);if(q.length){const z=runZ(l,r,v[0],v[1]),d=Math.max(...q.map(q=>Math.abs(z-zOf(q,r))));s+=n&&n<l.pts.length-1?2*d:d}});
   return s/100}
 const mt=v=>v.toFixed(1).replace('.',',')+' m';
@@ -2485,7 +2498,7 @@ needs=()=>{const L=needs0(),{p,c}=totals(S.rooms);
     const old=L.find(m=>m.k===k);if(old){old.q+=q;old.miss=Math.round(Math.max(0,old.q-old.have)*100)/100;old.cost=old.miss*old.price}
     else L.push({k,pk:k,group,name,unit,q,def,price,have,miss,cost:miss*price})};
   let n=0,m=0;
-  for(const [t,d] of Object.entries(PT))if(p[t]){row('i:'+t,d[1],d[0],'ud.',p[t],d[3]);n+=p[t]}
+  for(const [t,d] of Object.entries(PT))if(p[t]&&!routeControl(t)){row('i:'+t,d[1],d[0],'ud.',p[t],d[3]);n+=p[t]}
   for(const [k,d] of Object.entries(LN))if(c[k]){row('ic:'+k,d[1],d[0]+' (+10 % de margen)','m',Math.ceil(c[k]*1.1-1e-9),d[3]);m+=c[k]}
   if(S.labor){row('l:ipoint','Mano de obra','Instalar puntos de electricidad, agua, datos y clima','ud.',n,35);row('l:irun','Mano de obra','Instalar recorridos de cables, tuberías y conductos','m',Math.ceil(m-1e-9),6)}
   return L};
@@ -2511,9 +2524,14 @@ function layer(){const r=room(),p=$('plan'),vb=p.viewBox.baseVal;
     return txt((l.pts[k][0]+l.pts[k-1][0])/2,(l.pts[k][1]+l.pts[k-1][1])/2-6,mt(runLen(l,r)),LN[l.k][4])};
   for(const l of C(r))g+=line(l,l.id===sel);
   if(cotas)for(const l of C(r))g+=label(l);
+  for(const q of P(r))if(q.t==='bloqueo')g+='<rect x="'+(q.x-25)+'" y="'+(q.y-25)+'" width="50" height="50" fill="#aa202033" stroke="#932e31" stroke-dasharray="4 3"/>';
   for(const q of P(r))g+=`<g transform="translate(${q.x} ${q.y})">${q.id===sel?'<circle r="21" fill="#e0521d55" stroke="#e0521d" stroke-width="3"/>':''}${glyph(q.t)}${cotas?txt(0,26,q.z==null&&PT[q.t][2]==null?'techo':Math.round(zOf(q,r))+' cm','#222'):''}</g>`;
   const s=C(r).find(l=>l.id===sel);if(s)g+=s.pts.map(v=>`<circle cx="${v[0]}" cy="${v[1]}" r="${px(p,7)}" fill="#fff" stroke="#e0521d" stroke-width="${px(p,3)}"/>`).join('');
   if(draft){g+=(draft.pts.length>1?line(draft,false)+label(draft):'')+draft.pts.map(v=>`<circle cx="${v[0]}" cy="${v[1]}" r="${px(p,6)}" fill="${LN[draft.k][4]}"/>`).join('')}
+  if(selectedConflict?.r===r){
+    const [x,y]=selectedConflict.pos;
+    g+='<g id="conflict2d" stroke="#cf2828" stroke-width="3" fill="none"><circle cx="'+x+'" cy="'+y+'" r="20"/><circle cx="'+x+'" cy="'+y+'" r="6"/></g>';
+  }
   p.insertAdjacentHTML('beforeend',`<g id="inslayer">${g}</g>`)}
 const plan0=drawPlan;
 drawPlan=()=>{plan0();$('plan').classList.toggle('insplan',active());if(active())layer()};
@@ -2521,15 +2539,22 @@ drawPlan=()=>{plan0();$('plan').classList.toggle('insplan',active());if(active()
 // --- acciones ---
 function finish(){const d=draft;draft=null;if(!d||d.pts.length<2)return;const r=S.rooms.find(r=>r.id===d.room);if(!r)return;store(r).c.push({id:d.id,k:d.k,h:d.h,pts:d.pts});sel=d.id}
 function setMode(m){finish();mode=m;if(m!=='move')sel=null;render()}
-function toggle(v){if(v===on)return;if(!v)finish();if(v)syncDetectedPoints();on=v;mode='move';sel=null;drag=null;
+function toggle(v){if(v===on)return;selectedConflict=null;if(!v)finish();if(v){S.servicesEnabled=true;syncDetectedPoints()}on=v;mode='move';sel=null;drag=null;
   if(on){tool=null;ruler=null;selId=null;if(typeof multi!=='undefined'){multi=false;msel.clear();}
     for(const id of ['dsnbtn','dsabtn'])if($(id)?.className==='on')$(id).click()}
   render()}
-function removeSel(){const r=room();if(!r.ins||!sel)return;r.ins.p=r.ins.p.filter(q=>q.id!==sel);r.ins.c=r.ins.c.filter(l=>l.id!==sel&&!(l.auto&&(l.from===sel||l.to===sel)));sel=null;render()}
+function removeSel(){const r=room();if(!r.ins||!sel)return;
+  const removed=P(r).find(q=>q.id===sel);
+  if(removed?.owner){
+    const owner=r.items.find(i=>i.serviceKey===removed.owner);
+    if(owner)owner.declined=[...new Set([...(owner.declined||[]),removed.t])];
+  }
+  const line=C(r).find(l=>l.id===sel);if(line?.managed)freezeRoute(line.managed,true);
+  r.ins.p=r.ins.p.filter(q=>q.id!==sel);r.ins.c=r.ins.c.filter(l=>l.id!==sel&&!(l.auto&&(l.from===sel||l.to===sel)));sel=null;render()}
 const m5=v=>Math.round(v/5)*5,inside=(x,y,r)=>[Math.max(0,Math.min(r.w*100,x)),Math.max(0,Math.min(r.l*100,y))];
 const nearest=(list,a,max)=>{let best=null,bd=max;for(const q of list){const d=Math.hypot(q.x-a.x,q.y-a.y);if(d<bd){bd=d;best=q}}return best};
 function segDist(a,u,v){const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((a.x-u[0])*dx+(a.y-u[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a.x-u[0]-t*dx,a.y-u[1]-t*dy)}
-function down(e){if(!active())return;e.stopImmediatePropagation();e.preventDefault();if(e.button||drag)return;
+function down(e){if(!active())return;selectedConflict=null;e.stopImmediatePropagation();e.preventDefault();if(e.button||drag)return;
   const p=$('plan'),r=room(),a=at(e),W=r.w*100,L=r.l*100,inRoom=a.x>=-20&&a.y>=-20&&a.x<=W+20&&a.y<=L+20;
   if(document.activeElement?.closest('#inssel'))document.activeElement.blur();
   if(mode==='move'){const s=C(r).find(l=>l.id===sel),vi=s?s.pts.findIndex(v=>Math.hypot(v[0]-a.x,v[1]-a.y)<px(p,18)):-1,q=nearest(P(r),a,Math.max(40,px(p,40)));
@@ -2556,7 +2581,7 @@ function place_(a,r){const p=$('plan');
 function move(e){if(!drag||e.pointerId!==drag.pid)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;drag.moved=true;
   const r=room(),a=at(e),[x,y]=inside(m5(a.x),m5(a.y),r);
   if(drag.q){drag.q.x=x;drag.q.y=y;for(const v of drag.ends){v[0]=x;v[1]=y}}
-  else if(drag.s){const q=nearest(P(r),a,Math.max(12,px($('plan'),16))),v=drag.s.pts[drag.vi];v[0]=q?q.x:x;v[1]=q?q.y:y}
+  else if(drag.s){if(drag.s.managed){freezeRoute(drag.s.managed,false);sel=drag.s.id}const q=nearest(P(r),a,Math.max(12,px($('plan'),16))),v=drag.s.pts[drag.vi];v[0]=q?q.x:x;v[1]=q?q.y:y}
   drawPlan()}
 function up(e){if(!drag||e.pointerId!==drag.pid)return;drag=null;render()}
 
@@ -2602,6 +2627,7 @@ function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
     pts=g=>Object.entries(PT).filter(([,d])=>d[1]===g).map(([t,d])=>btn(t,icon(t),d[0])).join('');
   b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button data-m="exit">✕ Salir de luz y agua</button></div>
     <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div><div><b>Red RJ45</b>${pts(NET)}</div><div><b>Climatización</b>${pts(HV)}</div>
+    <div><b>Rutas</b>${pts('Rutas')}</div>
     <div><b>Líneas</b>${Object.entries(LN).map(([k,d])=>btn('c:'+k,lineIcon(k),SHORT[k])).join('')}</div>`;
   [...b.children].forEach((c,n)=>c.scrollLeft=scroll[n]||0)}
 function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r).find(l=>l.id===sel),close='<button class="insdel" data-a="del">🗑 Quitar</button>';
@@ -2609,20 +2635,28 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
   else if(q)b.innerHTML=`${icon(q.t)}<b>${PT[q.t][0]}</b><label>X (cm)<input id="insx" type="number" min="0" max="${Math.round(r.w*100)}" step="1" value="${Math.round(q.x)}"></label><label>Y (cm)<input id="insy" type="number" min="0" max="${Math.round(r.l*100)}" step="1" value="${Math.round(q.y)}"></label><label>Altura (cm)<input id="insz" type="number" min="0" max="600" step="1" value="${Math.round(zOf(q,r))}" style="width:74px"></label>${close}`;
   else if(l)b.innerHTML=`${lineIcon(l.k)}<b>${LN[l.k][0]}: ${mt(runLen(l,r))}</b><label style="display:flex;gap:4px;align-items:center">Va a (cm del suelo)<input id="insh" type="number" min="0" max="600" step="5" value="${l.h??''}" placeholder="techo" style="width:74px"></label>${close}`;
   b.hidden=!active()||!(draft||q||l);
+  if(q?.t==='subida'){
+    b.insertAdjacentHTML('beforeend','<label>Forjado (cm)<input type="number" id="slab" min="0" max="200" value="'+(q.slab||0)+'"></label>');
+    $('slab').onchange=e=>{q.slab=num(e.target.value,0,200,0);render()};
+  }
   if($('insx'))$('insx').onchange=e=>{q.x=inside(num(e.target.value,0,r.w*100,q.x),q.y,r)[0];render()};
   if($('insy'))$('insy').onchange=e=>{q.y=inside(q.x,num(e.target.value,0,r.l*100,q.y),r)[1];render()};
   if($('insz'))$('insz').onchange=e=>{if(e.target.value!=='')q.z=num(e.target.value,0,600,q.z);render()};
-  if($('insh'))$('insh').onchange=e=>{l.h=e.target.value===''?null:num(e.target.value,0,600,0);render()}}
+  if($('insh'))$('insh').onchange=e=>{if(l.managed){freezeRoute(l.managed,false);sel=l.id}l.h=e.target.value===''?null:num(e.target.value,0,600,0);render()}}
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_enchufe','x_interruptor','x_toma_tv','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Generar trazados sugeridos</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="ins3d">Vista 3D instalaciones</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
   const detected=detectedServices(r);
   if(detected.electric.length||detected.water.items.length||detected.hvac.length||detected.data.length){$('insright').insertAdjacentHTML('beforeend',`<section><h2>Conexiones detectadas en los aparatos</h2><p class="note">Se proponen puntos editables al abrir el editor. Revisa su posición y dibuja los recorridos; no se dimensionan circuitos ni tuberías.</p>${detected.electric.length?`<b>Electricidad</b><ul class="inslist">${detected.electric.map(q=>`<li><span>${esc(q.name)}</span><small>${esc(q.need)}</small></li>`).join('')}</ul>`:''}${detected.water.items.length?`<b>Agua y desagüe</b><ul class="inslist">${detected.water.items.map(q=>`<li><span>${esc(q.name)}</span><small>AF ${q.cold} · AC ${q.hot} · desagüe ${q.drain}</small></li>`).join('')}</ul>`:''}${detected.data.length?`<b>Telecomunicaciones</b><ul class="inslist">${detected.data.map(q=>`<li><span>${esc(q.name)}</span><small>Toma RJ45 / TV a revisar</small></li>`).join('')}</ul>`:''}${detected.hvac.length?`<b>Climatización y ventilación</b><ul class="inslist">${detected.hvac.map(q=>`<li><span>${esc(q.name)}</span><small>Unidad / punto de servicio y evacuación de condensados a revisar</small></li>`).join('')}</ul>`:''}<p class="note">La sincronización crea símbolos orientativos cerca de los equipos; no los conecta automáticamente.</p></section>`)}
-  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insdossier').onclick=printDossier;$('inscircuits').onclick=printCircuits;$('insreview').onclick=printInterferences;$('inswhole').onclick=printWholeInstallations;$('ins3d').onclick=printInstallation3D;$('inscsv').onclick=exportInsCSV;$('insbud').onclick=()=>{finish();view=5;render()}}
+  if(r.items.some(i=>i.declined?.length)){
+    $('insright').insertAdjacentHTML('beforeend','<button id="recoverIns">Recuperar sugerencias descartadas en esta estancia</button>');
+    $('recoverIns').onclick=()=>{for(const i of r.items)delete i.declined;syncDetectedPoints();render()};
+  }
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insdossier').onclick=printDossier;$('inscircuits').onclick=printCircuits;$('insreview').onclick=printInterferences;$('inswhole').onclick=printWholeInstallations;$('insmodel').onclick=()=>installationScene();$('ins3d').onclick=printInstallation3D;$('inscsv').onclick=exportInsCSV;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -2639,23 +2673,178 @@ function planShot(r){const old={cur:S.cur,sel,draft,cam:cams[2],selId,ruler};let
   svg.querySelectorAll('.rh,defs,.grip').forEach(e=>e.remove());svg.querySelectorAll('[fill^="url("]').forEach(e=>e.setAttribute('fill','none'));
   svg.removeAttribute('id');svg.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));svg.setAttribute('class','insplano');return svg.outerHTML}
 function printWholeInstallations(){
- finish();place();const groups=[EL,FO,NET,HV],levels=[...new Set(S.rooms.map(r=>r.level))];
+ finish();place();const proposals=routeList(true),groups=[EL,FO,NET,HV],levels=[...new Set(S.rooms.map(r=>r.level))];
  const sections=levels.flatMap(level=>groups.map(g=>{const rooms=S.rooms.filter(r=>r.level===level);if(!rooms.length)return '';const xs=rooms.flatMap(r=>[r.px,r.px+r.w*100]),ys=rooms.flatMap(r=>[r.py,r.py+r.l*100]);const vb=[Math.min(...xs)-40,Math.min(...ys)-40,Math.max(...xs)-Math.min(...xs)+80,Math.max(...ys)-Math.min(...ys)+80].join(' ');
  const body=rooms.map(r=>'<g transform="translate('+r.px+' '+r.py+')"><rect width="'+r.w*100+'" height="'+r.l*100+'" fill="#fff" stroke="#777" stroke-width="3"/><text x="10" y="24" font-size="16" fill="#222">'+esc(r.name)+'</text>'+C(r).filter(l=>LN[l.k]?.[1]===g).map(l=>'<polyline points="'+l.pts.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="'+LN[l.k][4]+'" stroke-width="4"/>').join('')+P(r).filter(q=>PT[q.t]?.[1]===g).map(q=>'<g transform="translate('+q.x+' '+q.y+')">'+glyph(q.t)+'</g>').join('')+'</g>').join('');
- const sources={enc:['cuadro','fuerza'],enc2:['cuadro','fuerza'],techo:['cuadro','luz'],aplique:['cuadro','luz'],fria:['entrada','tfria'],caliente:['caldera','tcal'],desague:['bajante','tdes'],rj45:['router','red'],split:['unidadext','refrigerante']};
- const all=rooms.flatMap(r=>P(r).map(q=>({r,q,x:r.px+q.x,y:r.py+q.y})));let links='',table='';
- for(const b of all){const rule=sources[b.q.t];if(!rule||LN[rule[1]][1]!==g)continue;if(C(b.r).some(l=>l.k===rule[1]&&l.pts.some(v=>Math.hypot(v[0]-b.q.x,v[1]-b.q.y)<1)))continue;const a=all.filter(a=>a.q.t===rule[0]).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y))[0];if(!a||a.r===b.r)continue;links+='<path d="M'+a.x+' '+a.y+' L'+b.x+' '+a.y+' L'+b.x+' '+b.y+'" fill="none" stroke="'+LN[rule[1]][4]+'" stroke-width="3" stroke-dasharray="9 6"/>';table+='<tr><td>'+esc(a.r.name)+' → '+esc(b.r.name)+'</td><td>'+esc(PT[b.q.t][0])+'</td><td>'+mt((Math.abs(a.x-b.x)+Math.abs(a.y-b.y))/100)+'</td></tr>'}
- return '<section><h2>'+esc(g)+' · '+esc(LEVELS[level]||String(level))+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" style="width:100%;max-height:70vh">'+body+links+'</svg><p>Líneas discontinuas: propuestas entre estancias de la misma planta. No verifican muros, pasos ni obstáculos; no se suman al presupuesto.</p><table><tr><th>Origen y destino</th><th>Punto</th><th>Longitud horizontal propuesta</th></tr>'+table+'</table></section>';
+ let links='',table='';
+ for(const {r,q,path} of proposals){
+   if(!path||LN[path.k][1]!==g)continue;
+   if(q.route!=='on')for(const part of path.parts)if(part.r.level===level)
+     links+='<polyline points="'+part.pts.map(([x,y])=>(x+part.r.px)+','+(y+part.r.py)).join(' ')+'" fill="none" stroke="'+LN[path.k][4]+'" stroke-width="3" stroke-dasharray="9 6"/>';
+   if(r.level!==level)continue;
+   table+='<tr><td>'+esc(path.source.r.name)+' → '+esc(r.name)+'</td><td>'+esc(PT[q.t][0])+'</td><td>'+mt(path.cm/100)+(q.route==='on'?' · aceptada':' · propuesta')+'</td></tr>';
+ }
+ return '<section><h2>'+esc(g)+' · '+esc(LEVELS[level]||String(level))+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" style="width:100%;max-height:70vh">'+body+links+'</svg><p>Las propuestas discontinuas no se presupuestan hasta aceptarlas. Los pasos indicados deben revisarse en obra.</p><table><tr><th>Origen y destino</th><th>Punto</th><th>Longitud total</th></tr>'+table+'</table></section>';
  })).join('');insReport(sections);
 }
-function interferenceRows(){
+function planCrossings(){
  const hits=[];for(const r of S.rooms){const lines=C(r);for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){const a=lines[i],b=lines[j];if(LN[a.k]?.[1]===LN[b.k]?.[1])continue;
  for(let m=1;m<a.pts.length;m++)for(let n=1;n<b.pts.length;n++){const p=a.pts[m-1],q=a.pts[m],u=b.pts[n-1],v=b.pts[n],dx=q[0]-p[0],dy=q[1]-p[1],ex=v[0]-u[0],ey=v[1]-u[1],det=dx*ey-dy*ex;if(Math.abs(det)<1e-8)continue;const t=((u[0]-p[0])*ey-(u[1]-p[1])*ex)/det,k=((u[0]-p[0])*dy-(u[1]-p[1])*dx)/det;if(t<0||t>1||k<0||k>1)continue;const x=p[0]+t*dx,y=p[1]+t*dy,z1=runZ(a,r,x,y),z2=runZ(b,r,x,y);hits.push({room:r.name,a:LN[a.k][0],b:LN[b.k][0],x,y,d:Math.abs(z1-z2)})}
  }}return hits;
 }
-function interferenceSection(){const h=interferenceRows();return '<section><h2>Revisión de cruces entre instalaciones</h2><p>'+h.length+' cruces en planta. Diferencia vertical de 10 cm o menos: aviso geométrico orientativo, no distancia reglamentaria. No analiza diámetros, tramos paralelos ni obstáculos.</p><table><tr><th>Estancia</th><th>Instalaciones</th><th>X / Y (cm)</th><th>Separación vertical</th></tr>'+h.map(q=>'<tr><td>'+esc(q.room)+'</td><td>'+esc(q.a)+' / '+esc(q.b)+'</td><td>'+Math.round(q.x)+' / '+Math.round(q.y)+'</td><td>'+Math.round(q.d)+' cm '+(q.d<=10?'· Revisar':'· Cruce en planta')+'</td></tr>').join('')+'</table></section>'}
+function crossingSection(){const h=planCrossings();return '<section><h2>Cruces proyectados en planta</h2><p>'+h.length+' cruces en planta. Diferencia vertical de 10 cm o menos: aviso geométrico orientativo, no distancia reglamentaria. No analiza diámetros, tramos paralelos ni obstáculos.</p><table><tr><th>Estancia</th><th>Instalaciones</th><th>X / Y (cm)</th><th>Separación vertical</th></tr>'+h.map(q=>'<tr><td>'+esc(q.room)+'</td><td>'+esc(q.a)+' / '+esc(q.b)+'</td><td>'+Math.round(q.x)+' / '+Math.round(q.y)+'</td><td>'+Math.round(q.d)+' cm '+(q.d<=10?'· Revisar':'· Cruce en planta')+'</td></tr>').join('')+'</table></section>'}
 function insReport(html){finish();closeSheet();document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div>'+html+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
-function printInterferences(){finish();insReport(interferenceSection())}
+// Distancia mínima entre dos segmentos 3D finitos, incluidos tramos paralelos.
+function nearSegments(a,b,c,d){
+ const diff=(p,q)=>p.map((x,i)=>x-q[i]),dot=(p,q)=>p.reduce((s,x,i)=>s+x*q[i],0);
+ const u=diff(b,a),v=diff(d,c),w=diff(a,c);
+ const A=dot(u,u),B=dot(u,v),C=dot(v,v),D=dot(u,w),E=dot(v,w),det=A*C-B*B;
+ let best={distance:Infinity};
+ function test(s,t){
+   const x=a.map((n,i)=>n+u[i]*Math.min(1,Math.max(0,s)));
+   const y=c.map((n,i)=>n+v[i]*Math.min(1,Math.max(0,t)));
+   const distance=Math.hypot(...diff(x,y));
+   if(distance<best.distance)best={distance,x,y,parallel:det<=1e-10*A*C};
+ }
+ if(det>1e-10*A*C){
+   const s=(B*E-C*D)/det,t=(A*E-B*D)/det;
+   if(s>=0&&s<=1&&t>=0&&t<=1)test(s,t);
+ }
+ for(const i of [0,1]){test(i,C?(E+B*i)/C:0);test(A?(B*i-D)/A:0,i)}
+ return best;
+}
+function interferenceRows(){
+ const hits=[];
+ for(const r of S.rooms){
+   const lines=C(r).map(l=>({l,segs:segments3D(r,l)}));
+   for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+     const {l:a,segs:sa}=lines[i],{l:b,segs:sb}=lines[j];
+     if(a.managed&&a.managed===b.managed)continue;
+     const radius=(displayDiameter(a)+displayDiameter(b))/2;
+     let closest=null;
+     for(const [p,q] of sa)for(const [u,v] of sb){
+       if(p.some((n,k)=>Math.max(n,q[k])+radius+10<Math.min(u[k],v[k])||Math.min(n,q[k])-radius-10>Math.max(u[k],v[k])))continue;
+       const t=nearSegments(p,q,u,v);
+       if(t.distance>radius+10)continue;
+       const joint=a.k===b.k&&t.distance<.001&&[p,q].some(x=>[u,v].some(y=>x.every((z,k)=>Math.abs(z-y[k])<.001)));
+       if(joint&&(!t.parallel||!p.some((n,k)=>Math.min(Math.max(n,q[k]),Math.max(u[k],v[k]))-Math.max(Math.min(n,q[k]),Math.min(u[k],v[k]))>.001)))continue;
+       if(!closest||t.distance<closest.distance)closest=t;
+     }
+     if(!closest)continue;
+     const pos=closest.x.map((x,k)=>(x+closest.y[k])/2),gap=closest.distance-radius;
+     hits.push({r,a,b,pos,gap,kind:gap<=0?'Posible colisión':'Proximidad',parallel:closest.parallel});
+   }
+ }
+ return hits.sort((a,b)=>a.gap-b.gap);
+}
+function interferenceSection(edit=false){
+ const h=interferenceRows(),fmt=v=>v.toFixed(1).replace('.',',');
+ const rows=h.map(({r,a,b,pos,gap,kind,parallel},i)=>'<tr><td><strong style="color:'+(gap<=0?'#9b2518':'#855500')+'">'+kind+'</strong>'+(parallel?' · paralelos':'')+'<br>'+esc(r.name)+' · '+esc(LEVELS[r.level]||String(r.level))+'</td><td>'+esc(LN[a.k][0]+' #'+a.id)+'<br>'+esc(LN[b.k][0]+' #'+b.id)+'</td><td>'+pos.map(fmt).join(' / ')+'</td><td>'+fmt(gap)+' cm<br>'+(parallel?'Separar recorridos':'Revisar alturas o desviar el trazado')+(edit?'<br><button data-locate="'+i+'">Plano</button> <button data-spatial="'+i+'">3D</button>':'')+'</td></tr>').join('');
+ return '<section><h2>Interferencias geométricas · '+h.length+'</h2><p>Se indica la menor holgura por pareja de líneas de una estancia. Se restan los radios gráficos a la distancia entre ejes. Una holgura negativa indica solape. El filtro de 10 cm es visual, sin carácter reglamentario. Diámetros iniciales de dibujo: 2 cm, desagüe 8 cm, ventilación 16 cm y conducto 20 cm. Edítalos en 3D. No se verifican uniones, aislamiento, encuentros entre estancias ni estructura.</p><table><tr><th>Aviso y lugar</th><th>Tramos</th><th>X / Y / Z (cm)</th><th>Holgura y revisión</th></tr>'+rows+'</table></section>';
+}
+let selectedConflict=null;
+function printInterferences(){
+ finish();const hits=interferenceRows();insReport(interferenceSection(true)+crossingSection());
+ $('insprint').addEventListener('click',e=>{
+   const d=e.target.dataset,hit=hits[d.locate??d.spatial];if(!hit)return;
+   closeSheet();S.cur=hit.r.id;selectedConflict=hit;render();
+   if(d.spatial!==undefined)installationScene(hit.r.level,{walls:false,hit});
+ });
+}
+
+// Coordenadas locales en centímetros para dibujo y comprobaciones geométricas.
+function segments3D(r,l){
+ const pts=l.pts.map(([x,y])=>[x,y,runZ(l,r,x,y)]),out=[];
+ const add=(a,b)=>{if(a.some((v,i)=>Math.abs(v-b[i])>.0001))out.push([a,b])};
+ pts.forEach((v,i)=>{
+   if(i)add(pts[i-1],v);
+   const [x,y,z]=v;
+   if(l.managed||l.fixedRise){
+     const delta=i===0?l.dz0:i===pts.length-1?l.dz1:0;
+     if(delta)add(v,[x,y,z+delta]);
+   }else for(const q of linked(r,v))add(v,[x,y,zOf(q,r)]);
+ });
+ return out;
+}
+const serviceLayer=k=>['tdes','descond'].includes(k)?'Saneamiento':['vent','conducto','extractor','rejilla','desague','bajante','condensados'].includes(k)?(['desague','bajante','condensados'].includes(k)?'Saneamiento':'Ventilación'):(LN[k]||PT[k])[1];
+const displayDiameter=l=>l.diameter||({vent:16,conducto:20,tdes:8}[l.k]||2);
+function installationScene(level=room().level,settings={}){
+ finish();closeSheet();place();
+ const old=lvl;lvl=level;
+ try{openReal(true)}finally{lvl=old}
+ if(!R)return;
+ const scene=R,canvas=R.ren.domElement,{x0,z0}=R.dims;
+ const panel=document.createElement('div');panel.id='servicePanel';
+ panel.style.cssText='position:absolute;bottom:8px;left:8px;right:8px;background:#fffef9f5;color:#233936;padding:10px;border-radius:12px;max-height:38%;overflow:auto;box-shadow:0 2px 14px #0002;font-size:13px';
+ $('real').append(panel);
+ const hidden=settings.hidden||new Set(),layers=new Map(),objects=[];
+ function add(mesh,name,r,q,l){
+   if(!layers.has(name)){const group=new THREE.Group();group.visible=!hidden.has(name);layers.set(name,group);R.sc.add(group)}
+   mesh.userData={r,q,l,layer:name};objects.push(mesh);layers.get(name).add(mesh);
+ }
+ const material=color=>new THREE.MeshBasicMaterial({color,toneMapped:false});
+ for(const r of S.rooms.filter(r=>r.level===level)){
+   const v=([x,y,z])=>new THREE.Vector3((r.px+x)/100-x0,z/100,(r.py+y)/100-z0);
+   for(const l of C(r))for(const [a,b] of segments3D(r,l)){
+     const A=v(a),B=v(b),dir=B.clone().sub(A),radius=displayDiameter(l)/200;
+     const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,dir.length(),12),material(LN[l.k][4]));
+     mesh.position.copy(A).lerp(B,.5);
+     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+     add(mesh,serviceLayer(l.k),r,null,l);
+   }
+   for(const q of P(r)){
+     if(routeControl(q.t))continue;
+     const mesh=new THREE.Mesh(q.t==='cuadro'?new THREE.BoxGeometry(.36,.48,.12):new THREE.SphereGeometry(.067,14,10),material(PT[q.t][4]));
+     mesh.position.copy(v([q.x,q.y,zOf(q,r)]));add(mesh,serviceLayer(q.t),r,q,null);
+   }
+ }
+ if(settings.hit){
+   const {r,pos:[x,y,z]}=settings.hit;
+   const marker=new THREE.Mesh(new THREE.SphereGeometry(.15,18,12),new THREE.MeshBasicMaterial({color:0xff2828,wireframe:true,depthTest:false}));
+   marker.position.set((r.px+x)/100-x0,z/100,(r.py+y)/100-z0);marker.renderOrder=999;R.sc.add(marker);
+ }
+ const levels=[...new Set(S.rooms.map(r=>r.level))].sort((a,b)=>a-b);
+ panel.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select id="serviceFloor" aria-label="Planta">'+levels.map(n=>'<option value="'+n+'" '+(n===level?'selected':'')+'>'+esc(LEVELS[n]||'Planta '+n)+'</option>').join('')+'</select><label><input id="serviceWalls" type="checkbox" checked> Paredes</label>'+[...layers.keys()].map((name,i)=>'<label><input type="checkbox" data-layer="'+i+'" '+(hidden.has(name)?'':'checked')+'> '+esc(name)+'</label>').join('')+'</div><div id="serviceInfo" style="margin-top:5px">'+(objects.length?'Selecciona un punto o tramo para editarlo. Diámetros gráficos orientativos.':'Sin instalaciones en esta planta.')+'</div>';
+ $('serviceFloor').onchange=e=>installationScene(+e.target.value,{hidden});
+ panel.querySelectorAll('[data-layer]').forEach(t=>t.onchange=()=>{
+   const [name,g]=[...layers][+t.dataset.layer];g.visible=t.checked;
+   if(t.checked)hidden.delete(name);else hidden.add(name);
+   drawReal();
+ });
+ $('serviceWalls').checked=settings.walls??true;
+ $('serviceWalls').onchange=drawReal;
+ if(settings.camera)Object.assign(scene,settings.camera);
+ const rebuild=()=>{
+   const {az,el,zoom}=scene,walls=$('serviceWalls').checked;
+   closeReal();render();installationScene(level,{hidden,walls,camera:{az,el,zoom}});
+ };
+ let start;
+ canvas.addEventListener('pointerdown',e=>start=[e.clientX,e.clientY]);
+ canvas.addEventListener('pointerup',e=>{
+   if(!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;
+   const box=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
+   ray.setFromCamera({x:(e.clientX-box.left)/box.width*2-1,y:1-(e.clientY-box.top)/box.height*2},scene.cam);
+   const hit=ray.intersectObjects(objects.filter(o=>o.parent.visible),false)[0];if(!hit)return;
+   inspect(hit.object);
+ });
+ const available=[...new Map(objects.map(o=>[o.userData.q||o.userData.l,o])).values()];
+ panel.insertAdjacentHTML('afterbegin','<select id="servicePick" style="max-width:100%" aria-label="Elemento de la instalación"><option value="">Selecciona un punto o recorrido</option>'+available.map(({userData:{r,q,l}},i)=>'<option value="'+i+'">'+esc(r.name+' · '+(q?PT[q.t][0]+' ('+Math.round(q.x)+', '+Math.round(q.y)+')':LN[l.k][0]+' · '+mt(runLen(l,r)))+' · '+(q||l).id)+'</option>').join('')+'</select>');
+ $('servicePick').onchange=e=>{if(e.target.value!=='')inspect(available[+e.target.value])};
+ function inspect(object){
+   const {r,q,l}=object.userData,info=$('serviceInfo');
+   const field=(id,label,v,max,min=0)=>'<label>'+label+' <input type="number" step="any" style="width:6em" required min="'+min+'" max="'+max+'" id="'+id+'" value="'+v+'"></label> ';
+   info.innerHTML='<b>'+esc(r.name)+' · '+esc(q?PT[q.t][0]:LN[l.k][0])+'</b> '+(q?field('sx3','X (cm)',q.x,r.w*100)+field('sy3','Y (cm)',q.y,r.l*100)+field('sz3','Altura (cm)',zOf(q,r),600):mt(runLen(l,r))+' · '+field('sd3','Diámetro gráfico (cm)',displayDiameter(l),200,.1))+'<button id="apply3">Aplicar</button>';
+   $('apply3').onclick=()=>{
+     if([...info.querySelectorAll('input')].some(i=>!i.reportValidity()))return;
+     if(q){const z=$('sz3').valueAsNumber,old=zOf(q,r);q.x=$('sx3').valueAsNumber;q.y=$('sy3').valueAsNumber;if(z!==old)q.z=z}
+     else if(l.managed){for(const a of S.rooms)for(const p of P(a))if(p.routeId===l.managed)p.diameter=$('sd3').valueAsNumber}
+     else l.diameter=$('sd3').valueAsNumber;
+     rebuild();
+   };
+ }
+ drawReal();
+}
+
 function printInstallation3D(){finish();const r=room(),W=r.w*100,L=r.l*100,H=r.h*100,pt=(x,y,z)=>[x*.866-y*.866,(x+y)*.5-z],pair=v=>v.map(n=>n.toFixed(1)).join(','),poly=a=>a.map(v=>pair(pt(...v))).join(' ');const corners=[[0,0,0],[W,0,0],[W,L,0],[0,L,0],[0,0,H],[W,0,H],[W,L,H],[0,L,H]].map(v=>pt(...v));const xs=corners.map(v=>v[0]),ys=corners.map(v=>v[1]);const vb=[Math.min(...xs)-30,Math.min(...ys)-30,Math.max(...xs)-Math.min(...xs)+60,Math.max(...ys)-Math.min(...ys)+60].join(' ');
  const lines=C(r).map(l=>'<polyline points="'+l.pts.map(v=>pair(pt(v[0],v[1],runZ(l,r,v[0],v[1])))).join(' ')+'" fill="none" stroke="'+LN[l.k][4]+'" stroke-width="4"/>').join('');
  const points=P(r).map(q=>{const [x,y]=pt(q.x,q.y,zOf(q,r));return '<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+PT[q.t][4]+'"><title>'+esc(PT[q.t][0])+'</title></circle>'}).join('');
@@ -2670,21 +2859,26 @@ function boardData(points,defs,config){
  const positive=x=>Number.isFinite(x)&&x>0?x:null;
  const cfg=config||{},groups=[],warnings=[];
  let total=0,missing=0;
- for(const [key,name] of defs){
-   const loads=points.filter(({q})=>(q.circuit||(['techo','aplique'].includes(q.t)?'C1':'Otro'))===key);
+ for(const [category,name] of defs){
+   const members=points.filter(({q})=>(q.circuit||(['techo','aplique'].includes(q.t)?'C1':'Otro'))===category);
+   const number=q=>category!=='Otro'&&Number.isInteger(q.branch)&&q.branch>1&&q.branch<=999?q.branch:1;
+   for(const n of [...new Set(members.map(({q})=>number(q)))].sort((a,b)=>a-b)){
+   const key=n===1?category:category+'.'+n;
+   const loads=members.filter(({q})=>number(q)===n);
    if(!loads.length)continue;
    const opts=cfg[key]||{};
    const watts=loads.reduce((s,{q})=>s+(positive(q.watts)||0),0);
    total+=watts;
    missing+=loads.filter(({q})=>!positive(q.watts)).length;
    if(key==='Otro')warnings.push(loads.length+' puntos pendientes de clasificación');
-   groups.push({key,name,loads,watts,id:positive(opts.id),amp:positive(opts.amp),section:positive(opts.section)});
+   groups.push({key,category,name,loads,watts,id:positive(opts.id),amp:positive(opts.amp),section:positive(opts.section)});
+ }
  }
  const assigned=new Set(groups.map(g=>g.id).filter(Boolean));
  for(const id of assigned){
    const branches=groups.filter(g=>g.id===id);
    if(branches.length>5)warnings.push('ID '+id+' agrupa más de cinco circuitos. Revisar distribución.');
-   if(branches.length>1&&branches.some(g=>g.key==='C13'))warnings.push('C13 requiere un diferencial exclusivo en vivienda unifamiliar.');
+   if(branches.length>1&&branches.some(g=>g.category==='C13'))warnings.push('C13 requiere un diferencial exclusivo en vivienda unifamiliar.');
  }
  if(groups.some(g=>g.key!=='Otro'&&(!g.id||!g.amp||!g.section)))warnings.push('Faltan datos de diferencial, magnetotérmico o sección.');
  return {groups,total,missing,warnings};
@@ -2710,12 +2904,12 @@ function circuitSection(edit=false){
  ${diagram}<div style="overflow:auto"><table><thead><tr><th>Uso y ubicación</th><th>ID nº</th><th>PIA (A)</th><th>mm²</th><th>W</th></tr></thead><tbody>
  ${groups.map(g=>`<tr><td><b>${g.key} · ${g.name}</b> (${g.loads.length})<br>${g.loads.map(({r,q})=>esc(r.name)+' · '+esc(PT[q.t][0])).join('; ')}</td>${g.key==='Otro'?'<td colspan="3">Sin asignar</td>':['id','amp','section'].map((f,i)=>'<td>'+field(g.key,f,g[f],['Diferencial','Magnetotérmico','Sección'][i])+'</td>').join('')}<td>${g.watts}</td></tr>`).join('')}</tbody></table></div>
  <ul>${warnings.map(t=>'<li>'+t+'</li>').join('')}</ul>
- <p>ID = diferencial. PIA = magnetotérmico. Se suma la potencia introducida por punto, sin simultaneidad. Un circuito por categoría. Los huecos indican datos desconocidos. Comprobaciones parciales para vivienda unifamiliar según <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">REBT, ITC-BT-25 §2.3</a>. Sin dimensionamiento ni validación profesional.</p></section>`;
+ <p>ID = diferencial. PIA = magnetotérmico. Se suma la potencia introducida por punto, sin simultaneidad. El ramal 1 usa la categoría sin sufijo. Cada ramal adicional tiene sus propios ajustes. Los huecos indican datos desconocidos. Comprobaciones parciales para vivienda unifamiliar según <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">REBT, ITC-BT-25 §2.3</a>. Sin dimensionamiento ni validación profesional.</p></section>`;
 }
 
 function printCircuits(){
  finish();closeSheet();const {defs,points}=circuitInventory();
- document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div><section class="circuit-edit"><h2>Asignación de circuitos</h2><p>Clasifica cada toma según su uso real. Las luces se proponen como C1; las tomas quedan pendientes hasta que las clasifiques.</p><table><tr><th>Estancia</th><th>Punto y posición (cm)</th><th>Potencia (W)</th><th>Circuito</th></tr>'+points.map(({r,q},i)=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(PT[q.t][0])+' · '+Math.round(q.x)+', '+Math.round(q.y)+'</td><td><input type="number" min="0.01" step="any" style="width:6em" aria-label="Potencia del punto '+(i+1)+'" data-load="'+i+'" value="'+(q.watts||'')+'"></td><td><select data-circuit-index="'+i+'">'+defs.map(([k,n])=>'<option value="'+k+'" '+((q.circuit||(['techo','aplique'].includes(q.t)?'C1':'Otro'))===k?'selected':'')+'>'+k+' · '+esc(n)+'</option>').join('')+'</select></td></tr>').join('')+'</table></section><div id="circuit-summary">'+circuitSection(true)+'</div></div>');
+ document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div><section class="circuit-edit" style="overflow:auto"><h2>Asignación de circuitos</h2><p>Clasifica cada toma según su uso real. Usa el mismo número para compartir ramal dentro de una categoría. Por ejemplo, para dos C4 independientes usa 1 y 2. Elige la categoría antes de asignar el ramal.</p><table><tr><th>Estancia</th><th>Punto y posición (cm)</th><th>Potencia (W)</th><th>Circuito</th><th>Ramal</th></tr>'+points.map(({r,q},i)=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(PT[q.t][0])+' · '+Math.round(q.x)+', '+Math.round(q.y)+'</td><td><input type="number" min="0.01" step="any" style="width:6em" aria-label="Potencia del punto '+(i+1)+'" data-load="'+i+'" value="'+(q.watts||'')+'"></td><td><select data-circuit-index="'+i+'">'+defs.map(([k,n])=>'<option value="'+k+'" '+((q.circuit||(['techo','aplique'].includes(q.t)?'C1':'Otro'))===k?'selected':'')+'>'+k+' · '+esc(n)+'</option>').join('')+'</select></td><td><input data-branch="'+i+'" aria-label="Ramal del punto '+(i+1)+'" type="number" min="1" max="999" required style="width:5em" value="'+(q.branch||1)+'"></td></tr>').join('')+'</table></section><div id="circuit-summary">'+circuitSection(true)+'</div></div>');
  document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();
  const before=()=>$('circuit-summary').innerHTML=circuitSection();
  const after=()=>$('circuit-summary').innerHTML=circuitSection(true);
@@ -2724,6 +2918,11 @@ function printCircuits(){
 
  $('insprint').addEventListener('change',e=>{
    const t=e.target,d=t.dataset;
+   if(d.branch!==undefined){
+     if(!t.checkValidity()){t.reportValidity();return}
+     points[+d.branch].q.branch=t.valueAsNumber===1?undefined:t.valueAsNumber;
+     save();$('circuit-summary').innerHTML=circuitSection(true);return;
+   }
    if(d.load===undefined&&!d.board)return;
    if(!t.checkValidity()){t.reportValidity();return}
    const value=t.value===''?undefined:t.valueAsNumber;
@@ -2753,7 +2952,7 @@ function printDossier(){
  })).join('');
  const cover='<section><h1>Dosier de instalaciones</h1><h2>'+esc(S.pname)+'</h2><p>'+new Date().toLocaleDateString('es-ES')+' · '+S.rooms.length+' estancias</p><p>Documentación preliminar de vivienda en España. REBT, CTE, RITE e ICT según proceda. No acredita cumplimiento ni dimensionamiento.</p><h3>Índice</h3><p>'+groups.map(esc).join(' · ')+' · Mediciones y presupuesto · Revisión</p></section>';
  const budget='<section><h2>Mediciones y presupuesto de instalaciones</h2><table><tr><th>Material</th><th>Cantidad</th><th>Precio unitario</th><th>Coste pendiente</th></tr>'+rows.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+m.q+' '+esc(m.unit)+'</td><td>'+eur(m.price)+'</td><td>'+eur(m.cost)+'</td></tr>').join('')+'</table><p>Total orientativo de materiales pendientes: '+eur(rows.reduce((a,m)=>a+m.cost,0))+'</p><h2>Revisión de conexiones</h2><p>Comprobación geométrica de extremos, no continuidad real ni verificación reglamentaria.</p><ul>'+issues.map(x=>'<li>'+x+'</li>').join('')+'</ul><p>'+issues.length+' avisos.</p></section>';
- document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div>'+cover+sheets+circuitSection()+interferenceSection()+budget+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+ document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div>'+cover+sheets+circuitSection()+interferenceSection()+crossingSection()+budget+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
 }
 function closeSheet(){$('insprint')?.remove();document.body.classList.remove('ins-print')}
 function printSheet(){finish();closeSheet();
@@ -2766,29 +2965,217 @@ function printSheet(){finish();closeSheet();
 
 // Al abrir el editor, convierte las necesidades detectadas en símbolos sugeridos y editables.
 // No dibuja conexiones ni decide circuitos: el trazado se revisa manualmente.
-function syncDetectedPoints(){
+function syncDetectedPoints(create=true){
   let added=0;
-  const add=(r,t,x,y)=>{const list=P(r),hit=list.some(q=>q.t===t&&Math.hypot(q.x-x,q.y-y)<55);if(hit)return;const xx=Math.max(0,Math.min(r.w*100,x)),yy=Math.max(0,Math.min(r.l*100,y));store(r).p.push({id:uid(),t,x:xx,y:yy,z:PT[t][2]});added++};
-  for(const r of S.rooms){const d=detectedServices(r);
-    for(const q of d.water.items){if(q.cold)add(r,'fria',q.x-12,q.y);if(q.hot)add(r,'caliente',q.x+12,q.y);if(q.drain)add(r,'desague',q.x,q.y+15)}
-    for(const q of d.electric)add(r,'enc',q.x,q.y);
-    for(const q of d.data)add(r,'rj45',q.x,q.y);
-    for(const q of d.hvac){if(q.kind==='exterior')add(r,'unidadext',q.x,q.y);else if(q.kind==='interior'){add(r,'split',q.x,q.y);add(r,'condensados',q.x+18,q.y+12)}else add(r,'techo',q.x,q.y);}
+  for(const r of S.rooms){
+    if(!create&&!r.ins?.p.some(q=>q.owner))continue;
+    const d=detectedServices(r),keys=new Set(),seen=new Set();
+    for(const i of r.items)if(i.serviceKey){
+      if(keys.has(i.serviceKey)){i.serviceKey=uid();delete i.declined}
+      keys.add(i.serviceKey);
+    }
+    function add({device:i},t,x,y){
+      if(i.declined?.includes(t))return;
+      const list=P(r),q=i.serviceKey&&list.find(q=>q.owner===i.serviceKey&&q.t===t);
+      if(q){
+        seen.add(q);
+        if(q.anchor)[q.x,q.y]=inside(q.x+(x-q.anchor[0]),q.y+(y-q.anchor[1]),r);
+        q.anchor=[x,y];return;
+      }
+      if(!create||list.some(q=>!q.owner&&q.t===t&&Math.hypot(q.x-x,q.y-y)<55))return;
+      const [xx,yy]=inside(x,y,r);
+      i.serviceKey??=uid();
+      const point={id:uid(),t,x:xx,y:yy,z:PT[t][2],owner:i.serviceKey,anchor:[x,y]};
+      store(r).p.push(point);seen.add(point);added++;
+    }
+    for(const q of d.water.items){if(q.cold)add(q,'fria',q.x-12,q.y);if(q.hot)add(q,'caliente',q.x+12,q.y);if(q.drain)add(q,'desague',q.x,q.y+15)}
+    for(const q of d.electric)add(q,'enc',q.x,q.y);
+    for(const q of d.data)add(q,'rj45',q.x,q.y);
+    for(const q of d.hvac){if(q.kind==='exterior')add(q,'unidadext',q.x,q.y);else if(q.kind==='interior'){add(q,'split',q.x,q.y);add(q,'condensados',q.x+18,q.y+12)}else add(q,'techo',q.x,q.y)}
+    if(r.ins){
+      const removed=new Set(P(r).filter(q=>q.owner&&!seen.has(q)).map(q=>q.id));
+      if(removed.size){
+        r.ins.p=P(r).filter(q=>!removed.has(q.id));
+        r.ins.c=C(r).filter(l=>!l.auto||!removed.has(l.from)&&!removed.has(l.to));
+      }
+    }
   }
   if(added)live('Se han añadido '+added+' puntos sugeridos desde los aparatos. Revisa y mueve cada símbolo.',4000);
 }
-function suggestRoutes(){
- finish();let count=0,waiting=0;
- for(const r of S.rooms){
- const p=P(r),rules={enc:['cuadro','fuerza'],enc2:['cuadro','fuerza'],techo:['cuadro','luz'],aplique:['cuadro','luz'],fria:['entrada','tfria'],caliente:['caldera','tcal'],desague:['bajante','tdes'],rj45:['router','red'],split:['unidadext','refrigerante'],rejilla:['extractor','vent'],condensados:['split','descond'],termostato:['split','control']};
- const valid=new Set(p.map(q=>q.id));store(r).c=C(r).filter(l=>!l.auto||valid.has(l.from)&&valid.has(l.to));
- for(const q of p){if(!rules[q.t])continue;const [origin,k]=rules[q.t];const a=p.filter(x=>x.t===origin&&x.id!==q.id).sort((x,y)=>Math.hypot(x.x-q.x,x.y-q.y)-Math.hypot(y.x-q.x,y.y-q.y))[0];if(!a){waiting++;continue}
- const existing=C(r).find(l=>l.auto&&l.to===q.id&&l.k===k);if(existing){existing.from=a.id;existing.pts[0]=[a.x,a.y];existing.pts[existing.pts.length-1]=[q.x,q.y];continue}
- if(C(r).some(l=>l.k===k&&l.pts.some(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1)))continue;
- store(r).c.push({id:uid(),k,h:LN[k][2],auto:true,from:a.id,to:q.id,pts:[[a.x,a.y],[q.x,q.y]]});count++;
- }}
- render();live('Trazados nuevos: '+count+'. Puntos sin origen local: '+waiting+'. Revisa los recorridos.',5500);
+// A* en una malla ortogonal comprimida. Las cajas cerradas se comprueban por segmento.
+function routeGrid(start,end,W,H,boxes){
+ const [sx,sy]=start,[ex,ey]=end;
+ const axes=(a,b,k,max)=>[...new Set([a,b,...boxes.flatMap(t=>[t[k]-1,t[k+2]+1])])].filter(v=>v>=0&&v<=max).sort((a,b)=>a-b);
+ const X=axes(sx,ex,0,W),Y=axes(sy,ey,1,H),w=X.length;
+ const clear=(x,y,u,v)=>!boxes.some(([a,b,c,d])=>Math.max(x,u)>=a&&Math.min(x,u)<=c&&Math.max(y,v)>=b&&Math.min(y,v)<=d);
+ if(!X.includes(sx)||!X.includes(ex)||!Y.includes(sy)||!Y.includes(ey)||!clear(sx,sy,sx,sy)||!clear(ex,ey,ex,ey))return null;
+ for(const [x,y] of [[sx,ey],[ex,sy]])if(clear(sx,sy,x,y)&&clear(x,y,ex,ey))
+   return sx===ex||sy===ey?[start,end]:[start,[x,y],end];
+ const id=(x,y)=>Y.indexOf(y)*w+X.indexOf(x),first=id(sx,sy),last=id(ex,ey);
+ const dist=new Map([[first,0]]),prev=new Map(),heap=[];
+ function push(item){
+   let i=heap.length;
+   while(i&&heap[(i-1)>>1][0]>item[0]){heap[i]=heap[(i-1)>>1];i=(i-1)>>1}
+   heap[i]=item;
+ }
+ function pop(){
+   const first=heap[0],tail=heap.pop();
+   if(heap.length){let i=0;
+     while(2*i+1<heap.length){let j=2*i+1;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;
+       if(heap[j][0]>=tail[0])break;heap[i]=heap[j];i=j}
+     heap[i]=tail;
+   }
+   return first;
+ }
+ push([0,first,0]);
+ while(heap.length){
+   const [,n,g]=pop();if(g!==dist.get(n))continue;
+   if(n===last){
+     const path=[];
+     for(let i=n;i!==undefined;i=prev.get(i)){
+       const p=[X[i%w],Y[Math.floor(i/w)]],a=path.at(-1),b=path.at(-2);
+       if(b&&((p[0]===a[0]&&a[0]===b[0])||(p[1]===a[1]&&a[1]===b[1])))path.pop();
+       path.push(p);
+     }
+     path.reverse();
+     // Preferir dos codos si existe una alternativa libre de igual longitud.
+     if(path.length>4){
+       for(const y of Y)if(Math.abs(sy-y)+Math.abs(ey-y)+Math.abs(sx-ex)===g&&clear(sx,sy,sx,y)&&clear(sx,y,ex,y)&&clear(ex,y,ex,ey))
+         return [start,[sx,y],[ex,y],end];
+       for(const x of X)if(Math.abs(sx-x)+Math.abs(ex-x)+Math.abs(sy-ey)===g&&clear(sx,sy,x,sy)&&clear(x,sy,x,ey)&&clear(x,ey,ex,ey))
+         return [start,[x,sy],[x,ey],end];
+     }
+     return path;
+   }
+   const i=n%w,j=Math.floor(n/w),x=X[i],y=Y[j];
+   for(const [u,v] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){
+     if(X[u]===undefined||Y[v]===undefined)continue;
+     const m=v*w+u,c=g+Math.abs(x-X[u])+Math.abs(y-Y[v]);
+     if(c>=(dist.get(m)??Infinity)||!clear(x,y,X[u],Y[v]))continue;
+     dist.set(m,c);prev.set(m,n);push([c+Math.abs(ex-X[u])+Math.abs(ey-Y[v]),m,c]);
+   }
+ }
+ return null;
 }
+const routeRules={enc:['cuadro','fuerza'],enc2:['cuadro','fuerza'],techo:['cuadro','luz'],aplique:['cuadro','luz'],fria:['entrada','tfria'],caliente:['caldera','tcal'],desague:['bajante','tdes'],rj45:['router','red'],split:['unidadext','refrigerante'],rejilla:['extractor','vent'],condensados:['split','descond'],termostato:['split','control']};
+const routeControl=t=>['paso','subida','bloqueo'].includes(t);
+function routeBoxes(r){
+ const boxes=[],add=(x,y,w,h)=>{if(x+w>=0&&y+h>=0&&x<=100*r.w&&y<=100*r.l)boxes.push([x,y,x+w,y+h])};
+ for(const i of r.items)if(!i.demo&&(isOpening(i)||/pilar|column|tabique|viga|escalera/.test(i.t)))add(i.x,i.y,...size(i));
+ for(const wall of S.walls)if(wall.level===r.level&&!wall.demo)add(wall.x-r.px,wall.y-r.py,wall.v?wall.t:wall.len,wall.v?wall.len:wall.t);
+ for(const q of P(r))if(q.t==='bloqueo')add(q.x-25,q.y-25,50,50);
+ return boxes;
+}
+const horizontal=pts=>pts.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-pts[i][0],p[1]-pts[i][1]),0);
+function routeNetwork(){
+ place();
+ const rooms=S.rooms,nodes=[],byRoom=new Map(),boxes=new Map(),cache=new Map();
+ function node(r,x,y,q){const n={r,x,y,q,index:nodes.length};nodes.push(n);byRoom.get(r).push(n);return n}
+ for(const r of rooms){byRoom.set(r,[]);boxes.set(r,routeBoxes(r))}
+ for(const r of rooms)for(const q of P(r)){
+   if(!routeControl(q.t)){if(Object.values(routeRules).some(rule=>rule[0]===q.t))node(r,q.x,q.y,q);continue}
+   if(q.t==='bloqueo')continue;
+   const up=q.t==='subida',W=r.w*100,H=r.l*100;
+   for(const b of rooms){
+     if(b===r||b.level!==r.level+(up?1:0))continue;
+     const x=r.px+q.x-b.px,y=r.py+q.y-b.py,U=b.w*100,V=b.l*100;
+     if(x<0||y<0||x>U||y>V)continue;
+     if(up?!(x>0&&x<U&&y>0&&y<V&&q.x>0&&q.x<W&&q.y>0&&q.y<H):
+       !((q.x===0&&x===U||q.x===W&&x===0)&&y>0&&y<V&&q.y>0&&q.y<H||
+         (q.y===0&&y===V||q.y===H&&y===0)&&x>0&&x<U&&q.x>0&&q.x<W))continue;
+     const a=node(r,q.x,q.y),c=node(b,x,y);a.peer=c;c.peer=a;
+     a.rise=c.rise=up?r.h*100+(q.slab??0):0;
+   }
+ }
+ function path(a,b){
+   const key=a.index+'-'+b.index;
+   if(!cache.has(key))cache.set(key,routeGrid([a.x,a.y],[b.x,b.y],a.r.w*100,a.r.l*100,boxes.get(a.r)));
+   return cache.get(key);
+ }
+ return (r,q)=>{
+   const [source,k]=routeRules[q.t],start={r,x:q.x,y:q.y,index:nodes.length};
+   cache.clear();
+   const queue=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
+   let best=Infinity,finish=null;
+   const height=room=>Math.min(LN[k][2]??room.h*100,room.h*100);
+   while(queue.size){
+     let a;for(const n of queue)if(!a||cost.get(n)<cost.get(a))a=n;
+     queue.delete(a);if(cost.get(a)>=best)break;
+     if(a.q){const c=cost.get(a)+Math.abs(height(a.r)-zOf(a.q,a.r));if(c<best){best=c;finish=a}continue}
+     for(const b of byRoom.get(a.r)){
+       if(a===b||b.q&&b.q.t!==source)continue;
+       const next=b.peer||b;
+       if(cost.get(a)>=(cost.get(next)??Infinity))continue;
+       const pts=path(a,b);if(!pts)continue;
+       const delta=(b.rise||0)*Math.sign(next.r.level-a.r.level)+height(next.r)-height(a.r);
+       const value=cost.get(a)+horizontal(pts)+Math.abs(delta);
+       if(value>=(cost.get(next)??Infinity))continue;
+       cost.set(next,value);prev.set(next,{a,pts,delta});queue.add(next);
+     }
+   }
+   if(!finish)return null;
+   const parts=[];
+   for(let n=finish;n!==start;){
+     const {a,pts,delta}=prev.get(n),h=height(a.r);
+     const dz0=a===start?zOf(q,r)-h:0,dz1=n===finish?zOf(n.q,n.r)-h:delta;
+     parts.push({r:a.r,k,h,pts,dz0,dz1});n=a;
+   }
+   return {parts,source:finish,cm:best+Math.abs(zOf(q,r)-height(r)),k};
+ };
+}
+function routeList(preview=false){
+ const rows=[];let solve;
+ for(const r of S.rooms)for(const q of P(r)){
+   if(!Object.hasOwn(routeRules,q.t)||!preview&&q.route!=='on')continue;
+   const k=routeRules[q.t][1];
+   const existing=C(r).some(l=>!l.managed&&l.k===k&&l.pts.some(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1));
+   if(existing)continue;
+   solve??=routeNetwork();
+   rows.push({r,q,path:q.route==='off'?null:solve(r,q)});
+ }
+ return rows;
+}
+function refreshRoutes(){
+ const ids=new Set();
+ for(const r of S.rooms)for(const q of P(r))if(q.routeId){
+   if(ids.has(q.routeId))q.routeId=uid();
+   ids.add(q.routeId);
+ }
+ for(const r of S.rooms)if(r.ins)r.ins.c=C(r).filter(l=>!l.managed);
+ for(const {q,path} of routeList()){
+   if(!path)continue;
+   const id=q.routeId||(q.routeId=uid());
+   path.parts.forEach(({r,...part},i)=>store(r).c.push({...part,id:'rt'+id+'x'+i,managed:id,diameter:q.diameter,from:path.source.q.id,to:q.id}));
+ }
+}
+function freezeRoute(id,remove){
+ for(const r of S.rooms){
+   for(const q of P(r))if(q.routeId===id)q.route='off';
+   if(!r.ins)continue;
+   if(remove)r.ins.c=C(r).filter(l=>l.managed!==id);
+   else for(const l of C(r))if(l.managed===id){l.fixedRise=true;delete l.managed;delete l.from;delete l.to;l.id=uid()}
+ }
+}
+function suggestRoutes(){
+ finish();closeSheet();
+ const rows=routeList(true);
+ const content=rows.map(({r,q,path},i)=>{
+   const state=q.route==='off'?'Rechazada':!path?'Sin ruta viable':q.route==='on'?'Aceptada':'Propuesta';
+   const length=path?horizontalTotal(path):0;
+   return '<tr><td>'+esc(r.name)+' · '+esc(PT[q.t][0])+' ('+Math.round(q.x)+', '+Math.round(q.y)+')</td><td>'+(path?esc(path.source.r.name)+' · '+mt(length/100)+' horiz. + '+mt((path.cm-length)/100)+' vert.':'—')+'</td><td>'+state+'</td><td><button data-accept="'+i+'" '+(!path&&q.route!=='off'?'disabled':'')+'>'+(q.route==='off'?'Reconsiderar':'Aceptar')+'</button> <button data-reject="'+i+'">Rechazar</button></td></tr>';
+ }).join('');
+ insReport('<section><h2>Recorridos de la vivienda</h2><p>Marca Paso en el borde común de dos estancias o Subida en la planta inferior de un patinillo. Coloca Bloqueo para excluir 50 × 50 cm. Solo se atraviesan pasos indicados. Se usa la altura de la estancia inferior más el espesor de forjado indicado, por defecto 0 cm. No se verifican pendientes ni permisos de paso.</p><p>Se preservan los trazados existentes. Solo se presupuestan propuestas aceptadas con ruta disponible.</p><button id="acceptPaths">Aceptar las viables</button><table><tr><th>Destino · cm</th><th>Origen y longitud</th><th>Estado</th><th>Decisión</th></tr>'+content+'</table>'+(rows.length?'':'<p>No hay destinos pendientes ni rutas gestionadas.</p>')+'</section>');
+ function horizontalTotal(path){return path.parts.reduce((s,p)=>s+horizontal(p.pts),0)}
+ const update=()=>{render();suggestRoutes()};
+ $('acceptPaths').onclick=()=>{for(const {q,path} of rows)if(path)q.route='on';update()};
+ $('insprint').addEventListener('click',e=>{
+   const d=e.target.dataset;if(d.accept===undefined&&d.reject===undefined)return;
+   const {q}=rows[+(d.accept??d.reject)];
+   if(d.reject!==undefined)q.route='off';else if(q.route==='off')delete q.route;else q.route='on';
+   update();
+ });
+}
+
 // Requisitos derivados del mobiliario/equipos colocados: son previsiones, no conexiones ejecutadas.
 function detectedServices(r){
   const water={cold:0,hot:0,drain:0,items:[]},electric=[],hvac=[],data=[];
@@ -2798,7 +3185,7 @@ function detectedServices(r){
     inodoro:{cold:1,hot:0,drain:1},lavadora:{cold:1,hot:0,drain:1},lavavajillas:{cold:1,hot:0,drain:1},termo:{cold:1,hot:0,drain:0},caldera:{cold:1,hot:0,drain:0}
   };
   const elec={nevera:'Alimentación de frigorífico',congelador:'Alimentación de congelador',horno:'Alimentación de horno',lavavajillas:'Alimentación de lavavajillas',lavadora:'Alimentación de lavadora',secadora:'Alimentación de secadora',termo:'Alimentación de termo',microondas:'Alimentación de microondas',aire:'Alimentación de climatización',x_split_exterior:'Alimentación de unidad exterior de climatización',x_ventilador_techo:'Alimentación de ventilador de techo',tvpared:'Alimentación de televisor',campana:'Alimentación de campana'};
-  for(const i of (r.items||[])){const key=i.t,rule=rules[key],wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key])electric.push({name:CAT[key]?.[0]||key,need:elec[key],x:cx,y:cy});if(['aire','x_split_exterior','x_ventilador_techo'].includes(key))hvac.push({name:CAT[key]?.[0]||key,key,kind:key==='x_split_exterior'?'exterior':key==='x_ventilador_techo'?'ventilador':'interior',x:cx,y:cy});if(key==='tvpared')data.push({name:CAT[key]?.[0]||key,x:cx,y:cy})}
+  for(const i of (r.items||[])){const key=i.t,rule=rules[key],wh=size(i),cx=i.x+wh[0]/2,cy=i.y+wh[1]/2;if(rule){water.cold+=rule.cold;water.hot+=rule.hot;water.drain+=rule.drain;water.items.push({device:i,name:CAT[key]?.[0]||key,cold:rule.cold,hot:rule.hot,drain:rule.drain,x:cx,y:cy})}if(elec[key])electric.push({device:i,name:CAT[key]?.[0]||key,need:elec[key],x:cx,y:cy});if(['aire','x_split_exterior','x_ventilador_techo'].includes(key))hvac.push({device:i,name:CAT[key]?.[0]||key,key,kind:key==='x_split_exterior'?'exterior':key==='x_ventilador_techo'?'ventilador':'interior',x:cx,y:cy});if(key==='tvpared')data.push({device:i,name:CAT[key]?.[0]||key,x:cx,y:cy})}
   return {water,electric,hvac,data};
 }
 // --- plano eléctrico independiente, mediciones y guía de materiales ---
@@ -2906,6 +3293,7 @@ const render0=render;
 render=()=>{const r=room();
   if(shownRoom!==r.id){finish();sel=null;shownRoom=r.id}
   // si la habitación se hace más pequeña, los puntos se quedan dentro
+  if(!drag)syncDetectedPoints(S.servicesEnabled===true);
   if(!drag)for(const o of S.rooms){for(const q of P(o))[q.x,q.y]=inside(q.x,q.y,o);const ends=new Map(P(o).map(q=>[q.id,q]));
     for(const l of C(o)){
       l.pts=l.pts.map(v=>inside(v[0],v[1],o));
@@ -2913,6 +3301,7 @@ render=()=>{const r=room();
       const a=ends.get(l.from),b=ends.get(l.to);
       if(a&&b){l.pts[0]=[a.x,a.y];l.pts[l.pts.length-1]=[b.x,b.y]}
     }}
+  if(!drag)refreshRoutes();
   document.body.classList.toggle('insmode',active());
   render0();
   const a=active();$('insbtn').hidden=view!==2;$('insbtn').className=on?'on':'';for(const id of ['insbar','insleft','insright'])$(id).hidden=!a;
