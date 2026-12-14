@@ -757,15 +757,41 @@ function clean(s){if(!s||!Array.isArray(s.rooms)||!s.rooms.length)throw 0;regCus
   s.cur=(s.rooms.find(r=>r._old===s.cur)||s.rooms[0]).id;s.rooms.forEach(r=>delete r._old);const P=s.plan;s.plan=P&&String(P.src).startsWith('data:image/jpeg;base64,')&&!/["<>]/.test(P.src)?{src:P.src,w:num(P.w,2,100,10),ratio:num(P.ratio,.05,20,1)}:null;s.pname=String(s.pname||'Mi casa');s.labor=!!s.labor;s.walls=(Array.isArray(s.walls)?s.walls:[]).map(w=>({id:uid(),x:num(w.x,-20000,20000,0),y:num(w.y,-20000,20000,0),len:num(w.len,10,5000,200),v:!!w.v,t:num(w.t,5,60,10),h:num(w.h,50,600,250),demo:!!w.demo,level:Math.round(num(w.level,-1,3,0)),ops:(Array.isArray(w.ops)?w.ops:[]).filter(o=>isOpening(o)).map(o=>({t:o.t,pos:num(o.pos,0,5000,0),w:num(o.w,30,500,90),hg:!!o.hg,out:!!o.out,v:VAR[o.t]?.[o.v]?o.v:''}))}));s.checks=s.checks||{};s.prices=s.prices||{};s.have=s.have||{};s.extra=(Array.isArray(s.extra)?s.extra:[]).map(x=>({id:uid(),_o:x.id,name:String(x.name),q:num(x.q,0,1e5,1),p:num(x.p,0,1e5,0)}));
   s.extra.forEach(x=>{for(const o of [s.have,s.prices])if('x:'+x._o in o){o['x:'+x.id]=o['x:'+x._o];delete o['x:'+x._o]}delete x._o});return s}
 let S,DB,selId=null,view=2,drag=null,zoom=1;
-try{const d=JSON.parse(localStorage.getItem(KEY));DB={list:d.list.map(clean),i:d.i}}catch(e){let o;try{o=clean(JSON.parse(localStorage.getItem(OLD)))}catch(_){o=clean(sample())}DB={list:[o],i:0}}
+let recoveryBlocked=false,recoveryKey='';
+try{
+ const d=JSON.parse(localStorage.getItem(KEY));
+ if(!Array.isArray(d?.list)||!d.list.length)throw Error('Sin proyectos');
+ DB={list:d.list.map(clean),i:d.i}
+}catch(e){
+ try{
+   const raw=localStorage.getItem(KEY);
+   if(raw!==null){
+     recoveryKey=KEY+'-recuperacion-'+Date.now();
+     localStorage.setItem(recoveryKey,raw);
+     recoveryBlocked=localStorage.getItem(recoveryKey)!==raw;
+   }
+ }catch{recoveryBlocked=true}
+ let o;try{o=clean(JSON.parse(localStorage.getItem(OLD)))}catch(_){o=clean(sample())}DB={list:[o],i:0}}
 S=DB.list[DB.i]||DB.list[0];DB.i=DB.list.indexOf(S);
 const room=()=>S.rooms.find(r=>r.id===S.cur);
+if(recoveryKey||recoveryBlocked)window.addEventListener('load',()=>{
+ const bar=document.createElement('div');
+ bar.setAttribute('role','alert');bar.style.cssText='position:fixed;bottom:10px;left:2%;right:2%;z-index:99999;background:#fff3db;color:#472715;padding:12px;border:1px solid #ac5a20;border-radius:8px';
+ bar.textContent='No se pudo leer el archivo de proyectos. '+(recoveryBlocked?'Guardado automático bloqueado para proteger el original. ':'Se ha conservado una copia de recuperación. ');
+ const button=document.createElement('button');button.textContent='Descargar datos anteriores';
+ button.onclick=()=>{
+   const raw=localStorage.getItem(recoveryBlocked?KEY:recoveryKey);
+   if(raw===null)return;
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='MiReforma-recuperacion.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ };
+ bar.append(button);document.body.append(bar);
+});
 let past=[],future=[],last=null;
 const snap=()=>JSON.stringify(S,(k,v)=>k==='cur'?undefined:v);
-const save=()=>{const now=snap();if(last!==null&&now!==last){past.push(last);if(past.length>60)past.shift();future=[]}last=now;$('undo').disabled=!past.length;$('redo').disabled=!future.length;try{DB.list[DB.i]=S;localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){$('saved').textContent='No se pudo guardar en este navegador. Usa «Copiar proyecto» para no perder los cambios.'}};
+const save=()=>{const now=snap();if(last!==null&&now!==last){past.push(last);if(past.length>60)past.shift();future=[]}last=now;$('undo').disabled=!past.length;$('redo').disabled=!future.length;try{DB.list[DB.i]=S;if(recoveryBlocked)throw Error('Recuperación pendiente');localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){$('saved').textContent='No se pudo guardar en este navegador. Usa «Copiar proyecto» para no perder los cambios.'}};
 const hgt=i=>i.hz||CAT[i.t][3];
 const size=i=>i.r%180?[i.d,i.w]:[i.w,i.d];
-const isOpening=i=>['puerta','ventana','arco'].includes(i.t);
+function isOpening(i){return !!i&&['puerta','ventana','arco'].includes(i.t)}
 function fit(i,r){const W=r.w*100,L=r.l*100;
   if(isOpening(i)){const [a,b]=size(i),cx=i.x+a/2,cy=i.y+b/2,d=[cy,W-cx,L-cy,cx];let s=d.indexOf(Math.min(...d)),best=d[s],tab=null;
     for(const t of r.items){if(t.t!=='tabique'||t.w<40)continue;const v=t.r%180,[tw,th]=size(t),al=v?cy:cx,a0=v?t.y:t.x,dist=Math.hypot(v?cx-(t.x+tw/2):cy-(t.y+th/2),Math.max(0,a0-al,al-a0-t.w));
@@ -2501,6 +2527,7 @@ function sanIns(a){if(!a||typeof a!=='object')return undefined;
     anchor:Array.isArray(q.anchor)&&q.anchor.length===2&&q.anchor.every(Number.isFinite)?q.anchor:undefined,
     route:['on','off'].includes(q.route)?q.route:undefined,
     diameter:q.diameter==null?undefined:num(q.diameter,.1,200,2),
+    avoidSolids:q.avoidSolids===true||undefined,
     routeId:typeof q.routeId==='string'&&/^[a-z0-9]{1,12}$/.test(q.routeId)?q.routeId:undefined,
     slab:q.t==='subida'?num(q.slab,0,200,0):undefined,
     branch:Number.isInteger(q.branch)&&q.branch>1&&q.branch<=999?q.branch:undefined,
@@ -2586,6 +2613,10 @@ function layer(){const r=room(),p=$('plan'),vb=p.viewBox.baseVal;
   if(draft){g+=(draft.pts.length>1?line(draft,false)+label(draft):'')+draft.pts.map(v=>`<circle cx="${v[0]}" cy="${v[1]}" r="${px(p,6)}" fill="${LN[draft.k][4]}"/>`).join('')}
   if(selectedConflict?.r===r){
     const [x,y]=selectedConflict.pos;
+   if(selectedConflict.solid){
+     const {lo,hi}=selectedConflict.b;
+     g+='<rect x="'+lo[0]+'" y="'+lo[1]+'" width="'+(hi[0]-lo[0])+'" height="'+(hi[1]-lo[1])+'" fill="#d1433820" stroke="#cf2828" stroke-width="2" stroke-dasharray="6 4"/>';
+   }
     g+='<g id="conflict2d" stroke="#cf2828" stroke-width="3" fill="none"><circle cx="'+x+'" cy="'+y+'" r="20"/><circle cx="'+x+'" cy="'+y+'" r="6"/></g>';
   }
   p.insertAdjacentHTML('beforeend',`<g id="inslayer">${g}</g>`)}
@@ -2770,9 +2801,10 @@ function nearSegments(a,b,c,d){
  return best;
 }
 function interferenceRows(){
- const hits=[];
+ place();const hits=[];
  for(const r of S.rooms){
    const lines=C(r).map(l=>({l,segs:segments3D(r,l)}));
+   if(lines.length)hits.push(...solidHits(r,lines));
    for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
      const {l:a,segs:sa}=lines[i],{l:b,segs:sb}=lines[j];
      if(a.managed&&a.managed===b.managed)continue;
@@ -2793,18 +2825,168 @@ function interferenceRows(){
  }
  return hits.sort((a,b)=>a.gap-b.gap);
 }
-function interferenceSection(edit=false){
- const h=interferenceRows(),fmt=v=>v.toFixed(1).replace('.',',');
- const rows=h.map(({r,a,b,pos,gap,kind,parallel},i)=>'<tr><td><strong style="color:'+(gap<=0?'#9b2518':'#855500')+'">'+kind+'</strong>'+(parallel?' · paralelos':'')+'<br>'+esc(r.name)+' · '+esc(LEVELS[r.level]||String(r.level))+'</td><td>'+esc(LN[a.k][0]+' #'+a.id)+'<br>'+esc(LN[b.k][0]+' #'+b.id)+'</td><td>'+pos.map(fmt).join(' / ')+'</td><td>'+fmt(gap)+' cm<br>'+(parallel?'Separar recorridos':'Revisar alturas o desviar el trazado')+(edit?'<br><button data-locate="'+i+'">Plano</button> <button data-spatial="'+i+'">3D</button>':'')+'</td></tr>').join('');
- return '<section><h2>Interferencias geométricas · '+h.length+'</h2><p>Se indica la menor holgura por pareja de líneas de una estancia. Se restan los radios gráficos a la distancia entre ejes. Una holgura negativa indica solape. El filtro de 10 cm es visual, sin carácter reglamentario. Diámetros iniciales de dibujo: 2 cm, desagüe 8 cm, ventilación 16 cm y conducto 20 cm. Edítalos en 3D. No se verifican uniones, aislamiento, encuentros entre estancias ni estructura.</p><table><tr><th>Aviso y lugar</th><th>Tramos</th><th>X / Y / Z (cm)</th><th>Holgura y revisión</th></tr>'+rows+'</table></section>';
-}
 let selectedConflict=null;
-function printInterferences(){
- finish();const hits=interferenceRows();insReport(interferenceSection(true)+crossingSection());
+// Distancia exacta entre el eje de un segmento y un volumen rectangular cerrado.
+// La distancia al cuadrado es cuadrática entre los cambios de cara más próxima.
+function segmentBox(a,b,lo,hi){
+ const u=b.map((x,i)=>x-a[i]),cuts=[0,1];
+ for(let i=0;i<3;i++)if(u[i])for(const x of [lo[i],hi[i]]){
+   const t=(x-a[i])/u[i];if(t>0&&t<1)cuts.push(t);
+ }
+ cuts.sort((x,y)=>x-y);
+ let best=Infinity,point=null;
+ function evaluate(t){
+   const p=a.map((x,i)=>x+t*u[i]);
+   const d=p.reduce((s,n,i)=>s+Math.max(lo[i]-n,0,n-hi[i])**2,0);
+   if(d<best){point=p;best=d}
+ }
+ for(let j=1;j<cuts.length;j++){
+   const l=cuts[j-1],r=cuts[j],m=(l+r)/2;
+   let A=0,B=0;
+   for(let i=0;i<3;i++){
+     const x=a[i]+m*u[i],face=x<lo[i]?lo[i]:x>hi[i]?hi[i]:null;
+     if(face!==null){A+=u[i]**2;B+=u[i]*(a[i]-face)}
+   }
+   evaluate(A?Math.min(r,Math.max(l,-B/A)):m);
+ }
+ return {distance:Math.sqrt(best),point};
+}
+function solidVolumes(r){
+ const solids=[],width=r.w*100,depth=r.l*100;
+ function add(id,name,kind,x,y,w,d,z,top){
+   if(!(w>0&&d>0&&top>z)||x>width||y>depth||x+w<0||y+d<0)return;
+   solids.push({id,name,kind,lo:[x,y,z],hi:[x+w,y+d,top]});
+ }
+ for(const i of r.items){
+   if(i.demo||['zona','alfombra'].includes(i.t)||i.t.startsWith('x_toma_'))continue;
+   const [w,d]=size(i),name=i.name||CAT[i.t]?.[0]||i.t;
+   const {x,y}=i,H=ceilAt(r,x+w/2,y+d/2);
+   if(i.t==='tabique'){
+     for(const [a,b,z,t] of pieces(i,r,Math.min(i.hz||H,H))){
+       const v=i.r%180!==0;
+       add(i.id,name,'Tabique',x+(v?0:a),y+(v?a:0),v?w:b-a,v?b-a:d,z,t);
+     }
+   }else if(isOpening(i)){
+     const [z,t]=openingZ(i,r);add(i.id,name,'Hueco',x,y,w,d,z,t);
+   }else{
+     const beam=['viga','claraboya'].includes(i.t);
+     const z=beam?H-hgt(i):elev(i,r);
+     const structural=beam||/pilar|column|escalera/.test(i.t);
+     add(i.id,name,structural?'Estructura':'Mobiliario',x,y,w,d,z,z+hgt(i));
+   }
+ }
+ for(const wall of S.walls){
+   if(wall.level!==r.level||wall.demo)continue;
+   const part=(a,b,z,t,opening)=>{
+     const x=wall.x-r.px+(wall.v?0:a),y=wall.y-r.py+(wall.v?a:0);
+     add(wall.id,opening?(CAT[opening]?.[0]||opening):'Muro independiente',opening?'Hueco':'Muro',x,y,wall.v?wall.t:b-a,wall.v?b-a:wall.t,z,t);
+   };
+   let cur=0;
+   for(const o of [...wall.ops].sort((a,b)=>a.pos-b.pos)){
+     const a=Math.max(o.pos,cur),b=Math.min(o.pos+o.w,wall.len);
+     if(a>=b)continue;
+     const z=o.t==='ventana'?95:0,top=Math.min(wall.h,z+CAT[o.t][3]);
+     part(cur,a,0,wall.h);part(a,b,0,Math.min(z,wall.h));part(a,b,z,top,o.t);part(a,b,top,wall.h);cur=b;
+   }
+   part(cur,wall.len,0,wall.h);
+ }
+ const drop=r.calc?.ceilingDrop;
+ if(Number.isFinite(drop)&&drop>0&&drop<r.h*100&&r.roof==='plano'){
+   const z=r.h*100-drop;
+   add('techo','Falso techo','Falso techo',0,0,width,depth,z-.005,z+.005);
+ }
+ return solids;
+}
+function solidHits(r,lines){
+ const solids=solidVolumes(r),out=[];
+ for(const {l,segs} of lines){
+   const radius=displayDiameter(l)/2,byObject=new Map();
+   for(const b of solids)for(const [a,c] of segs){
+     if(a.some((x,i)=>Math.max(x,c[i])+radius<b.lo[i]||Math.min(x,c[i])-radius>b.hi[i]))continue;
+     const {distance,point}=segmentBox(a,c,b.lo,b.hi),gap=distance-radius;
+     const key=b.kind+':'+b.id;
+     if(gap>0||byObject.get(key)?.gap<=gap)continue;
+     byObject.set(key,{r,a:l,b,pos:point,gap,kind:b.kind==='Hueco'?'Paso por hueco':b.kind==='Falso techo'?'Paso por falso techo':'Posible colisión',solid:true});
+   }
+   out.push(...byObject.values());
+ }
+ return out;
+}
+function conflictReport(h,edit){
+ const fmt=v=>v.toFixed(1).replace('.',',');
+ const rows=h.map(({r,a,b,pos,gap,kind,parallel,solid},i)=>{
+   const object=solid?b.kind+' · '+b.name:LN[b.k][0];
+   const severity=gap<=0&&!['Hueco','Falso techo'].includes(b.kind)?'Alta':'Revisar';
+   const solution=solid?(b.kind==='Mobiliario'?'Mover el mueble o desviar el tramo':b.kind==='Falso techo'?'Revisar la penetración y la cota':b.kind==='Hueco'?'Comprobar el hueco y el espacio de apertura':'Desviar el recorrido y revisar la estructura'):(parallel?'Separar recorridos':'Revisar alturas o desviar el trazado');
+   const controls=edit?'<br><button data-locate="'+i+'">Plano</button> <button data-spatial="'+i+'">3D</button>'+(solid&&a.managed&&b.kind!=='Falso techo'?'<button data-avoid="'+i+'">Probar desvío</button>':''):'';
+   return '<tr><td><strong style="color:'+(severity==='Alta'?'#9b2518':'#855500')+'">'+severity+' · '+kind+'</strong>'+(parallel?' · paralelos':'')+'<br>'+esc(r.name)+' · '+esc(LEVELS[r.level]||String(r.level))+'</td><td>'+esc(LN[a.k][0]+' #'+a.id)+'<br>'+esc(object+' #'+b.id)+'</td><td>'+pos.map(fmt).join(' / ')+'</td><td>'+fmt(gap)+' cm<br>'+solution+controls+'</td></tr>';
+ }).join('');
+ const reset=edit&&S.rooms.some(r=>P(r).some(q=>q.avoidSolids))?'<button id="resetAvoid">Quitar todos los desvíos de obstáculos</button>':'';
+ return '<section><h2>Interferencias geométricas · '+h.length+'</h2><p>Se comparan ejes y radios de dibujo con otros tramos y volúmenes rectangulares de la estancia. Un valor negativo indica solape estimado. Los 10 cm de proximidad entre líneas son un filtro visual. No es una comprobación reglamentaria. Verifica los diámetros y las alturas reales, sobre todo en muebles irregulares, equipos conectados y vigas bajo cubierta.</p><p>Un paso por un hueco o falso techo puede ser intencionado. La revisión no incluye hojas en movimiento ni encuentros entre estancias. Ajusta el descuelgue en Cálculos de agua y clima.</p>'+reset+'<div role="status" id="avoidResult"></div><div style="overflow:auto"><table><tr><th>Aviso y lugar</th><th>Elementos</th><th>X / Y / Z (cm)</th><th>Holgura y revisión</th></tr>'+rows+'</table></div></section>';
+}
+function interferenceSection(edit=false){return conflictReport(interferenceRows(),edit)}
+function connectionIssues(){
+ const issues=[];
+ for(const r of S.rooms){
+   const lines=C(r),points=P(r),seen=new Map(),routes=new Map();
+   const add=(a,kind,pos,solution)=>issues.push({r,a,kind,pos,solution});
+   for(const q of points){
+     if(routeControl(q.t))continue;
+     const pos=[q.x,q.y,zOf(q,r)],key=JSON.stringify([q.t,...pos]);
+     if(seen.has(key))add(q,'Punto duplicado',pos,'Comparar con #'+seen.get(key)+' antes de retirar una copia.');
+     else seen.set(key,q.id);
+     const rule=routeRules[q.t];if(!rule)continue;
+     const k=clients.includes(q.t)&&q.cat6a?'red6a':rule[1];
+     const attached=lines.some(l=>l.k===k&&l.pts.some(([x,y])=>Math.hypot(x-q.x,y-q.y)<1));
+     if(!attached)add(q,q.route==='on'?'Ruta interrumpida':q.route==='off'?'Propuesta descartada':'Sin conexión dibujada',pos,'Revisar '+LN[k][0]+', origen y pasos disponibles.');
+   }
+   for(const l of lines){
+     const first=l.pts[0],last=l.pts.at(-1),pos=[...first,runZ(l,r,...first)];
+     if(horizontal(l.pts)===0&&runLen(l,r)===0)add(l,'Tramo sin longitud',pos,'Revisar los vértices coincidentes.');
+     const path=JSON.stringify(l.pts),reverse=JSON.stringify([...l.pts].reverse());
+     const key=JSON.stringify([l.k,l.h,Math.min(l.dz0||0,l.dz1||0),Math.max(l.dz0||0,l.dz1||0),path<reverse?path:reverse]);
+     if(routes.has(key))add(l,'Trazados coincidentes',pos,'Comparar con #'+routes.get(key)+' y confirmar si son líneas independientes.');
+     else routes.set(key,l.id);
+     if(l.managed||l.fixedRise)continue;
+     for(const pt of [first,last]){
+       const z=runZ(l,r,...pt);
+       const match=points.some(q=>!routeControl(q.t)&&PT[q.t][1]===LN[l.k][1]&&Math.hypot(q.x-pt[0],q.y-pt[1])<1);
+       const junction=lines.some(o=>o!==l&&o.k===l.k&&segments3D(r,o).some(([a,b])=>nearSegments(a,b,[...pt,z],[...pt,z]).distance<1));
+       if(!match&&!junction)add(l,'Extremo libre',[...pt,z],'Comprobar el enlace con un punto o una línea de la misma red.');
+     }
+   }
+ }
+ return issues;
+}
+function connectionSection(issues,edit=false){
+ const rows=issues.map(({r,a,kind,pos,solution},i)=>'<tr><td>'+esc(kind)+'<br>'+esc(r.name)+' · planta '+r.level+'</td><td>'+esc((a.t?PT[a.t]:LN[a.k])[0]+' #'+a.id)+'</td><td>'+pos.map(v=>Math.round(v)).join(' / ')+'</td><td>'+esc(solution)+(edit?'<br><button data-issue="'+i+'">Plano</button> <button data-issue3="'+i+'">3D</button>':'')+'</td></tr>').join('');
+ return '<section><h2>Conexiones y duplicados · '+issues.length+'</h2><p>Revisión de coincidencias del dibujo con tolerancia inferior a 1 cm para enlaces. Los símbolos duplicados se comparan por tipo y posición exacta. Los recorridos que comparten canalización pueden ser intencionados. No se eliminan automáticamente. No se comprueba la continuidad física de la red.</p><div style="overflow:auto"><table><tr><th>Aviso y lugar</th><th>Elemento</th><th>X / Y / Z (cm)</th><th>Revisión</th></tr>'+rows+'</table></div></section>';
+}
+
+function printInterferences(message=''){
+ finish();place();const hits=interferenceRows(),issues=connectionIssues();insReport(conflictReport(hits,true)+connectionSection(issues,true)+crossingSection());
+ $('avoidResult').textContent=typeof message==='string'?message:'';
+ const all=S.rooms.flatMap(r=>P(r));
+ if($('resetAvoid'))$('resetAvoid').onclick=()=>{
+   for(const q of all)delete q.avoidSolids;
+   render();printInterferences('Se han restablecido las rutas automáticas. Puedes deshacer el cambio.');
+ };
  $('insprint').addEventListener('click',e=>{
-   const d=e.target.dataset,hit=hits[d.locate??d.spatial];if(!hit)return;
+   const d=e.target.dataset,hit=issues[d.issue??d.issue3]||hits[d.locate??d.spatial??d.avoid];if(!hit)return;
+   if(d.avoid!==undefined){
+     const q=all.find(p=>p.routeId===hit.a.managed);if(!q)return;
+     const old=q.avoidSolids;
+     q.avoidSolids=true;refreshRoutes();
+     const found=S.rooms.some(r=>C(r).some(l=>l.managed===q.routeId));
+     const blocked=found&&interferenceRows().some(h=>h.solid&&h.a.managed===q.routeId&&h.b.kind!=='Falso techo');
+     if(!found||blocked){
+       if(old)q.avoidSolids=old;else delete q.avoidSolids;
+       refreshRoutes();printInterferences('No se encontró un desvío libre. Se conserva el recorrido anterior.');return;
+     }
+     render();printInterferences('Desvío aplicado. Revisa las mediciones y los cruces. Puedes deshacer el cambio.');return;
+   }
    closeSheet();S.cur=hit.r.id;selectedConflict=hit;render();
-   if(d.spatial!==undefined)installationScene(hit.r.level,{walls:false,hit});
+   if(d.spatial!==undefined||d.issue3!==undefined)installationScene(hit.r.level,{walls:false,hit});
  });
 }
 
@@ -2879,6 +3061,12 @@ function installationScene(level=room().level,settings={}){
  }
  if(settings.hit){
    const {r,pos:[x,y,z]}=settings.hit;
+   if(settings.hit.solid){
+     const {lo,hi}=settings.hit.b;
+     const outline=new THREE.Mesh(new THREE.BoxGeometry(...[0,2,1].map(i=>Math.max(.001,(hi[i]-lo[i])/100))),new THREE.MeshBasicMaterial({color:0xb22820,wireframe:true,depthTest:false}));
+     outline.position.set((r.px+(lo[0]+hi[0])/2)/100-x0,(lo[2]+hi[2])/200,(r.py+(lo[1]+hi[1])/2)/100-z0);
+     outline.renderOrder=998;R.sc.add(outline);
+   }
    const marker=new THREE.Mesh(new THREE.SphereGeometry(.15,18,12),new THREE.MeshBasicMaterial({color:0xff2828,wireframe:true,depthTest:false}));
    marker.position.set((r.px+x)/100-x0,z/100,(r.py+y)/100-z0);marker.renderOrder=999;R.sc.add(marker);
  }
@@ -3200,7 +3388,7 @@ function serviceReport(edit=false){
  const body=S.rooms.map((r,index)=>{
    const volume=r.w*r.l*(r.roof==='plano'?r.h:(r.h+r.h2)/2);
    const env=physics({...r.calc,volume});
-   const air=block(r,index,-1,[['changes','Renovaciones/h'],['airSpeed','Velocidad aire (m/s)'],['ua','Pérdidas de envolvente UA (W/K)'],['delta','Salto térmico (K)']],[['Volumen (m³)',volume],['Caudal (m³/h)',env.air],['Sección libre (cm²)',env.area],['Transmisión (W)',env.transmission],['Calefacción sensible (W)',env.heat]]);
+   const air=block(r,index,-1,[...(r.roof==='plano'?[['ceilingDrop','Descuelgue de falso techo (cm)',0]]:[]),['changes','Renovaciones/h'],['airSpeed','Velocidad aire (m/s)'],['ua','Pérdidas de envolvente UA (W/K)'],['delta','Salto térmico (K)']],[['Volumen (m³)',volume],['Caudal (m³/h)',env.air],['Sección libre (cm²)',env.area],['Transmisión (W)',env.transmission],['Calefacción sensible (W)',env.heat]]);
    const water=P(r).map((q,i)=>{
      if(!['fria','caliente','desague','pluvial','condensados'].includes(q.t))return '';
      const drain=!['fria','caliente'].includes(q.t);
@@ -3225,6 +3413,7 @@ function editServices(){
    const t=e.target,d=t.dataset;if(!d.key)return;
    if(!t.reportValidity()){t.value=t.defaultValue;return}
    const r=S.rooms[+d.roomcalc],obj=+d.pointcalc<0?r:P(r)[+d.pointcalc];
+   if(d.key==='ceilingDrop'&&t.valueAsNumber>=r.h*100){t.value=t.defaultValue;t.setCustomValidity('Indica un descuelgue menor que la altura de la estancia.');t.reportValidity();t.oninput=()=>t.setCustomValidity('');return}
    obj.calc={...obj.calc,[d.key]:t.value===''?undefined:t.valueAsNumber};
    save();$('serviceCalc').innerHTML=serviceReport(true);
  };
@@ -3343,7 +3532,7 @@ function printDossier(){
  })).join('');
  const cover='<section><h1>Dosier de instalaciones</h1><h2>'+esc(S.pname)+'</h2><p>'+new Date().toLocaleDateString('es-ES')+' · '+S.rooms.length+' estancias</p><p>Documentación preliminar de vivienda en España. REBT, CTE, RITE e ICT según proceda. No acredita cumplimiento ni dimensionamiento.</p><h3>Índice</h3><p>'+groups.map(esc).join(' · ')+' · Mediciones y presupuesto · Revisión</p></section>';
  const budget='<section><h2>Mediciones y presupuesto de instalaciones</h2><table><tr><th>Material</th><th>Cantidad</th><th>Precio unitario</th><th>Coste pendiente</th></tr>'+rows.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+m.q+' '+esc(m.unit)+'</td><td>'+eur(m.price)+'</td><td>'+eur(m.cost)+'</td></tr>').join('')+'</table><p>Total orientativo de materiales pendientes: '+eur(rows.reduce((a,m)=>a+m.cost,0))+'</p><h2>Revisión de conexiones</h2><p>Comprobación geométrica de extremos, no continuidad real ni verificación reglamentaria.</p><ul>'+issues.map(x=>'<li>'+x+'</li>').join('')+'</ul><p>'+issues.length+' avisos.</p></section>';
- document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div>'+cover+sheets+circuitSection()+topology(false)+serviceReport()+interferenceSection()+crossingSection()+budget+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
+ document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">Imprimir / Guardar PDF</button><button id="insclose">Cerrar</button></div>'+cover+sheets+circuitSection()+topology(false)+serviceReport()+interferenceSection()+connectionSection(connectionIssues())+crossingSection()+budget+'</div>');document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
 }
 function closeSheet(){$('insprint')?.remove();document.body.classList.remove('ins-print')}
 function printSheet(){finish();closeSheet();
@@ -3478,9 +3667,9 @@ function routeNetwork(){
      a.rise=c.rise=up?r.h*100+(q.slab??0):0;
    }
  }
- function path(a,b){
+ function path(a,b,avoid){
    const key=a.index+'-'+b.index;
-   if(!cache.has(key))cache.set(key,routeGrid([a.x,a.y],[b.x,b.y],a.r.w*100,a.r.l*100,boxes.get(a.r)));
+   if(!cache.has(key))cache.set(key,routeGrid([a.x,a.y],[b.x,b.y],a.r.w*100,a.r.l*100,avoid?avoid(a.r):boxes.get(a.r)));
    return cache.get(key);
  }
  return (r,q)=>{
@@ -3490,6 +3679,14 @@ function routeNetwork(){
    const queue=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
    let best=Infinity,finish=null;
    const height=room=>Math.min(LN[k][2]??room.h*100,room.h*100);
+   const expanded=new Map(),avoid=q.avoidSolids?room=>{
+     if(expanded.has(room))return expanded.get(room);
+     const z=height(room),radius=displayDiameter({k,diameter:q.diameter})/2;
+     const blocks=solidVolumes(room).filter(b=>b.kind!=='Falso techo'&&b.lo[2]<=z+radius&&b.hi[2]>=z-radius)
+       .map(({lo,hi})=>[lo[0]-radius,lo[1]-radius,hi[0]+radius,hi[1]+radius]);
+     for(const m of P(room))if(m.t==='bloqueo')blocks.push([m.x-25-radius,m.y-25-radius,m.x+25+radius,m.y+25+radius]);
+     expanded.set(room,blocks);return blocks;
+   }:null;
    while(queue.size){
      let a;for(const n of queue)if(!a||cost.get(n)<cost.get(a))a=n;
      queue.delete(a);if(cost.get(a)>=best)break;
@@ -3503,7 +3700,7 @@ function routeNetwork(){
        }
        const next=b.peer||b;
        if(cost.get(a)>=(cost.get(next)??Infinity))continue;
-       const pts=path(a,b);if(!pts)continue;
+       const pts=path(a,b,avoid);if(!pts)continue;
        const delta=(b.rise||0)*Math.sign(next.r.level-a.r.level)+height(next.r)-height(a.r);
        const value=cost.get(a)+horizontal(pts)+Math.abs(delta);
        if(value>=(cost.get(next)??Infinity))continue;
@@ -3951,7 +4148,7 @@ async function addPhotos(input){const which=input.dataset.w,files=[...input.file
     const r=S===proj&&roomOf(k);if(!r)return;const list=r[which]||(r[which]=[]);
     if(list.length>=MAXPH){said=`Máximo ${MAXPH} fotos en cada lado.`;break}
     list.push(url);
-    try{DB.list[DB.i]=S;localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){list.pop();said='No queda sitio en el navegador: quita fotos o guarda el proyecto en un archivo.';break}
+    try{DB.list[DB.i]=S;if(recoveryBlocked)throw Error('Recuperación pendiente');localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){list.pop();said='No queda sitio en el navegador: quita fotos o guarda el proyecto en un archivo.';break}
     save()}
   msg=said||'Fotos guardadas.';render()}
 
