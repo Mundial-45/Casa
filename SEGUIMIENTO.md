@@ -8,7 +8,7 @@ Abre **MiReforma Ver-2.exe**. El lanzador utiliza Microsoft Edge y .NET Framewor
 
 Para llevar un proyecto de una versión a otra, abre MiReforma.exe, elige el proyecto y pulsa **Guardar archivo**. En Ver-2 pulsa **Abrir archivo** y elige el JSON. Repite con cada proyecto. Guarda las copias JSON en una carpeta de documentos. El lanzador repone el HTML y los iconos al abrirse, sin sustituir el perfil. No se ha migrado ningún proyecto personal de forma automática.
 
-La versión 2.7.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
+La versión 2.8.0.0 se ha construido con un lanzador nuevo a partir del código de desarrollo. Se identificaron en el EXE anterior el HTML integrado y el uso de Edge. No se disponía del código fuente original de su lanzador. Esta compilación carece de firma digital.
 
 Para compilar otra copia en Windows desde el código descomprimido usa Python 3 y el compilador de .NET Framework 4. Ejecuta `python windows/compilar.py dist`. El proceso se detiene si ya hay un EXE con el mismo nombre en esa carpeta. Con Playwright y Chromium instalados se prueba mediante `python tests/escritorio.py "dist/MiReforma Ver-2.exe"`.
 
@@ -41,6 +41,12 @@ La estimación de demanda supone factores comunes para cada ramal. La caída res
 En Luz y agua abre Instalaciones en la vivienda 3D. Cambia de planta, activa las capas disponibles y oculta las paredes de las estancias. Arrastra para girar y usa la rueda para acercarte. Pulsa sobre un punto o elígelo en la lista, modifica X, Y o altura en cm y pulsa Aplicar. En las líneas se puede modificar el diámetro de dibujo. Los valores iniciales sirven para visualizar el modelo. Sustitúyelos por medidas reales antes de interpretar una holgura.
 
 Revisar interferencias muestra la menor distancia entre dos trazados de una estancia descontando los radios. Un valor negativo indica solape geométrico. Plano y 3D sitúan una marca en el encuentro. Se mantiene la tabla anterior de cruces proyectados. El límite visual de 10 cm carece de valor reglamentario. El dosier integra los informes, el cuadro y las mediciones.
+
+## Ver-2 · revisión 2.8.0
+
+Los aparatos compatibles generan tomas al colocarlos, sin abrir Luz y agua. Los lavabos y fregaderos reciben agua fría, caliente y desagüe. La lavadora recibe agua fría, desagüe y alimentación. Los televisores reciben electricidad y RJ45. Revisa los símbolos en Luz y agua. Los puntos manuales próximos se conservan. Puedes descartar o recuperar los generados.
+
+En Luz y agua → Topología y puertos, las tomas RJ45 automáticas usan el primer router de la primera planta o, en su ausencia, el de una planta inferior. Los routers de segunda planta y ático tienen una toma RJ45 de entrada. Las asignaciones explícitas se respetan. Los enlaces son lógicos. Revisa los puertos y confirma pasos, subidas y recorridos en el editor. Los símbolos son una previsión de proyecto. Prueba en tests/tomas.py.
 
 ## Ver-2 · revisión 2.7.0
 
