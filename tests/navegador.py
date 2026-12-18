@@ -87,6 +87,9 @@ with sync_playwright() as pw:
    return p.evaluate("(()=>{const d=JSON.parse(localStorage['mireforma-v2']);return d.list[d.i].rooms})()")
   routes()
   assert 'Propuesta' in p.inner_text('#insprint'),(p.inner_text('#insprint'),rooms(),errors)
+  # El cálculo histórico de 13 m utiliza el camino mixto más corto.
+  assert p.input_value('[data-laying="0"]')=='wall'
+  p.select_option('[data-laying="0"]','mixed')
   p.click('[data-reject="1"]')
   p.click('#acceptPaths')
   assert 'Aceptada' in p.inner_text('#insprint')

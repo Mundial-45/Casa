@@ -3291,6 +3291,7 @@ LN={
   luz:['Cable de luz',EL,null,1.2,'#d18b00',''],
   fuerza:['Cable de enchufes',EL,30,1.8,'#c0392b','14 6'],
   datos:['Cable de TV / internet',EL,30,.8,'#555555','3 6'],
+  red5e:['Cable de red Cat 5e',NET,30,0,'#006457','5 3'],
   red6a:['Cable de red Cat 6A',NET,30,0,'#12568c','8 3'],
   retorno:['Retorno de ACS',FO,50,0,'#b85c22','3 5'],
   ventsan:['Ventilación de saneamiento',FO,null,0,'#775347','6 3'],
@@ -3305,18 +3306,22 @@ okId=v=>/^[a-z0-9]{1,12}$/.test(v)?v:uid(),
 hasH=v=>v!==null&&v!==''&&Number.isFinite(+v);
 
 // --- datos: clean() rehace las habitaciones, así que se pasan a mano (mismo orden) ---
+const routeModes={wall:'Empotrada en pared',surface:'Canaleta superficial',ceiling:'Techo',void:'Falso techo',floor:'Suelo',mixed:'Mixta'};
+const modeOf=q=>Object.hasOwn(routeModes,q.laying)?q.laying:q.route==='on'?'mixed':'wall';
 function sanIns(a){if(!a||typeof a!=='object')return undefined;
   const p=(Array.isArray(a.p)?a.p:[]).filter(q=>q&&Object.hasOwn(PT,q.t)).slice(0,400).map(q=>({id:okId(q.id),t:q.t,calc:q.calc&&typeof q.calc==="object"?q.calc:undefined,
     panelId:typeof q.panelId==='string'&&/^[a-z0-9]{1,12}$/.test(q.panelId)?q.panelId:undefined,
     serviceKey:q.t==='router'&&/^[a-z0-9]{1,12}$/.test(q.serviceKey||'')?q.serviceKey:undefined,
     declined:q.t==='router'&&Array.isArray(q.declined)?q.declined.filter(t=>['enc','rj45'].includes(t)):undefined,
+    poeW:Number.isFinite(q.poeW)?num(q.poeW,0,10000,0):undefined,
     autoHub:q.autoHub===true||undefined,slot:q.slot===1?1:undefined,
     hubId:typeof q.hubId==='string'&&/^[a-z0-9]{1,12}$/.test(q.hubId)?q.hubId:undefined,
     sourceHub:typeof q.sourceHub==='string'&&/^[a-z0-9]{1,12}$/.test(q.sourceHub)?q.sourceHub:undefined,
     ports:Number.isInteger(q.ports)&&q.ports>0&&q.ports<=4096?q.ports:undefined,
-    port:Number.isInteger(q.port)&&q.port>0&&q.port<=4096?q.port:undefined,cat6a:q.cat6a===true||undefined,
+    port:Number.isInteger(q.port)&&q.port>0&&q.port<=4096?q.port:undefined,cat5e:q.cat5e===true||undefined,cat6a:!q.cat5e&&q.cat6a===true||undefined,
     owner:typeof q.owner==='string'&&/^[a-z0-9]{1,12}$/.test(q.owner)?q.owner:undefined,
     anchor:Array.isArray(q.anchor)&&q.anchor.length===2&&q.anchor.every(Number.isFinite)?q.anchor:undefined,
+    laying:Object.hasOwn(routeModes,q.laying)?q.laying:undefined,
     route:['on','off'].includes(q.route)?q.route:undefined,
     diameter:q.diameter==null?undefined:num(q.diameter,.1,200,2),
     avoidSolids:q.avoidSolids===true||undefined,
@@ -3325,7 +3330,7 @@ function sanIns(a){if(!a||typeof a!=='object')return undefined;
     branch:Number.isInteger(q.branch)&&q.branch>1&&q.branch<=999?q.branch:undefined,
     circuit:typeof q.circuit==='string'&&/^(C([1-9]|1[0-3])|Otro)$/.test(q.circuit)?q.circuit:undefined,
     watts:typeof q.watts==='number'&&Number.isFinite(q.watts)&&q.watts>=0?q.watts:undefined,x:num(q.x,0,2000,0),y:num(q.y,0,2000,0),z:hasH(q.z)?num(q.z,0,600,0):null}));
-  const c=(Array.isArray(a.c)?a.c:[]).filter(l=>l&&!l.managed&&Object.hasOwn(LN,l.k)&&Array.isArray(l.pts)).slice(0,200).map(l=>({id:okId(l.id),k:l.k,...(l.fixedRise===true?{fixedRise:true,dz0:num(l.dz0,-2000,2000,0),dz1:num(l.dz1,-2000,2000,0)}:{}),diameter:l.diameter==null?undefined:num(l.diameter,.1,200,2),
+  const c=(Array.isArray(a.c)?a.c:[]).filter(l=>l&&!l.managed&&Object.hasOwn(LN,l.k)&&Array.isArray(l.pts)).slice(0,200).map(l=>({id:okId(l.id),k:l.k,laying:Object.hasOwn(routeModes,l.laying)?l.laying:undefined,...(l.fixedRise===true?{fixedRise:true,dz0:num(l.dz0,-2000,2000,0),dz1:num(l.dz1,-2000,2000,0)}:{}),diameter:l.diameter==null?undefined:num(l.diameter,.1,200,2),
     ...(l.auto===true&&typeof l.from==='string'&&typeof l.to==='string'?{auto:true,from:l.from,to:l.to}:{} ),h:hasH(l.h)?num(l.h,0,600,0):null,
     pts:l.pts.filter(Array.isArray).slice(0,100).map(v=>[num(v[0],0,2000,0),num(v[1],0,2000,0)])})).filter(l=>l.pts.length>1);
   const ids=new Set(p.map(q=>q.id));
@@ -3333,7 +3338,7 @@ function sanIns(a){if(!a||typeof a!=='object')return undefined;
 try{const raw={list:bootProjects};raw.list.forEach((pr,n)=>{const t=DB.list[n];if(!t||t.pname!==String(pr.pname||'Mi casa')||t.rooms.length!==pr.rooms.length)return;
   pr.rooms.forEach((r,k)=>{const a=sanIns(r.ins);if(a)t.rooms[k].ins=a})})}catch(e){}
 const clean0=clean;
-clean=s=>{const keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.rooms.forEach((r,k)=>{const a=sanIns(keep[k]);if(a)r.ins=a});return out};
+clean=s=>{const keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.installWaste=num(s?.installWaste,0,100,10);out.rooms.forEach((r,k)=>{const a=sanIns(keep[k]);if(a)r.ins=a});return out};
 
 // --- estado de pantalla (no se guarda) ---
 let on=false,mode='move',sel=null,draft=null,drag=null,shownRoom=null;
@@ -3360,8 +3365,26 @@ needs=()=>{const L=needs0(),{p,c}=totals(S.rooms);
     const old=L.find(m=>m.k===k);if(old){old.q+=q;old.miss=Math.round(Math.max(0,old.q-old.have)*100)/100;old.cost=old.miss*old.price}
     else L.push({k,pk:k,group,name,unit,q,def,price,have,miss,cost:miss*price})};
   let n=0,m=0;
+  const waste=num(S.installWaste,0,100,10),buy=m=>Math.ceil(m*(1+waste/100)-1e-9);
+  const ducts=new Map(),ends=new Set();
+  for(const r of S.rooms)for(const l of C(r)){
+    const group=LN[l.k][1],metres=runLen(l,r);
+    if(!metres||!l.laying)continue;
+    if(group===EL||group===NET){
+      const name=(l.laying==='surface'?'Canaleta':'Tubo')+' · '+group;
+      ducts.set(name,{group,m:(ducts.get(name)?.m||0)+metres});
+      if(group===NET&&l.managed)ends.add(l.managed);
+    }else if(group===FO){
+      const bends=l.pts.slice(1,-1).filter(([x,y],i)=>{
+        const [a,b]=l.pts[i],[u,v]=l.pts[i+2];return (x-a)*(v-y)!==(y-b)*(u-x);
+      }).length+(horizontal(l.pts)>0?(+!!l.dz0)+(+!!l.dz1):0);
+      row('bend:'+l.k+':'+(l.diameter||0),FO,'Cambios de dirección · '+LN[l.k][0]+(l.diameter?' · Ø '+l.diameter+' cm':''),'ud.',bends,0);
+    }
+  }
+  for(const [name,d] of ducts)row('duct:'+name,d.group,name+' (por ramal)','m',buy(d.m),0);
+  row('net:ends',NET,'Terminaciones de enlaces gestionados','ud.',ends.size*2,0);
   for(const [t,d] of Object.entries(PT))if(p[t]&&!routeControl(t)){row('i:'+t,d[1],d[0],'ud.',p[t],d[3]);n+=p[t]}
-  for(const [k,d] of Object.entries(LN))if(c[k]){row('ic:'+k,d[1],d[0]+' (+10 % de margen)','m',Math.ceil(c[k]*1.1-1e-9),d[3]);m+=c[k]}
+  for(const [k,d] of Object.entries(LN))if(c[k]){row('ic:'+k,d[1],d[0]+' (+'+waste+' % de margen)','m',buy(c[k]),d[3]);m+=c[k]}
   if(S.board?.parts===1){
     const {points,defs}=circuitInventory(),{groups}=boardData(points,defs,S.board);
     const ids=new Map(),origins=panelList();
@@ -3396,11 +3419,11 @@ const icon=t=>`<svg class="insic" viewBox="-16 -16 32 32" aria-hidden="true">${g
 function layer(){const r=room(),p=$('plan'),vb=p.viewBox.baseVal;
   let g=`<rect x="${vb.x-2000}" y="${vb.y-2000}" width="${vb.width+4000}" height="${vb.height+4000}" fill="var(--canvas)" opacity=".62"/>`;
   const line=(l,pick,pts=l.pts)=>{const d=LN[l.k],path='M'+pts.map(v=>v.join(' ')).join('L');
-    return `${pick?`<path d="${path}" fill="none" stroke="#e0521d" stroke-width="13" opacity=".4"/>`:''}<path d="${path}" fill="none" stroke="${d[4]}" stroke-width="5" stroke-dasharray="${d[5]}" stroke-linejoin="round"/>`};
+    return `${pick?`<path d="${path}" fill="none" stroke="#e0521d" stroke-width="13" opacity=".4"/>`:''}<path d="${path}" fill="none" stroke="${d[4]}" stroke-width="5" stroke-dasharray="${l.preview?'12 6':d[1]===EL?'none':d[5]}" stroke-linejoin="round" />`};
   const label=l=>{let k=1,best=-1;for(let n=1;n<l.pts.length;n++){const s=Math.hypot(l.pts[n][0]-l.pts[n-1][0],l.pts[n][1]-l.pts[n-1][1]);if(s>best){best=s;k=n}}
     return txt((l.pts[k][0]+l.pts[k-1][0])/2,(l.pts[k][1]+l.pts[k-1][1])/2-6,mt(runLen(l,r)),LN[l.k][4])};
   for(const l of C(r))g+=line(l,l.id===sel);
-  if(cotas)for(const l of C(r))g+=label(l);
+  if(cotas)for(const l of C(r))if(!l.preview)g+=label(l);
   for(const q of P(r))if(q.t==='bloqueo')g+='<rect x="'+(q.x-25)+'" y="'+(q.y-25)+'" width="50" height="50" fill="#aa202033" stroke="#932e31" stroke-dasharray="4 3"/>';
   for(const q of P(r))g+=`<g transform="translate(${q.x} ${q.y})">${q.id===sel?'<circle r="21" fill="#e0521d55" stroke="#e0521d" stroke-width="3"/>':''}${glyph(q.t)}${cotas?txt(0,26,q.z==null&&PT[q.t][2]==null?'techo':Math.round(zOf(q,r))+' cm','#222'):''}</g>`;
   const s=C(r).find(l=>l.id===sel);if(s)g+=s.pts.map(v=>`<circle cx="${v[0]}" cy="${v[1]}" r="${px(p,7)}" fill="#fff" stroke="#e0521d" stroke-width="${px(p,3)}"/>`).join('');
@@ -3440,7 +3463,7 @@ function down(e){if(!active())return;selectedConflict=null;e.stopImmediatePropag
   if(document.activeElement?.closest('#inssel'))document.activeElement.blur();
   if(mode==='move'){const s=C(r).find(l=>l.id===sel),vi=s?s.pts.findIndex(v=>Math.hypot(v[0]-a.x,v[1]-a.y)<px(p,18)):-1,q=nearest(P(r),a,Math.max(40,px(p,40)));
     if(vi>=0)drag={s,vi};
-    else if(q){sel=q.id;drag={q,ends:C(r).flatMap(l=>l.pts.filter(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1))}}
+    else if(q){sel=q.id;drag={q}}
     else{const l=[...C(r)].reverse().find(l=>l.pts.some((v,n)=>n&&segDist(a,l.pts[n-1],v)<px(p,14)));sel=l?l.id:null;if(!l){render();startPan({currentTarget:p,pointerId:e.pointerId,clientX:e.clientX,clientY:e.clientY});return}}
     Object.assign(drag||(drag={}),{pid:e.pointerId,sx:e.clientX,sy:e.clientY,moved:false});p.setPointerCapture(e.pointerId);drawPlan();side();return}
   // colocar: con un toque; si se arrastra, se mueve el plano
@@ -3449,8 +3472,31 @@ function down(e){if(!active())return;selectedConflict=null;e.stopImmediatePropag
     if(u.type!=='pointerup'||Math.hypot(u.clientX-sx,u.clientY-sy)>10||!inRoom||!active())return;place_(a,r)};
   p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up);
   startPan({currentTarget:p,pointerId:e.pointerId,clientX:sx,clientY:sy})}
+function wallSnap(a,r,t,free){
+ const [x,y]=inside(m5(a.x),m5(a.y),r),W=r.w*100,H=r.l*100;
+ if(free||PT[t]?.[2]==null||['subida','bloqueo'].includes(t))return [x,y];
+ const d=Math.min(x,W-x,y,H-y);
+ return d>12?[x,y]:d===x?[0,y]:d===W-x?[W,y]:d===y?[x,0]:[x,H];
+}
+function moveOutlet(r,q,x,y){
+ for(const l of C(r))if(!l.managed)for(const v of [l.pts[0],l.pts.at(-1)])
+   if(v&&Math.hypot(v[0]-q.x,v[1]-q.y)<1){v[0]=x;v[1]=y}
+ q.x=x;q.y=y;
+}
+function duplicateOutlet(r,q){
+ if(!q||routeControl(q.t)||P(r).length>=400)return;
+ const n=JSON.parse(JSON.stringify(q));n.id=uid();
+ for(const key of ['owner','serviceKey','hubId','routeId','panelId','port','uplinkFor','anchor','declined'])delete n[key];
+ const W=r.w*100,H=r.l*100;
+ const vertical=q.x===0||q.x===W;
+ for(let d=10;d<=Math.max(W,H);d+=10)for(const sign of [1,-1]){
+   const x=q.x+(vertical?0:d*sign),y=q.y+(vertical?d*sign:0);
+   if(x<0||y<0||x>W||y>H||P(r).some(p=>Math.hypot(p.x-x,p.y-y)<5))continue;
+   n.x=x;n.y=y;store(r).p.push(n);sel=n.id;mode='move';render();return;
+ }
+}
 function place_(a,r){const p=$('plan');
-  if(PT[mode]){const [x,y]=inside(m5(a.x),m5(a.y),r),q={id:uid(),t:mode,x,y,z:PT[mode][2]};store(r).p.push(q);sel=q.id;render();return}
+  if(PT[mode]){const [x,y]=wallSnap(a,r,mode,false),q={id:uid(),t:mode,x,y,z:PT[mode][2]};store(r).p.push(q);sel=q.id;render();return}
   const k=mode.slice(2);if(!LN[k])return;
   if(!draft||draft.room!==r.id)draft={id:uid(),k,h:LN[k][2],pts:[],room:r.id};
   const q=nearest(P(r),a,Math.max(40,px(p,40))),last=draft.pts[draft.pts.length-1];
@@ -3461,7 +3507,7 @@ function place_(a,r){const p=$('plan');
   draft.pts.push(v);drawPlan();side()}
 function move(e){if(!drag||e.pointerId!==drag.pid)return;if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;drag.moved=true;
   const r=room(),a=at(e),[x,y]=inside(m5(a.x),m5(a.y),r);
-  if(drag.q){drag.q.x=x;drag.q.y=y;for(const v of drag.ends){v[0]=x;v[1]=y}}
+  if(drag.q){moveOutlet(r,drag.q,...wallSnap(a,r,drag.q.t,e.altKey))}
   else if(drag.s){if(drag.s.managed){freezeRoute(drag.s.managed,false);sel=drag.s.id}const q=nearest(P(r),a,Math.max(12,px($('plan'),16))),v=drag.s.pts[drag.vi];v[0]=q?q.x:x;v[1]=q?q.y:y}
   drawPlan()}
 function up(e){if(!drag||e.pointerId!==drag.pid)return;drag=null;render()}
@@ -3507,10 +3553,11 @@ let serviceGroup=1;
 function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
   const btn=(m,ic,t)=>`<button data-m="${m}" class="${mode===m?'on':''}" aria-pressed="${mode===m}">${ic}${t}</button>`,
     pts=g=>Object.entries(PT).filter(([,d])=>d[1]===g).map(([t,d])=>btn(t,icon(t),d[0])).join('');
-  b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button data-m="exit">✕ Salir de luz y agua</button></div>
+  b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button id="wireButton">Ver cables</button><button data-m="exit">✕ Salir de luz y agua</button></div>
     <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div><div><b>Red RJ45</b>${pts(NET)}</div><div><b>Climatización</b>${pts(HV)}</div>
     <div><b>Rutas</b>${pts('Rutas')}</div>
     <div><b>Líneas</b>${Object.entries(LN).map(([k,d])=>btn('c:'+k,lineIcon(k),SHORT[k])).join('')}</div>`;
+  $('wireButton').onclick=printElectricSheet;
   const groups=[...b.children],pick=document.createElement('select');
   pick.id='serviceGroup';pick.setAttribute('aria-label','Grupo de instalaciones');
   groups.slice(1).forEach((g,k)=>{pick.add(new Option(g.querySelector('b').textContent,String(k+1)));g.querySelector('b').hidden=true});
@@ -3527,14 +3574,19 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
     b.insertAdjacentHTML('beforeend','<label>Forjado (cm)<input type="number" id="slab" min="0" max="200" value="'+(q.slab||0)+'"></label>');
     $('slab').onchange=e=>{q.slab=num(e.target.value,0,200,0);render()};
   }
-  if($('insx'))$('insx').onchange=e=>{q.x=inside(num(e.target.value,0,r.w*100,q.x),q.y,r)[0];render()};
-  if($('insy'))$('insy').onchange=e=>{q.y=inside(q.x,num(e.target.value,0,r.l*100,q.y),r)[1];render()};
+  if(q&&!routeControl(q.t)){
+    b.insertAdjacentHTML('beforeend','<button id="insdup" title="Ctrl+D">Duplicar</button><select id="inswall" aria-label="Mover a pared"><option value="">Mover a pared…</option><option>Izquierda</option><option>Derecha</option><option>Superior</option><option>Inferior</option></select>');
+    $('insdup').onclick=()=>duplicateOutlet(r,q);
+    $('inswall').onchange=e=>{const i=e.target.selectedIndex;if(i)moveOutlet(r,q,i===1?0:i===2?r.w*100:q.x,i===3?0:i===4?r.l*100:q.y);render()};
+  }
+  if($('insx'))$('insx').onchange=e=>{moveOutlet(r,q,...inside(num(e.target.value,0,r.w*100,q.x),q.y,r));render()};
+  if($('insy'))$('insy').onchange=e=>{moveOutlet(r,q,...inside(q.x,num(e.target.value,0,r.l*100,q.y),r));render()};
   if($('insz'))$('insz').onchange=e=>{if(e.target.value!=='')q.z=num(e.target.value,0,600,q.z);render()};
   if($('insh'))$('insh').onchange=e=>{if(l.managed){freezeRoute(l.managed,false);sel=l.id}l.h=e.target.value===''?null:num(e.target.value,0,600,0);render()}}
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
-  const old=r.items.filter(i=>['x_interruptor','x_punto_luz','x_toma_agua','x_desague','x_cuadro_el'].includes(i.t)).length;
+  const old=r.items.filter(i=>['x_interruptor','x_toma_agua','x_desague'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Plano eléctrico + materiales</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscalc">Cálculos de agua y clima</button> <button id="insmaps">Planos SVG, PNG y DXF</button> <button id="insnet">Topología y puertos</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Ver cables y plano eléctrico</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscalc">Cálculos de agua y clima</button> <button id="insmaps">Planos SVG, PNG y DXF</button> <button id="insnet">Topología y puertos</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
@@ -3573,7 +3625,7 @@ function printWholeInstallations(){
    table+='<tr><td>'+esc(path.source.r.name)+' → '+esc(r.name)+'</td><td>'+esc(PT[q.t][0])+'</td><td>'+mt(path.cm/100)+(q.route==='on'?' · aceptada':' · propuesta')+'</td></tr>';
  }
  return '<section><h2>'+esc(g)+' · '+esc(LEVELS[level]||String(level))+'</h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" style="width:100%;max-height:70vh">'+body+links+'</svg><p>Las propuestas discontinuas no se presupuestan hasta aceptarlas. Los pasos indicados deben revisarse en obra.</p><table><tr><th>Origen y destino</th><th>Punto</th><th>Longitud total</th></tr>'+table+'</table></section>';
- })).join('');insReport(sections);
+ })).join('');insReport(wirePreview().html+sections);
 }
 function planCrossings(){
  const hits=[];for(const r of S.rooms){const lines=C(r);for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){const a=lines[i],b=lines[j];if(LN[a.k]?.[1]===LN[b.k]?.[1])continue;
@@ -3737,7 +3789,7 @@ function connectionIssues(){
      if(seen.has(key))add(q,'Punto duplicado',pos,'Comparar con #'+seen.get(key)+' antes de retirar una copia.');
      else seen.set(key,q.id);
      const rule=routeRules[q.t];if(!rule)continue;
-     const k=clients.includes(q.t)&&q.cat6a?'red6a':rule[1];
+     const k=clients.includes(q.t)&&q.cat5e?'red5e':clients.includes(q.t)&&q.cat6a?'red6a':rule[1];
      const attached=lines.some(l=>l.k===k&&l.pts.some(([x,y])=>Math.hypot(x-q.x,y-q.y)<1));
      if(!attached)add(q,q.route==='on'?'Ruta interrumpida':q.route==='off'?'Propuesta descartada':'Sin conexión dibujada',pos,'Revisar '+LN[k][0]+', origen y pasos disponibles.');
    }
@@ -4230,12 +4282,19 @@ function mapLayer(t,point){
 }
 function mapFile(){
  finish();place();
- const all='Todas las instalaciones',layers=[all,EL,'Agua fría','ACS','Saneamiento',NET,HV,'Ventilación',FO];
+ const all='Todas las instalaciones',layers=[all,EL,'Agua fría','ACS','Saneamiento',NET,HV,'Ventilación',FO,'Iluminación','Enchufes','Cuadros','Canalizaciones'];
  insReport('<section><h2>Planos por estancia y sistema</h2><p>Elige una estancia y una capa. El DXF contiene el perímetro, los ejes de los recorridos y círculos en los puntos, en milímetros. El PNG se genera con 4096 píxeles en el lado mayor.</p><select id="mapRoom" aria-label="Estancia">'+S.rooms.map((r,i)=>'<option value="'+i+'" '+(r===room()?'selected':'')+'>'+esc(r.name)+' · planta '+r.level+'</option>').join('')+'</select> <select id="mapLayer" aria-label="Capa">'+layers.map((l,i)=>'<option value="'+i+'">'+esc(l)+'</option>').join('')+'</select> <button id="mapSvg">SVG</button> <button id="mapPng">PNG</button> <button id="mapDxf">DXF</button><div id="mapPreview"></div></section>');
  function get(){
    const r=S.rooms[+$('mapRoom').value],layer=layers[+$('mapLayer').value];
-   const p=P(r).filter(q=>!routeControl(q.t)&&(layer===all||mapLayer(q.t,true)===layer));
-   const c=C(r).filter(l=>layer===all||mapLayer(l.k,false)===layer);
+   function include(t,point){
+     if(layer==='Iluminación')return ['techo','aplique','led','foco','exterior','int','conmutador','cruzamiento','pulsador','detector','luz'].includes(t);
+     if(layer==='Enchufes')return ['enc','enc2','especial','fuerza'].includes(t);
+     if(layer==='Cuadros')return ['cuadro','subcuadro','contador','tierra','derivacion'].includes(t);
+     if(layer==='Canalizaciones')return !point;
+     return layer===all||mapLayer(t,point)===layer;
+   }
+   const p=P(r).filter(q=>!routeControl(q.t)&&include(q.t,true));
+   const c=C(r).filter(l=>include(l.k,false));
    const name=(r.name+' - '+layer).replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ ._-]/g,'_');
    return {r,layer,p,c,name};
  }
@@ -4279,6 +4338,7 @@ function topology(edit=true){
  const devices=S.rooms.flatMap(r=>P(r).filter(q=>hubs.includes(q.t)||clients.includes(q.t)).map(q=>({q,r})));
  const sources=devices.filter(x=>hubs.includes(x.q.t)),targets=devices.filter(x=>clients.includes(x.q.t));
  const label=({r,q})=>esc(LEVELS[r.level]+' · '+r.name+' · '+PT[q.t][0]+' #'+q.id);
+ const power=q=>edit?'<label> PoE (W) <input aria-label="PoE W" type="number" step="0.1" min="0" max="10000" style="width:6em" data-net="'+devices.findIndex(d=>d.q===q)+'" data-attr="poeW" value="'+(q.poeW??'')+'"></label>':' · PoE '+(q.poeW??'¿?')+' W';
  const portInput=(q,f)=>edit?'<input type="number" min="1" max="4096" step="1" style="width:5em" data-net="'+devices.findIndex(d=>d.q===q)+'" data-attr="'+f+'" aria-label="'+(f==='ports'?'Capacidad':'Puerto')+'" value="'+(q[f]||'')+'">':q[f]||'—';
  const rows=targets.map(({q,r})=>{
    const source=sources.find(x=>x.q.hubId===q.sourceHub);
@@ -4286,15 +4346,17 @@ function topology(edit=true){
    let status=!source?'Asignar origen':!q.port?'Asignar puerto':!source.q.ports?'Indicar capacidad':q.port>source.q.ports?'Fuera de capacidad':targets.some(t=>t.q!==q&&t.q.sourceHub===q.sourceHub&&q.port===t.q.port)?'Puerto duplicado':'Puerto reservado';
    const index=devices.findIndex(d=>d.q===q);
    const select=edit?'<select aria-label="Origen de red" style="max-width:230px" data-net="'+index+'" data-attr="sourceHub"><option value="">Automático</option>'+sources.map(x=>'<option '+(x.q.hubId===q.uplinkFor?'disabled ':'')+'value="'+x.q.hubId+'" '+(!q.autoHub&&source===x?'selected':'')+'>'+label(x)+'</option>').join('')+'</select>':source?label(source):'Automático';
-   const cable=edit?'<select data-net="'+index+'" data-attr="cat6a" aria-label="Cable de red"><option value="0">Cat 6</option><option value="1" '+(q.cat6a?'selected':'')+'>Cat 6A</option></select>':q.cat6a?'Cat 6A':'Cat 6';
-   return '<tr><td>'+label({q,r})+'</td><td>'+select+(edit&&q.autoHub&&source?'<br><small>↳ '+label(source)+'</small>':'')+'</td><td>'+portInput(q,'port')+'</td><td>'+cable+'</td><td>'+status+' · '+(routes.length?mt(routes.reduce((s,n)=>s+n,0)):'Sin ruta automática aceptada')+'</td></tr>';
+   const cable=edit?'<select data-net="'+index+'" data-attr="cat6a" aria-label="Cable de red"><option value="0">Cat 6</option><option value="1" '+(q.cat6a?'selected':'')+'>Cat 6A</option><option value="5" '+(q.cat5e?'selected':'')+'>Cat 5e</option></select>':q.cat5e?'Cat 5e':q.cat6a?'Cat 6A':'Cat 6';
+   return '<tr><td>'+label({q,r})+power(q)+'</td><td>'+select+(edit&&q.autoHub&&source?'<br><small>↳ '+label(source)+'</small>':'')+'</td><td>'+portInput(q,'port')+'</td><td>'+cable+'</td><td>'+status+' · '+(routes.length?mt(routes.reduce((s,n)=>s+n,0)):'Sin ruta automática aceptada')+'</td></tr>';
  }).join('');
  const blocks=sources.map(x=>{
    const list=targets.filter(t=>t.q.sourceHub===x.q.hubId&&x.q.hubId);
+   const watts=list.reduce((s,t)=>s+(t.q.poeW||0),0),missing=list.filter(t=>t.q.poeW==null).length;
+   const balance=power(x.q)+' · Demanda '+Number(watts.toFixed(1))+' W · '+(x.q.poeW==null?'Indica capacidad':watts>x.q.poeW?'Potencia insuficiente':'Margen '+Number((x.q.poeW-watts).toFixed(1))+' W')+(missing?' · Sin datos de consumo en '+missing+' enlaces':'');
    const used=new Set(list.map(t=>t.q.port).filter(n=>n>0&&n<=x.q.ports));
-   return '<div style="border:1px solid #aac2c6;padding:10px;margin:10px 0;break-inside:avoid"><b>'+label(x)+'</b> · Puertos '+portInput(x.q,'ports')+' · '+(x.q.ports?used.size+' ocupados · '+(x.q.ports-used.size)+' libres':'Capacidad pendiente')+list.map(t=>'<div style="padding-left:22px;border-left:2px solid #168a83">└ '+(t.q.port||'?')+' → '+label(t)+'</div>').join('')+'</div>';
+   return '<div style="border:1px solid #aac2c6;padding:10px;margin:10px 0;break-inside:avoid"><b>'+label(x)+'</b> · Puertos '+portInput(x.q,'ports')+' · '+(x.q.ports?used.size+' ocupados · '+(x.q.ports-used.size)+' libres':'Capacidad pendiente')+'<br>'+balance+list.map(t=>'<div style="padding-left:22px;border-left:2px solid #168a83">└ '+(t.q.port||'?')+' → '+label(t)+'</div>').join('')+'</div>';
  }).join('');
- return '<section><h2>Red · topología y puertos</h2>'+networkSummary()+'<p>Asigna los equipos y reserva puertos. Los recorridos se aceptan en Recorridos de la vivienda. Las reservas son lógicas y no certifican el enlace ni el suministro PoE.</p>'+blocks+'<div style="overflow:auto"><table><tr><th>Destino</th><th>Origen</th><th>Puerto</th><th>Cable</th><th>Estado</th></tr>'+rows+'</table></div>'+(devices.length?'':'<p>Coloca un router, switch o panel y una toma de red en el plano.</p>')+'</section>';
+ return '<section><h2>Red · topología y puertos</h2>'+networkSummary()+'<p>Asigna los equipos y reserva puertos. En cada origen escribe el presupuesto PoE disponible y en cada destino su consumo. Indica 0 para equipos sin PoE. Calcula por enlace directo, sin pérdidas ni comprobación de estándares. Los recorridos se aceptan en Recorridos de la vivienda. Las reservas son lógicas y no certifican el enlace ni el suministro PoE.</p>'+blocks+'<div style="overflow:auto"><table><tr><th>Destino</th><th>Origen</th><th>Puerto</th><th>Cable</th><th>Estado</th></tr>'+rows+'</table></div>'+(devices.length?'':'<p>Coloca un router, switch o panel y una toma de red en el plano.</p>')+'</section>';
 }
 function networkEditor(){
  finish();insReport('<div id="netEditor">'+topology()+'</div>');
@@ -4306,7 +4368,8 @@ function networkEditor(){
      q.autoHub=!t.value;
      if(t.value!==q.sourceHub)delete q.port;
    }
-   q[d.attr]=d.attr==='sourceHub'?t.value||undefined:d.attr==='cat6a'?t.value==='1':t.valueAsNumber||undefined;
+   if(d.attr==='cat6a')q.cat5e=t.value==='5';
+   q[d.attr]=d.attr==='poeW'?(t.value===''?undefined:t.valueAsNumber):d.attr==='sourceHub'?t.value||undefined:d.attr==='cat6a'?t.value==='1':t.valueAsNumber||undefined;
    render();$('netEditor').innerHTML=topology();
  };
 }
@@ -4350,7 +4413,7 @@ function printSheet(){finish();closeSheet();
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet}
 
 // Enlaces del plano. El cableado físico sigue los pasos y subidas aceptados.
-function catalogPoint(i){return ({x_enchufe:'enc',x_toma_tv:'rj45',x_router:'router'})[i.t]}
+function catalogPoint(i){return ({x_enchufe:'enc',x_toma_tv:'rj45',x_router:'router',x_cuadro_el:'cuadro',x_punto_luz:'techo'})[i.t]}
 function mainRouter(){
  const all=S.rooms.flatMap(r=>P(r).filter(q=>q.t==='router').map(q=>({q,r})));
  return all.find(a=>a.r.level===1)||all.find(a=>a.r.level<1);
@@ -4455,11 +4518,21 @@ function syncDetectedPoints(){
 
 
 // A* en una malla ortogonal comprimida. Las cajas cerradas se comprueban por segmento.
-function routeGrid(start,end,W,H,boxes){
+function routeGrid(start,end,W,H,boxes,wall=false){
+ // Sólo se admiten ramales perpendiculares hasta la pared más próxima.
+ function edge(x,y,u,v){
+   if(!wall || x===u&&(x===0||x===W) || y===v&&(y===0||y===H))return true;
+   return [start,end].some(([a,b])=>{
+     const d=Math.min(a,W-a,b,H-b);
+     return d>0 && (x===u&&x===a&&(
+       b===d&&Math.max(y,v)<=b || H-b===d&&Math.min(y,v)>=b)
+       || y===v&&y===b&&(a===d&&Math.max(x,u)<=a || W-a===d&&Math.min(x,u)>=a));
+   });
+ }
  const [sx,sy]=start,[ex,ey]=end;
- const axes=(a,b,k,max)=>[...new Set([a,b,...boxes.flatMap(t=>[t[k]-1,t[k+2]+1])])].filter(v=>v>=0&&v<=max).sort((a,b)=>a-b);
+ const axes=(a,b,k,max)=>[...new Set([a,b,...(wall?[0,max]:[]),...boxes.flatMap(t=>[t[k]-1,t[k+2]+1])])].filter(v=>v>=0&&v<=max).sort((a,b)=>a-b);
  const X=axes(sx,ex,0,W),Y=axes(sy,ey,1,H),w=X.length;
- const clear=(x,y,u,v)=>!boxes.some(([a,b,c,d])=>Math.max(x,u)>=a&&Math.min(x,u)<=c&&Math.max(y,v)>=b&&Math.min(y,v)<=d);
+ const clear=(x,y,u,v)=>(x===u&&y===v||edge(x,y,u,v))&&!boxes.some(([a,b,c,d])=>Math.max(x,u)>=a&&Math.min(x,u)<=c&&Math.max(y,v)>=b&&Math.min(y,v)<=d);
  if(!X.includes(sx)||!X.includes(ex)||!Y.includes(sy)||!Y.includes(ey)||!clear(sx,sy,sx,sy)||!clear(ex,ey,ex,ey))return null;
  for(const [x,y] of [[sx,ey],[ex,sy]])if(clear(sx,sy,x,y)&&clear(x,y,ex,ey))
    return sx===ex||sy===ey?[start,end]:[start,[x,y],end];
@@ -4509,7 +4582,7 @@ function routeGrid(start,end,W,H,boxes){
  }
  return null;
 }
-const routeRules={especial:['cuadro','fuerza'],led:['cuadro','luz'],foco:['cuadro','luz'],exterior:['cuadro','luz'],detector:['cuadro','luz'],cargaev:['cuadro','fuerza'],domotica:['cuadro','fuerza'],subcuadro:['cuadro','fuerza'],radiador:['caldera','tcalef'],pluvial:['arqueta','lluvia'],sifon:['bajante','tdes'],wifi:['router','red'],camara:['router','red'],poe:['router','red'],videoportero:['router','red'],alarma:['router','red'],enc:['cuadro','fuerza'],enc2:['cuadro','fuerza'],techo:['cuadro','luz'],aplique:['cuadro','luz'],fria:['entrada','tfria'],caliente:['caldera','tcal'],desague:['bajante','tdes'],rj45:['router','red'],split:['unidadext','refrigerante'],rejilla:['extractor','vent'],condensados:['split','descond'],termostato:['split','control']};
+const routeRules={int:['cuadro','luz'],conmutador:['cuadro','luz'],cruzamiento:['cuadro','luz'],pulsador:['cuadro','luz'],especial:['cuadro','fuerza'],led:['cuadro','luz'],foco:['cuadro','luz'],exterior:['cuadro','luz'],detector:['cuadro','luz'],cargaev:['cuadro','fuerza'],domotica:['cuadro','fuerza'],subcuadro:['cuadro','fuerza'],radiador:['caldera','tcalef'],pluvial:['arqueta','lluvia'],sifon:['bajante','tdes'],wifi:['router','red'],camara:['router','red'],poe:['router','red'],videoportero:['router','red'],alarma:['router','red'],enc:['cuadro','fuerza'],enc2:['cuadro','fuerza'],techo:['cuadro','luz'],aplique:['cuadro','luz'],fria:['entrada','tfria'],caliente:['caldera','tcal'],desague:['bajante','tdes'],rj45:['router','red'],split:['unidadext','refrigerante'],rejilla:['extractor','vent'],condensados:['split','descond'],termostato:['split','control']};
 const routeControl=t=>['paso','subida','bloqueo'].includes(t);
 function routeBoxes(r){
  const boxes=[],add=(x,y,w,h)=>{if(x+w>=0&&y+h>=0&&x<=100*r.w&&y<=100*r.l)boxes.push([x,y,x+w,y+h])};
@@ -4539,18 +4612,25 @@ function routeNetwork(){
      a.rise=c.rise=up?r.h*100+(q.slab??0):0;
    }
  }
- function path(a,b,avoid){
+ function path(a,b,avoid,mode){
    const key=a.index+'-'+b.index;
-   if(!cache.has(key))cache.set(key,routeGrid([a.x,a.y],[b.x,b.y],a.r.w*100,a.r.l*100,avoid?avoid(a.r):boxes.get(a.r)));
+   if(!cache.has(key))cache.set(key,routeGrid([a.x,a.y],[b.x,b.y],a.r.w*100,a.r.l*100,avoid?avoid(a.r):boxes.get(a.r),mode==='wall'||mode==='surface'));
    return cache.get(key);
  }
  return (r,q)=>{
    const targetPanel=S.board?.[electricalKey(q)]?.panel;
-   const [source,base]=routeRules[q.t],k=base==='red'&&q.cat6a?'red6a':base,start={r,x:q.x,y:q.y,index:nodes.length};
+   const [source,base]=routeRules[q.t],k=base==='red'&&q.cat5e?'red5e':base==='red'&&q.cat6a?'red6a':base,start={r,x:q.x,y:q.y,index:nodes.length};
    cache.clear();
    const queue=new Set([start]),cost=new Map([[start,0]]),prev=new Map();
    let best=Infinity,finish=null;
-   const height=room=>Math.min(LN[k][2]??room.h*100,room.h*100);
+   const mode=modeOf(q);
+   const height=room=>{
+     const H=room.h*100,drop=room.calc?.ceilingDrop;
+     if(mode==='floor')return 0;
+     if(mode==='ceiling')return room.roof==='plano'?H:NaN;
+     if(mode==='void')return room.roof==='plano'&&drop>0&&drop<H?H-drop/2:NaN;
+     return Math.min(LN[k][2]??H,H);
+   };
    const expanded=new Map(),avoid=q.avoidSolids?room=>{
      if(expanded.has(room))return expanded.get(room);
      const z=height(room),radius=displayDiameter({k,diameter:q.diameter})/2;
@@ -4573,7 +4653,8 @@ function routeNetwork(){
        }
        const next=b.peer||b;
        if(cost.get(a)>=(cost.get(next)??Infinity))continue;
-       const pts=path(a,b,avoid);if(!pts)continue;
+       if(!Number.isFinite(height(a.r))||!Number.isFinite(height(b.peer?.r||b.r)))continue;
+       const pts=path(a,b,avoid,mode);if(!pts)continue;
        const delta=(b.rise||0)*Math.sign(next.r.level-a.r.level)+height(next.r)-height(a.r);
        const value=cost.get(a)+horizontal(pts)+Math.abs(delta);
        if(value>=(cost.get(next)??Infinity))continue;
@@ -4585,7 +4666,7 @@ function routeNetwork(){
    for(let n=finish;n!==start;){
      const {a,pts,delta}=prev.get(n),h=height(a.r);
      const dz0=a===start?zOf(q,r)-h:0,dz1=n===finish?zOf(n.q,n.r)-h:delta;
-     parts.push({r:a.r,k,h,pts,dz0,dz1});n=a;
+     parts.push({r:a.r,k,h,laying:mode,pts,dz0,dz1});n=a;
    }
    return {parts,source:finish,cm:best+Math.abs(zOf(q,r)-height(r)),k};
  };
@@ -4594,7 +4675,7 @@ function routeList(preview=false){
  const rows=[];let solve;
  for(const r of S.rooms)for(const q of P(r)){
    if(!Object.hasOwn(routeRules,q.t)||!preview&&q.route!=='on')continue;
-   const k=q.cat6a&&clients.includes(q.t)?'red6a':routeRules[q.t][1];
+   const k=q.cat5e&&clients.includes(q.t)?'red5e':q.cat6a&&clients.includes(q.t)?'red6a':routeRules[q.t][1];
    const existing=C(r).some(l=>!l.managed&&l.k===k&&l.pts.some(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1));
    if(existing)continue;
    solve??=routeNetwork();
@@ -4629,22 +4710,61 @@ function freezeRoute(id,remove){
    else for(const l of C(r))if(l.managed===id){l.fixedRise=true;delete l.managed;delete l.from;delete l.to;l.id=uid()}
  }
 }
+function installationWalls(){
+ const r=room(),W=r.w*100,D=r.l*100,H=r.h*100;
+ const sheets=['Superior','Derecha','Inferior','Izquierda'].map((name,i)=>{
+   const width=i%2?D:W,axis=([x,y])=>[x,y,W-x,D-y][i],dist=([x,y])=>[y,W-x,D-y,x][i];
+   let lines='',marks='',rows='';
+   for(const l of C(r))for(const [a,b] of segments3D(r,l)){
+     if(Math.abs(dist(a))>.01||Math.abs(dist(b))>.01)continue;
+     lines+='<line x1="'+axis(a)+'" x2="'+axis(b)+'" y1="'+(H-a[2])+'" y2="'+(H-b[2])+'" stroke="'+LN[l.k][4]+'" stroke-width="2"><title>'+esc(LN[l.k][0])+'</title></line>';
+   }
+   for(const q of P(r)){
+     const xy=[q.x,q.y],d=dist(xy);if(Math.abs(d)>12||routeControl(q.t))continue;
+     const x=axis(xy),h=zOf(q,r),color=PT[q.t][4];
+     marks+='<path d="M'+x+' '+H+'V'+(H-h)+'" stroke="'+color+'" stroke-dasharray="3 2"/><circle cx="'+x+'" cy="'+(H-h)+'" r="5" fill="'+color+'"/>';
+     rows+='<tr><td style="color:'+color+'">'+esc(PT[q.t][0])+'</td><td>'+Math.round(x)+'</td><td>'+Math.round(h)+'</td><td>'+Math.round(d)+'</td></tr>';
+   }
+   return '<section><h2>'+esc(r.name)+' · '+name+' · '+Math.round(width)+' × '+Math.round(H)+' cm</h2><p>Alzado esquemático desde el interior. Origen a la izquierda mirando la pared. Altura nominal. Símbolos proyectados hasta 12 cm. Solo se dibujan tramos sobre la pared.</p><svg xmlns="http://www.w3.org/2000/svg" width="100%" style="max-height:42vh" viewBox="-10 -10 '+(width+20)+' '+(H+20)+'"><rect width="'+width+'" height="'+H+'" fill="#f6fafb" stroke="#64748b"/>'+lines+marks+'</svg><table><tr><th>Elemento</th><th>Desde izquierda (cm)</th><th>Altura (cm)</th><th>Distancia (cm)</th></tr>'+rows+'</table></section>';
+ });
+ insReport(sheets.join(''));
+}
+function workGuide(rows){
+ const missing=rows.filter(x=>!x.path&&x.q.route!=='off').length;
+ const pending=rows.filter(x=>x.path&&x.q.route!=='on').length;
+ const conflicts=interferenceRows().length;
+ const materials=installationRows();
+ return '<details style="margin:12px 0;padding:12px;border:1px solid #89a9ab"><summary style="cursor:pointer"><b>Guía de obra</b> · '+missing+' sin ruta · '+pending+' propuestas · '+conflicts+' interferencias</summary>'+
+ '<ol><li>Confirma las cotas, alturas y ubicación del cuadro, armario y acometidas. Reserva conductos independientes para datos y electricidad. Comprueba puertos y potencia PoE en las fichas del equipo.</li>'+
+ '<li>Marca pasos permitidos y revisa en 3D huecos y cruces. No abras rozas ni perfores estructura sin autorización técnica. Los pasos de planta requieren validación.</li>'+
+ '<li>Antes de cerrar, pide al profesional las pruebas de presión y estanqueidad, caídas de saneamiento, continuidad de protección y aislamiento. Documenta con fotos y cotas.</li>'+
+ '<li>Encarga la puesta en servicio eléctrica al instalador habilitado. Verifica cada enlace de red y etiqueta ambos extremos. Conserva informes y planos finales.</li></ol>'+
+ '<p>Orientación para España. Comprueba el ámbito aplicable con el técnico. <a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">REBT e ITC-BT</a> · <a target="_blank" rel="noopener" href="https://www.codigotecnico.org/DocumentosCTE/Salubridad.html">CTE DB-HS 4 y 5</a> · <a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=BOE-A-2011-5834">ICT</a>. Las mediciones no certifican la instalación.</p>'+
+ '<h3>Previsión de compra</h3><p>Un conducto por ramal calculado. Los cambios de dirección se cuentan por tramo. Revisa agrupaciones, diámetros y piezas reales antes de comprar.</p><ul>'+
+ materials.map(m=>'<li>'+esc(m.name)+' · '+m.miss+' '+esc(m.unit)+' · '+eur(m.cost)+'</li>').join('')+'</ul></details>';
+}
 function suggestRoutes(){
  finish();closeSheet();
  const rows=routeList(true);
  const content=rows.map(({r,q,path},i)=>{
    const state=q.route==='off'?'Rechazada':!path?'Sin ruta viable':q.route==='on'?'Aceptada':'Propuesta';
    const length=path?horizontalTotal(path):0;
-   return '<tr><td>'+esc(r.name)+' · '+esc(PT[q.t][0])+' ('+Math.round(q.x)+', '+Math.round(q.y)+')</td><td>'+(path?esc(path.source.r.name)+' · '+mt(length/100)+' horiz. + '+mt((path.cm-length)/100)+' vert.':'—')+'</td><td>'+state+'</td><td><button data-accept="'+i+'" '+(!path&&q.route!=='off'?'disabled':'')+'>'+(q.route==='off'?'Reconsiderar':'Aceptar')+'</button> <button data-reject="'+i+'">Rechazar</button></td></tr>';
+   return '<tr><td>'+esc(r.name)+' · '+esc(PT[q.t][0])+' ('+Math.round(q.x)+', '+Math.round(q.y)+')<br><select aria-label="Recorrido '+(i+1)+'" data-laying="'+i+'">'+Object.entries(routeModes).map(([v,n])=>'<option value="'+v+'" '+(v===modeOf(q)?'selected':'')+'>'+n+'</option>').join('')+'</select></td><td>'+(path?esc(path.source.r.name)+' · '+mt(length/100)+' horiz. + '+mt((path.cm-length)/100)+' vert.':'—')+'</td><td>'+state+'</td><td><button data-accept="'+i+'" '+(!path&&q.route!=='off'?'disabled':'')+'>'+(q.route==='off'?'Reconsiderar':'Aceptar')+'</button> <button data-reject="'+i+'">Rechazar</button></td></tr>';
  }).join('');
- insReport('<section><h2>Recorridos de la vivienda</h2><p>Marca Paso en el borde común de dos estancias o Subida en la planta inferior de un patinillo. Coloca Bloqueo para excluir 50 × 50 cm. Solo se atraviesan pasos indicados. Se usa la altura de la estancia inferior más el espesor de forjado indicado, por defecto 0 cm. No se verifican pendientes ni permisos de paso.</p><p>Se preservan los trazados existentes. Solo se presupuestan propuestas aceptadas con ruta disponible.</p><button id="acceptPaths">Aceptar las viables</button><table><tr><th>Destino · cm</th><th>Origen y longitud</th><th>Estado</th><th>Decisión</th></tr>'+content+'</table>'+(rows.length?'':'<p>No hay destinos pendientes ni rutas gestionadas.</p>')+'</section>');
+ insReport('<section><h2>Recorridos de la vivienda</h2><button id="inswalls">Ver las cuatro paredes de la estancia</button>'+workGuide(rows)+'<label>Margen de compra de cables, tubos y conducciones (%) <input id="routeWaste" type="number" min="0" max="100" step="1" value="'+num(S.installWaste,0,100,10)+'"></label><p>Marca Paso en el borde común de dos estancias o Subida en la planta inferior de un patinillo. Coloca Bloqueo para excluir 50 × 50 cm. Solo se atraviesan pasos indicados. Los recorridos de mandos estiman canalización al cuadro y no representan el cableado de maniobra. Se usa la altura de la estancia inferior más el espesor de forjado indicado, por defecto 0 cm. No se verifican pendientes ni permisos de paso.</p><p>Pared y canaleta siguen el perímetro con derivaciones a la pared más cercana. La opción mixta permite cruzar el interior. Techo y falso techo requieren cubierta plana y, para el segundo, descuelgue en Servicios. Si falta ruta revisa el origen, los huecos y los pasos. Cambiar una ruta aceptada la devuelve a propuesta. Solo se presupuestan propuestas aceptadas con ruta disponible.</p><button id="acceptPaths">Aceptar las viables</button><table><tr><th>Destino · cm</th><th>Origen y longitud</th><th>Estado</th><th>Decisión</th></tr>'+content+'</table>'+(rows.length?'':'<p>No hay destinos pendientes ni rutas gestionadas.</p>')+'</section>');
  function horizontalTotal(path){return path.parts.reduce((s,p)=>s+horizontal(p.pts),0)}
  const update=()=>{render();suggestRoutes()};
- $('acceptPaths').onclick=()=>{for(const {q,path} of rows)if(path)q.route='on';update()};
+ $('insprint').onchange=e=>{
+   if(e.target.id==='routeWaste'){if(e.target.value!==''&&e.target.reportValidity()){S.installWaste=e.target.valueAsNumber;update()}return}
+   const i=e.target.dataset.laying;if(i===undefined)return;
+   const q=rows[+i].q;q.laying=e.target.value;delete q.route;update();
+ };
+ $('inswalls').onclick=installationWalls;
+ $('acceptPaths').onclick=()=>{for(const {q,path} of rows)if(path){q.laying=modeOf(q);q.route='on'}update()};
  $('insprint').addEventListener('click',e=>{
    const d=e.target.dataset;if(d.accept===undefined&&d.reject===undefined)return;
    const {q}=rows[+(d.accept??d.reject)];
-   if(d.reject!==undefined)q.route='off';else if(q.route==='off')delete q.route;else q.route='on';
+   if(d.reject!==undefined)q.route='off';else if(q.route==='off')delete q.route;else {q.laying=modeOf(q);q.route='on'}
    update();
  });
 }
@@ -4666,14 +4786,120 @@ function detectedServices(r){
   return {water,electric,hvac,data};
 }
 // --- plano eléctrico independiente, mediciones y guía de materiales ---
+// Vista de cables. Se calcula sobre una copia para no crear pasos ni modificar el presupuesto.
+function wirePreview(){
+ const original=S,rooms=S.rooms.map(r=>({...r,ins:{p:P(r).map(q=>({...q})),c:C(r).slice()}}));
+ const rows=[],lines=new Map(),markers=new Map();
+ const push=(map,r,v)=>{if(!map.has(r.id))map.set(r.id,[]);map.get(r.id).push(v)};
+ const hasPanel=rooms.some(r=>P(r).some(q=>q.t==='cuadro'));
+ let trial=null;
+ try{
+   S={...original,rooms};place();
+   const boxes=new Map(rooms.map(r=>[r,routeBoxes(r)]));
+   const clear=(r,x,y)=>!boxes.get(r).some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);
+   const samples=[.5,2/3,1/3,.25,.75,.1,.9,.4,.6,.05,.95];
+   const occupied=new Set(),rises=new Set(rooms.filter(r=>P(r).some(q=>q.t==='subida')).map(r=>r.level));
+   function control(r,t,x,y){
+     const key=[r.level,r.px+x,r.py+y,t].join('/');
+     if(occupied.has(key))return;
+     occupied.add(key);
+     const q={id:uid(),t,x,y,z:PT[t][2],preview:true};
+     P(r).push(q);return q;
+   }
+   if(!hasPanel){
+     const ordered=rooms.slice().sort((a,b)=>Math.abs(a.level)-Math.abs(b.level)||a.px-b.px);
+     outer:for(const r of ordered)for(const f of samples){
+       const x=12,y=Math.round(r.l*100*f);
+       if(clear(r,x,y)){trial=control(r,'cuadro',x,y);trial.room=r.name;trial.roomId=r.id;trial.level=r.level;break outer}
+     }
+   }
+   const orderedRooms=rooms.slice().sort((a,b)=>a.px-b.px||a.py-b.py);
+   for(const a of orderedRooms)for(const b of orderedRooms){
+     if(a===b||!(b.level===a.level||b.level===a.level+1))continue;
+     const up=b.level>a.level;
+     const x0=Math.max(a.px,b.px),y0=Math.max(a.py,b.py);
+     const x1=Math.min(a.px+Math.round(a.w*100),b.px+Math.round(b.w*100));
+     const y1=Math.min(a.py+Math.round(a.l*100),b.py+Math.round(b.l*100));
+     const w=x1-x0,h=y1-y0;
+     if(up){
+       if(w<20||h<20||rises.has(a.level))continue;
+     }else if(!((w===0&&h>20&&a.px<b.px)||(h===0&&w>20&&a.py<b.py)))continue;
+     const t=up?'subida':'paso';
+     const exists=r=>P(r).some(q=>q.t===t&&r.px+q.x>=x0&&r.px+q.x<=x1&&r.py+q.y>=y0&&r.py+q.y<=y1);
+     if(exists(a)||!up&&exists(b))continue;
+     const crossings=up?samples:[2/3,...samples,...Array.from({length:39},(_,i)=>(i+1)/40)];
+     find:for(const f of (w?crossings:[0]))for(const g of (h?crossings:[0])){
+       const x=x0+Math.round(w*f),y=y0+Math.round(h*g);
+       if(!clear(a,x-a.px,y-a.py)||!clear(b,x-b.px,y-b.py))continue;
+       control(a,t,x-a.px,y-a.py);if(up)rises.add(a.level);break find;
+     }
+   }
+   const solve=routeNetwork();
+   for(const r of rooms)for(const q of P(r)){
+     const rule=routeRules[q.t];
+     if(rule?.[0]!=='cuadro'||q.route==='off')continue;
+     if(C(r).some(l=>l.k===rule[1]&&(l.managed&&l.managed===q.routeId||l.pts.some(([x,y])=>Math.hypot(q.x-x,q.y-y)<1))))continue;
+     const path=solve(r,q);
+     rows.push({r,q,path});
+     if(!path)continue;
+     for(const [n,part] of path.parts.entries()){
+       push(lines,part.r,{...part,preview:true});
+       const next=path.parts[n-1];
+       if(!next)continue;
+       const vertical=part.r.level!==next.r.level;
+       for(const [p,xy] of [[part,part.pts.at(-1)],[next,next.pts[0]]]){
+         const [x,y]=xy;
+         if(!markers.get(p.r.id)?.some(m=>m.x===x&&m.y===y))
+           push(markers,p.r,{x,y,t:vertical?'subida':'paso'});
+       }
+     }
+   }
+ }finally{S=original}
+ let html='<section class="wireOverview"><h2>Recorrido de los cables por planta</h2><p><b style="color:#b52f24">Rojo · enchufes</b> &nbsp; <b style="color:#925e00">Ámbar · luz</b> &nbsp; ━ Guardado &nbsp; ┄ Propuesta &nbsp; P · paso &nbsp; ↕ · cambio de planta</p>';
+ if(trial)html+='<p style="background:#fff0ce;padding:10px;color:#693f00"><b>Cuadro provisional</b> en '+esc(trial.room)+(trial.room.toLowerCase()===LEVELS[trial.level]?.toLowerCase()?'':' · '+esc(LEVELS[trial.level]))+'. Para ajustarlo, coloca «Cuadro eléctrico» en Luz y agua → Luz.</p>';
+ html+='<p>Los trazos discontinuos son una simulación. Pueden incluir pasos y subidas sin confirmar. No se guardan ni se suman al presupuesto. Verifica el trazado real con el instalador.</p>';
+ for(const level of [...new Set(rooms.map(r=>r.level))].sort((a,b)=>a-b)){
+   const floor=rooms.filter(r=>r.level===level);
+   const xs=floor.flatMap(r=>[r.px,r.px+r.w*100]),ys=floor.flatMap(r=>[r.py,r.py+r.l*100]);
+   const x0=Math.min(...xs),y0=Math.min(...ys),width=Math.max(...xs)-x0,height=Math.max(...ys)-y0;
+   let bg='',wires='',points='',labels='',count=0;
+   const marks=new Set();
+   for(const r of floor){
+     const group=body=>'<g transform="translate('+r.px+' '+r.py+')">'+body+'</g>';
+     bg+=group(`<rect width="${r.w*100}" height="${r.l*100}" fill="#f7fafb" stroke="#435268" stroke-width="3"/>`+routeBoxes(r).map(([x,y,u,v])=>`<rect x="${x}" y="${y}" width="${u-x}" height="${v-y}" fill="#cbd5df"/>`).join(''));
+     labels+=group(`<text x="${r.w*50}" y="29" text-anchor="middle" fill="#263849" stroke="white" paint-order="stroke" stroke-width="4" font-size="18">${esc(r.name)}</text>`);
+     for(const l of [...C(r).filter(l=>LN[l.k]?.[1]===EL),...(lines.get(r.id)||[])]){
+       wires+=group(`<polyline class="${l.preview?'wireDraft':'wireSaved'}" points="${l.pts.map(v=>v.join(',')).join(' ')}" fill="none" stroke="${LN[l.k][4]}" stroke-width="5" stroke-linejoin="round" stroke-dasharray="${l.preview?'12 6':'none'}"/>`);count++;
+     }
+     for(const q of P(r).filter(q=>PT[q.t]?.[1]===EL)){
+       points+=group(`<g transform="translate(${q.x} ${q.y})"><title>${esc(PT[q.t][0])}</title>${glyph(q.t)}</g>`);count++;
+     }
+     for(const m of markers.get(r.id)||[]){
+       const k=[m.x+r.px,m.y+r.py].join(',');
+       if(marks.has(k))continue;marks.add(k);
+       points+=group(`<g transform="translate(${m.x} ${m.y})"><circle r="13" fill="#116479"/><text y="6" text-anchor="middle" fill="white" font-size="17">${m.t==='paso'?'P':'↕'}</text></g>`);
+     }
+   }
+   if(!count)continue;
+   html+='<h3>'+esc(LEVELS[level]||String(level))+'</h3><svg class="wireFloor" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-height:58vh" viewBox="'+[x0-24,y0-24,width+48,height+48].join(' ')+'">'+bg+labels+wires+points+'</svg>';
+ }
+ const missing=rows.filter(v=>!v.path);
+ if(missing.length)html+='<p><b>Sin recorrido viable</b> · '+missing.map(({q,r})=>esc(r.name+' · '+PT[q.t][0]+' ('+Math.round(q.x)+', '+Math.round(q.y)+')')).join(' / ')+'. Revisa los obstáculos, pasos y subidas.</p>';
+ return {html:html+'</section>',lines,markers,trial};
+}
+
+
 function printElectricSheet(){
+  const preview=wirePreview();
   finish();closeSheet();
-  const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===EL)||C(r).some(l=>LN[l.k]?.[1]===EL)||detectedServices(r).electric.length);
+  const rooms=S.rooms.filter(r=>preview.lines.has(r.id)||P(r).some(q=>PT[q.t]?.[1]===EL)||C(r).some(l=>LN[l.k]?.[1]===EL)||detectedServices(r).electric.length);
   if(!rooms.length){live('Coloca primero puntos eléctricos o recorridos de cable.',2500);return}
   const pointTotals={},lineTotals={},detected=[];
   const sheets=rooms.map(r=>{
     const original=r.ins,ep=P(r).filter(q=>PT[q.t]?.[1]===EL),ec=C(r).filter(l=>LN[l.k]?.[1]===EL);
-    r.ins={p:ep,c:ec};let svg='';
+    const overlay=[...(preview.markers.get(r.id)||[])];
+    if(preview.trial?.roomId===r.id)overlay.push(preview.trial);
+    r.ins={p:[...ep,...overlay],c:[...ec,...(preview.lines.get(r.id)||[])]};let svg='';
     try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
     const deviceNeeds=detectedServices(r).electric;deviceNeeds.forEach(x=>detected.push({room:r.name,...x}));
     const totalsRoom=totals([{...r,ins:{p:ep,c:ec}}]),p=totalsRoom.p,c=totalsRoom.c;
@@ -4697,7 +4923,7 @@ function printElectricSheet(){
   const matRows=materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(String(m.qty))+'</td><td>'+esc(m.unit)+'</td></tr>').join('');
   const deviceRows=detected.map(x=>'<tr><td>'+esc(x.room)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.need)+'</td></tr>').join('');
   const guide='<section><h2>Equipos detectados y previsión del cuadro</h2><p>Al colocar electrodomésticos y equipos en el plano, la aplicación detecta necesidades de alimentación para que se revisen en el diseño eléctrico. No asigna automáticamente magnetotérmicos ni secciones.</p><table><tr><th>Estancia</th><th>Equipo</th><th>Necesidad a comprobar</th></tr>'+deviceRows+'</table><h3>Resumen que se actualiza con los puntos colocados</h3><p>Enchufes simples: '+(pointTotals.enc||0)+'. Enchufes dobles: '+(pointTotals.enc2||0)+'. Puntos de luz: '+((pointTotals.techo||0)+(pointTotals.aplique||0))+'. Cuadros eléctricos dibujados: '+(pointTotals.cuadro||0)+'. Equipos que requieren revisión de alimentación: '+detected.length+'.</p><p>El instalador debe decidir la distribución real de circuitos, previsión de cargas y protecciones del cuadro conforme a los usos y potencias de los equipos.</p><h2>Materiales orientativos y preparación de obra</h2><p>Estimación a partir de los símbolos y recorridos dibujados. No contempla obstáculos, reservas adicionales ni todos los pasos verticales.</p><table><tr><th>Material</th><th>Cantidad estimada</th><th>Unidad</th></tr>'+matRows+'</table><p><b>Puntos registrados:</b> '+pointCount+'. <b>Longitud de recorridos:</b> '+mt(cableMetres)+' antes del margen.</p><h3>Familias de materiales que debe definir el instalador</h3><ul><li>Cables conductores certificados y adecuados a cada circuito y método de instalación.</li><li>Conductos apropiados, cajas de empotrar, cajas de derivación y accesorios compatibles.</li><li>Enchufes, interruptores, salidas de cable, puntos de iluminación, placas y soportes.</li><li>Cuadro eléctrico, interruptores diferenciales, disyuntores y protecciones específicas según circuitos y equipos.</li><li>Conectores homologados, fijaciones, etiquetas y material de identificación.</li></ul><h3>Guía de preparación y coordinación</h3><ol><li>Definir usos y potencia de los equipos; localizar cuadro, puntos, luminarias y necesidades de datos.</li><li>Revisar el plano con el instalador y acordar trazados, alturas, pasos por tabiques y zonas prohibidas.</li><li>El profesional calcula circuitos, secciones de conductores, canalizaciones, protecciones y puesta a tierra conforme al REBT (Real Decreto 842/2002) y a las ITC-BT que correspondan en España.</li><li>Antes de cerrar rozas o tabiques, comprobar recorridos, cajas accesibles y separación respecto a otras redes.</li><li>Realizar ensayos y verificaciones reglamentarias, identificar circuitos y actualizar el plano conforme a obra.</li></ol><h3>Comprobaciones imprescindibles</h3><ul><li>Protección diferencial y contra sobreintensidades coordinada con cada circuito.</li><li>Continuidad de tierra y conductores de protección; equipotencialidad cuando corresponda.</li><li>Volúmenes y distancias de seguridad en baños y otras zonas especiales.</li><li>Compatibilidad de cables, tubos, cajas, mecanismos y condiciones de instalación.</li><li>Pruebas, mediciones y documentación final realizadas por personal competente.</li></ul><p><b>Importante:</b> este documento no calcula secciones de cable, calibres de protecciones, número de circuitos ni cumplimiento normativo. No es una instrucción para conectar o energizar la instalación. No trabajes con circuitos bajo tensión; deja dimensionamiento, conexiones, pruebas y puesta en servicio a un electricista cualificado.</p><p>En España, la referencia eléctrica es el REBT (Real Decreto 842/2002) y sus ITC-BT vigentes. La solución debe verificarse según tipo de vivienda, superficie, distribución, equipos y estado de la instalación existente, además de los requisitos autonómicos que correspondan.</p></section>';
-  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+guide+sheets+'</div>');
+  document.body.insertAdjacentHTML('beforeend','<div id="insprint"><div class="insbarra"><button id="insdo">🖨 Imprimir / Guardar PDF</button><button id="insclose">✕ Cerrar</button></div>'+preview.html+sheets+guide+'</div>');
   document.body.classList.add('ins-print');$('insdo').onclick=()=>window.print();$('insclose').onclick=closeSheet;
 }
 // --- plano de fontanería independiente y memoria de materiales ---
@@ -4764,7 +4990,12 @@ addEventListener('keydown',e=>{if($('dossier'))return;
   if(k==='delete'||k==='backspace'){e.preventDefault();if(draft){draft.pts.pop();if(!draft.pts.length)draft=null;render()}else removeSel()}
   else if(k==='enter'&&draft){finish();render()}
   else if(k==='escape'){if(draft)draft=null;else if(sel)sel=null;else mode='move';render()}
-  else if(sel&&k.startsWith('arrow')){const q=P(room()).find(x=>x.id===sel);if(q){e.preventDefault();const step=e.shiftKey?20:1;if(k==='arrowleft')q.x=Math.max(0,q.x-step);if(k==='arrowright')q.x=Math.min(room().w*100,q.x+step);if(k==='arrowup')q.y=Math.max(0,q.y-step);if(k==='arrowdown')q.y=Math.min(room().l*100,q.y+step);render()}}},true);
+  else if(sel&&(e.ctrlKey||e.metaKey)&&k==='d'){e.preventDefault();duplicateOutlet(room(),P(room()).find(x=>x.id===sel))}
+  else if(sel&&k.startsWith('arrow')){
+    const r=room(),q=P(r).find(x=>x.id===sel);
+    if(q){e.preventDefault();const step=e.shiftKey?20:1;
+      moveOutlet(r,q,...inside(q.x+step*((k==='arrowright')-(k==='arrowleft')),q.y+step*((k==='arrowdown')-(k==='arrowup')),r));render()}
+  }},true);
 
 const render0=render;
 const drawSelBeforePoints=drawSel;
@@ -4796,7 +5027,7 @@ render=()=>{const r=room();
   const a=active();$('insbtn').hidden=view!==2;$('insbtn').className=on?'on':'';for(const id of ['insbar','insleft','insright'])$(id).hidden=!a;
   if(!a){$('inssel').hidden=true;return}
   bar();side();
-  $('hint').textContent=mode==='move'?'Selecciona una toma (zona amplia) y arrástrala; edita X/Y o usa las flechas del teclado · arrastra el fondo para mover el plano':mode.startsWith('c:')?'Toca punto a punto (se engancha a los símbolos) · Terminar o Enter':'Toca el plano para colocar: '+PT[mode][0].toLowerCase()};
+  $('hint').textContent=mode==='move'?'Arrastra hasta la pared · Alt evita el ajuste · flechas 1 cm · Ctrl+D duplica · pulsa una toma para cambiar de pared':mode.startsWith('c:')?'Toca punto a punto (se engancha a los símbolos) · Terminar o Enter':'Toca el plano para colocar: '+PT[mode][0].toLowerCase()};
 })();
 // ---------- Obra: calendario por habitación, gastos, gremios, fotos antes/después y compras ----------
 (()=>{
@@ -5952,7 +6183,7 @@ document.addEventListener('keydown',e=>{
    update();
  }).observe(tabs,{childList:true});
  const reports=[
-  ['quickElectric','⚡ Plano eléctrico','inselec'],['quickWater','💧 Plano de agua','inswater'],
+  ['quickElectric','⚡ Plano eléctrico y cables','inselec'],['quickWater','💧 Plano de agua','inswater'],
   ['quickAll','Todas las plantas','inswhole'],['quickData','Red RJ45','insdata'],
   ['quickAir','Climatización','inshvac'],['quickEdit','Editar instalaciones','']
  ].map(([id,name,action])=>{

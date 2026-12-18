@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("Mi Reforma Ver-2")]
 [assembly: AssemblyProduct("Mi Reforma Ver-2")]
-[assembly: AssemblyVersion("2.9.0.0")]
-[assembly: AssemblyFileVersion("2.9.0.0")]
+[assembly: AssemblyVersion("2.10.0.0")]
+[assembly: AssemblyFileVersion("2.10.0.0")]
 
 internal static class MiReforma {
     static string Edge() {
@@ -32,10 +32,11 @@ internal static class MiReforma {
     }
     [STAThread]
     static int Main(string[] args) {
+        bool visual=args.Length==1 && args[0]=="--prueba-visual";
         bool test=args.Length==1 && args[0]=="--comprobar";
         try {
             string edge=Edge();
-            string dir=test ? Path.Combine(Environment.CurrentDirectory,"prueba-ver2") :
+            string dir=visual ? Path.Combine(Path.GetTempPath(),"MiReforma-"+Guid.NewGuid().ToString("N")) : test ? Path.Combine(Environment.CurrentDirectory,"prueba-ver2") :
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MiReforma-Ver-2");
             Extract(dir);
             // Entrada local opcional. El proyecto no se compila ni se publica con el programa.
