@@ -2327,7 +2327,7 @@ function buildHouse(){place();const rooms=S.rooms.filter(r=>r.level===lvl),frees
   const sun=new THREE.DirectionalLight(col('#fff0d8'),.95),m=Math.max(W,L);sun.position.set(W*.2,H+m*.8,L*.85);sun.target.position.set(W/2,0,L/2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;
   Object.assign(sun.shadow.camera,{left:-m,right:m,top:m,bottom:-m,near:.1,far:m*4});sc.add(sun,sun.target);
   const ceil=new THREE.Group();sc.add(ceil);return {sc,walls,opens,stubs,ceil,dims:{w:W,l:L,h:H,x0,z0}}}
-function drawReal(){if(!R)return;const r=R.dims||room(),cam=R.cam,b=$('real').getBoundingClientRect();R.ren.setSize(b.width,b.height);cam.aspect=b.width/b.height;cam.fov=R.inside?72:42;cam.updateProjectionMatrix();
+function drawReal(){if(!R)return;const r=R.dims||room(),cam=R.cam,b=$('real').getBoundingClientRect();if(R.sizeW!==b.width||R.sizeH!==b.height){R.ren.setSize(b.width,b.height);R.sizeW=b.width;R.sizeH=b.height}cam.aspect=b.width/b.height;cam.fov=R.inside?72:42;cam.updateProjectionMatrix();
   if(R.walk){cam.position.set(R.walk.x,1.6,R.walk.z);cam.rotation.set(R.pitch,R.yaw,0,'YXZ')}
   else if(R.inside){cam.position.set(r.w/2,Math.min(1.6,ceilAt(r,r.w*50,r.l*100-15)/100-.15),r.l-.15);cam.rotation.set(R.pitch,R.yaw,0,'YXZ')}
   else if(r.ext){const d=Math.max(r.w,r.l,r.h)*1.9*R.zoom*Math.max(1,.95/cam.aspect);cam.position.set(r.w/2+d*Math.sin(R.az)*Math.cos(R.el),1+d*Math.sin(R.el),r.l/2+d*Math.cos(R.az)*Math.cos(R.el));cam.lookAt(r.w/2,r.h*.35,r.l/2)}
@@ -2335,13 +2335,18 @@ function drawReal(){if(!R)return;const r=R.dims||room(),cam=R.cam,b=$('real').ge
   R.ceil.visible=R.inside;const v=new THREE.Vector3(),n=new THREE.Vector3();const q_=new THREE.Quaternion(),p_=new THREE.Vector3();R.walls.forEach(g=>{n.set(0,0,1).applyQuaternion(g.getWorldQuaternion(q_));v.copy(cam.position).sub(g.getWorldPosition(p_));g.visible=($('serviceWalls')?.checked??true)&&(R.inside||v.dot(n)>0)});$('rmode').hidden=!!R.dims;
   R.stubs.forEach(o=>o.visible=false);R.opens.forEach((o,k)=>o.visible=R.walls[k].visible);
   R.ren.render(R.sc,cam);$('rmode').textContent=R.inside?'Ver desde fuera':'Ver desde dentro'}
-function closeReal(){$('servicePanel')?.remove();if(!R)return;R.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.ren.dispose();R.ren.forceContextLoss();R.ren.domElement.remove();R=null;$('real').hidden=true}
-function openReal(house){house=house===true;closeReal();if(house&&!EXTERIOR&&!S.rooms.some(r=>r.level===lvl))return;$('real').hidden=false;let ren;
+function closeReal(){$('servicePanel')?.remove();if(!R)return;R.sc.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}});R.environmentTarget?.dispose();R.ren.dispose();R.ren.forceContextLoss();R.ren.domElement.remove();R=null;$('real').hidden=true}
+function openReal(house,technical=false){house=house===true;closeReal();if(house&&!EXTERIOR&&!S.rooms.some(r=>r.level===lvl))return;$('real').hidden=false;let ren;
   try{ren=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){$('real').hidden=true;$('hint').textContent='Este equipo no permite gráficos 3D (WebGL).';return}
-  ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1;
-  $('real').prepend(ren.domElement);const {sc,walls,opens,stubs,ceil,dims}=EXTERIOR?buildExterior():house?buildHouse():buildScene();const env=envMap(ren);sc.environment=env.texture;
+  const gl=ren.getContext(),debugInfo=gl.getExtension('WEBGL_debug_renderer_info');
+  const software=debugInfo&&/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL));
+  const lightweight=technical||software;
+  ren.setPixelRatio(software?Math.min(1,1000/Math.max(1,innerWidth)):Math.min(2,devicePixelRatio));ren.shadowMap.enabled=!lightweight;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1;
+  $('real').prepend(ren.domElement);const {sc,walls,opens,stubs,ceil,dims}=EXTERIOR?buildExterior():house?buildHouse():buildScene();const env=lightweight?null:envMap(ren);
+  if(env)sc.environment=env.texture;
+  else sc.add(new THREE.HemisphereLight(0xfffcf4,0xd3e0ee,.45));
   if(!house&&selId){const g=sc.children.find(o=>o.userData.id===selId);if(g){const h=new THREE.BoxHelper(g,0xe0521d);h.name='sel';sc.add(h)}}
-  R={ren,sc,walls,opens,stubs,ceil,dims,at:view,cam:new THREE.PerspectiveCamera(42,1,.05,200),az:.55,el:house?1.05:.75,zoom:house?.85:1,inside:false,yaw:0,pitch:-.2};drawReal();
+  R={ren,sc,environmentTarget:env,walls,opens,stubs,ceil,dims,at:view,cam:new THREE.PerspectiveCamera(42,1,.05,200),az:.55,el:house?1.05:.75,zoom:house?.85:1,inside:false,yaw:0,pitch:-.2};if(!technical)drawReal();
   const c=ren.domElement;c.onpointerdown=e=>{if(dragReal(e))return;let x=e.clientX,y=e.clientY;c.setPointerCapture(e.pointerId);c.onpointermove=m=>{const dx=m.clientX-x,dy=m.clientY-y;x=m.clientX;y=m.clientY;
       if(R.inside){R.yaw+=dx*.005;R.pitch=Math.max(-1,Math.min(.8,R.pitch+dy*.004))}else{R.az-=dx*.008;R.el=Math.max(.15,Math.min(1.45,R.el+dy*.006))}drawReal()};c.onpointerup=c.onpointercancel=()=>{c.onpointermove=null}};
   c.addEventListener('wheel',e=>{e.preventDefault();R.zoom=Math.max(.4,Math.min(2.5,R.zoom*(e.deltaY<0?.9:1.1)));drawReal()},{passive:false})}
@@ -3901,7 +3906,7 @@ function installationScene(level=room().level,settings={}){
  finish();closeSheet();place();
  const floors=[...new Set(S.rooms.map(r=>r.level))].sort((a,b)=>a-b),whole=level===99;
  const old=lvl;lvl=whole?floors[0]:level;
- try{openReal(true)}finally{lvl=old}
+ try{openReal(true,true)}finally{lvl=old}
  if(!R)return;
  const scene=R,canvas=R.ren.domElement,heights=new Map(),notes=[];
  if(whole){
@@ -4023,8 +4028,10 @@ function installationScene(level=room().level,settings={}){
        for(const t of panel.querySelectorAll('[data-layer]')){
          const group=[...layers.keys()][+t.dataset.layer];
          t.checked=name==='Todo'||(name==='Electricidad'?group===EL:name==='RJ45'?group===NET:[FO,'Saneamiento'].includes(group));
-         t.onchange();
+         layers.get(group).visible=t.checked;
+         if(t.checked)hidden.delete(group);else hidden.add(group);
        }
+       drawReal();
      };
      $('runFilters').append(btn);
    }
