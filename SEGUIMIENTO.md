@@ -1,6 +1,30 @@
 # Mi Reforma · Instalaciones de la vivienda
 
-Entrega de desarrollo del 14 de diciembre de 2026. El desarrollo continúa en la PR 7. La web pública y el EXE original no se han modificado.
+## Versión 2.10.0 · 18 de diciembre de 2026
+
+El registro de versiones anteriores se conserva a continuación como historial. Este apartado resume la comprobación más reciente. La rama principal incorporaba la PR 3. Se recuperó de 20c1f23 la vista de cables incluida en el EXE 2.9.1.
+
+### Uso
+
+1. En Plano 2D abre Luz y agua. Arrastra una toma a 12 cm o menos del borde para ajustarla. Alt al arrastrar permite separarla. Las flechas desplazan 1 cm y Mayús con flechas 20 cm. Usa X, Y, Altura y Mover a pared para precisar. Duplicar o Ctrl+D crea otro punto con identificador independiente.
+2. En Recorridos de la vivienda revisa origen y destino. Pared y canaleta siguen el perímetro rectangular, con ramales hacia una pared próxima. Techo y falso techo requieren cubierta plana. El segundo utiliza el centro del descuelgue configurado. Suelo usa la cota cero y Mixta admite pasos interiores. Los trazados gestionados antiguos sin modalidad mantienen el algoritmo mixto. Cambiar la modalidad devuelve la ruta a propuesta. Acepta para recalcular y presupuestar. Si no hay paso viable, comprueba los huecos, el origen, los pasos entre estancias y las subidas. Revisa las interferencias antes de ejecutar.
+3. En el mismo panel consulta la guía de obra y los cuatro alzados esquemáticos. Indica el margen de compra del proyecto. Las conducciones son estimaciones independientes por ramal. El recuento de giros no define las piezas finales. Revisa los precios pendientes y los materiales que se pueden compartir.
+4. En Red configura origen, puerto, Cat 5e, 6 o 6A, presupuesto PoE en W por origen y consumo por destino. Cero indica un equipo sin PoE. La suma directa excluye pérdidas. El cable elegido y la categoría física de la toma deben comprobarse por separado.
+5. En Planos por estancia elige iluminación, enchufes, cuadros o canalizaciones además de las capas generales. Imprime los alzados a PDF. Para otras capas utiliza las exportaciones del panel de planos.
+
+### Registro de pruebas
+
+Pasaron los 20 programas de tests con Python 3, Playwright Chromium y Node en Windows. Las pruebas incluyen escritorio sin red con proyecto de muestra de la versión 2.9.1, recuperación, pruebas táctiles a 390 px, seis modalidades, tres redes, alturas, duplicación, deshacer y rehacer, interferencias, cuadro, unifilar, red, WebGL, dosier, PDF, SVG, PNG, DXF y XLSX. El lanzador se abrió en Edge con --prueba-visual en un perfil temporal. No se usaron proyectos personales. Para reproducir las exportaciones instala también openpyxl y ezdxf. Activa PYTHONUTF8=1 al ejecutar en Windows.
+
+### Pendiente de validación o desarrollo
+
+- Móvil físico, proyectos personales, rendimiento en viviendas grandes, actualizaciones de la caché en navegadores ya instalados y cobertura de todas las combinaciones de edición.
+- La trayectoria 2D no resuelve rozas dentro del espesor real, cargas estructurales, distancias reglamentarias, todas las interferencias verticales ni pendientes continuas. Hay que declarar los pasos. Los trazados manuales requieren revisión. Los mandos solo estiman la canalización hacia el cuadro.
+- No se dimensionan automáticamente todas las protecciones, maniobras, tierras, accesorios hidráulicos, piezas compartidas, fijaciones ni los enlaces PoE. Las tomas dobles de red se modelan como dos destinos. No todas las láminas disponen de todos los formatos. Los alzados usan altura nominal.
+- Referencias españolas de consulta [REBT](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099), [CTE DB-HS](https://www.codigotecnico.org/DocumentosCTE/Salubridad.html) e [ICT](https://www.boe.es/buscar/act.php?id=BOE-A-2011-5834). La guía y las estimaciones requieren revisión profesional. No certifican cumplimiento.
+- El EXE requiere Edge y .NET Framework y carece de firma digital. El diseño local puede utilizarse sin conexión. Los enlaces y servicios externos requieren Internet.
+
+## Historial anterior
 
 ## MiReforma Ver-2 para Windows
 
