@@ -1,5 +1,23 @@
 # Mi Reforma · Instalaciones de la vivienda
 
+## Versión 2.12.0 · Ficha de obra
+
+En Plano 2D pulsa **Ficha de obra**. En móvil está al principio de la barra. Los cinco apartados permiten seguir una estancia desde la toma de medidas hasta la revisión antes del cierre.
+
+1. **Estancia** reúne perímetro, superficie bruta, puntos, posición, altura y tramos dibujados. Localizar selecciona el elemento en el plano. El estado Manual requiere comprobar la conexión. Un recorrido propuesto no se añade a la compra hasta aceptarlo.
+2. **Acabados y costes** muestra superficies de techo, suelo y pintura por pared. Desglosa las partidas de la estancia y sus importes antes de descontar existencias. La estimación redondea por separado. No sumes las fichas para comprar. Usa el cálculo consolidado, que incluye los conceptos generales y aplica el stock una sola vez.
+3. **Revisión general** agrupa incidencias de la vivienda y ofrece acceso a las herramientas de corrección. Revisa circuitos, asignación de puertos, recorridos, interferencias y conexiones. Un mismo punto puede tener varios avisos.
+4. **Compras** permite cambiar entre las instalaciones y todos los capítulos, actualizar cantidades disponibles y precios unitarios, filtrar faltantes y exportar las partidas pendientes en CSV. Los precios de catálogo son orientativos. Un precio cero se identifica como pendiente cuando falta material. No es un presupuesto contractual.
+5. **Seguimiento** guarda notas y cinco comprobaciones por estancia. Al detectar cambios en la geometría, los recorridos o el cuadro, pide repetir la revisión y conserva el texto. El control es manual y no acredita que se hayan realizado pruebas físicas.
+
+### Alzados
+
+En Estancia abre **Alzados con cotas**. El plano numera los puntos de izquierda a derecha mirando cada pared desde dentro. Incluye cotas en centímetros, altura nominal, huecos reconocidos, símbolos, leyenda por servicio y mediciones de la cara. Las derivaciones separadas de la pared se consultan en 3D. Una bajada de esquina puede aparecer en dos caras. Para comprar consulta el cómputo consolidado. Exporta una cara en SVG o PNG, o imprime las cuatro en PDF.
+
+### Comprobaciones y límites
+
+Se comprobaron vistas de 1500 y 390 píxeles, localización de puntos, avisos de cambio, CSV, existencias, precios, notas, SVG, PNG, PDF e intercambio de proyecto entre perfiles limpios. La aplicación Windows conserva el perfil de la versión anterior. Los ensayos se hicieron con datos de prueba. En pantallas pequeñas las tablas se desplazan horizontalmente. Las vistas de pared son esquemas a altura nominal y no levantamientos exactos de cubiertas inclinadas. Las dimensiones disponibles dependen del plano introducido. Continúan las limitaciones técnicas descritas en el historial.
+
 ## Versión 2.11.0 · Instalaciones por tramo
 
 Abre Plano 2D → Luz y agua.

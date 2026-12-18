@@ -3337,9 +3337,15 @@ function sanIns(a){if(!a||typeof a!=='object')return undefined;
   const ids=new Set(p.map(q=>q.id));
   return p.length||c.length?{p,c:c.filter(l=>!l.auto||ids.has(l.from)&&ids.has(l.to))}:undefined}
 try{const raw={list:bootProjects};raw.list.forEach((pr,n)=>{const t=DB.list[n];if(!t||t.pname!==String(pr.pname||'Mi casa')||t.rooms.length!==pr.rooms.length)return;
-  pr.rooms.forEach((r,k)=>{const a=sanIns(r.ins);if(a)t.rooms[k].ins=a})})}catch(e){}
+  pr.rooms.forEach((r,k)=>{const a=sanIns(r.ins);if(a)t.rooms[k].ins=a;carryReview(t.rooms[k],r.workReview)})})}catch(e){}
+function carryReview(r,w){ 
+ if(w&&typeof w==='object')r.workReview={stamp:typeof w.stamp==='string'?w.stamp.slice(0,12):'',done:Array.isArray(w.done)?w.done.filter(n=>Number.isInteger(n)&&n>=0&&n<5).slice(0,5):[],notes:typeof w.notes==='string'?w.notes.slice(0,3000):''};
+}
 const clean0=clean;
-clean=s=>{const keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.installWaste=num(s?.installWaste,0,100,10);out.rooms.forEach((r,k)=>{const a=sanIns(keep[k]);if(a)r.ins=a});return out};
+clean=s=>{const reviews=s?.rooms instanceof Array?s.rooms.map(r=>r?.workReview):[],keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.installWaste=num(s?.installWaste,0,100,10);out.rooms.forEach((r,k)=>{
+ const a=sanIns(keep[k]);if(a)r.ins=a;
+ carryReview(r,reviews[k]);
+});return out};
 
 // --- estado de pantalla (no se guarda) ---
 let on=false,mode='move',sel=null,draft=null,drag=null,shownRoom=null;
@@ -3538,6 +3544,32 @@ body.insmode #buildbar,body.insmode #dsbar,body.insmode #multibar,body.insmode #
 .inslist{list-style:none;margin:0;padding:0}.inslist li{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}.inslist li>span{flex:1}
 .inslist button{text-align:left;flex:1;font-size:12px}
 @media(max-width:900px){#insbar>div{flex-wrap:nowrap;overflow-x:auto}#insbar button{min-height:34px}#insbar b{position:sticky;left:0;z-index:1;align-self:stretch;display:flex;align-items:center;background:var(--card);min-width:56px}}
+@media(max-width:700px){#jobOpen{order:-1;flex-shrink:0}#jobDesk header{padding:14px}#jobDesk nav button{flex-grow:1}}
+#jobOpen{background:#125951;color:white;border:1px solid #125951}
+#insprint #jobDesk{max-width:1120px;padding:12px;color:#183748}
+#jobDesk header{background:#143749;color:#fff;padding:22px;border-radius:12px;margin:12px 0 20px}
+#jobDesk header small{letter-spacing:2px;color:#a8e7d9}
+#jobDesk header h1{color:white;margin:8px 0 16px;font-size:26px}
+#jobDesk nav,.jobTop,.jobTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#jobDesk nav button,#jobDesk .jobTools button{background:#e8f4f1;color:#154e4b;border:1px solid #b9d7d0;padding:9px 13px;border-radius:7px;min-height:40px}
+#jobDesk nav button[aria-pressed=true]{background:#246858;color:white;border-color:#76c2aa}
+.jobTop{justify-content:space-between}
+.jobStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0}
+.jobStats div{display:grid;gap:5px;border:1px solid #cfe0e3;padding:14px;border-radius:10px;background:#f4f9fa}
+.jobStats strong{font-size:21px;color:#0b5b54}
+.jobStats span{font-size:13px}
+#jobDesk .jobScroll{overflow:auto}
+#jobDesk table{font-variant-numeric:tabular-nums;margin:12px 0}
+#jobDesk td,#jobDesk th{padding:9px;text-align:left}
+#jobDesk th{background:#eaf2f4;color:#244658}
+#jobDesk .jobTask{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #dfeaea}
+#jobDesk input[type=checkbox]{width:19px;height:19px;accent-color:#125951}
+#jobDesk textarea,#jobDesk select{max-width:100%;padding:10px}
+#jobDesk textarea{width:100%;box-sizing:border-box}
+#jobDesk input[type=number]{width:7em}
+#jobDesk [role=alert]{padding:12px;background:#fff2d6;color:#783c01}
+#jobDesk.onlyMissing [data-covered=true]{display:none}
+@media print{.wallSave,#jobDesk nav,#jobDesk button,#jobDesk .jobTools{display:none!important}#jobDesk .jobScroll{overflow:visible}#jobDesk table{font-size:9pt}#jobDesk td,#jobDesk th{padding:3px}#jobDesk header{padding:8px}#jobDesk .jobStats{grid-template-columns:repeat(4,1fr)}}
 #insprint{position:fixed;inset:0;z-index:60;overflow:auto;background:#fff;color:#222;padding:10px;--ink:#222;--mut:#555;--canvas:#fff;--card:#fff;--line:#ccc}
 #insprint section{max-width:800px;margin:0 auto 20px}#insprint svg.insplano{display:block;width:100%;height:min(560px,70vh);break-inside:avoid}#insprint td,#insprint th{border-color:#ccc}#insprint tr{break-inside:avoid}
 #insprint .insbarra{display:flex;gap:8px;justify-content:center}
@@ -3545,6 +3577,8 @@ body.insmode #buildbar,body.insmode #dsbar,body.insmode #multibar,body.insmode #
   #insprint{position:static;overflow:visible;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}#insprint .insbarra,#insprint .circuit-edit{display:none}#insprint section+section{break-before:page}#insprint section{margin:0 auto}#insprint svg.insplano{height:150mm}}
 </style>`);
 $('cotas').insertAdjacentHTML('afterend','<button id="insbtn" title="Enchufes, luces, agua y gas">🔌 Luz y agua</button>');
+$('insbtn').insertAdjacentHTML('afterend','<button id="jobOpen">Ficha de obra</button>');
+$('jobOpen').onclick=()=>jobDesk();
 $('stage').insertAdjacentHTML('beforebegin','<div id="insbar" hidden></div>');
 $('stage').insertAdjacentHTML('beforeend','<div id="inssel" hidden></div>');
 $('left').insertAdjacentHTML('beforeend','<div id="insleft" hidden></div>');
@@ -4807,24 +4841,211 @@ function freezeRoute(id,remove){
    else for(const l of C(r))if(l.managed===id){l.fixedRise=true;delete l.managed;delete l.from;delete l.to;l.id=uid()}
  }
 }
+// Ficha de obra. Las comprobaciones pertenecen al estado del plano revisado.
+const siteTasks=['Medidas, huecos y cotas contrastados en obra','Ubicación de tomas y pasos revisada con los oficios','Recorridos y cruces revisados antes del cierre','Pruebas de las instalaciones documentadas','Fotos y planos finales archivados'];
+function workStamp(r){
+ const source=JSON.stringify([r.w,r.l,r.h,r.level,r.px,r.py,r.roof,r.items.map(i=>[i.t,i.x,i.y,i.r,...size(i),i.hz,i.demo,isOpening(i)?openingZ(i,r):null]),P(r).map(q=>[q.id,q.t,q.x,q.y,zOf(q,r),q.route,q.laying,q.circuit,q.branch,q.watts,q.sourceHub,q.port,q.cat5e,q.cat6a,q.poeW]),C(r).map(l=>[l.k,l.pts,l.h,l.dz0,l.dz1,l.diameter]),S.board,S.walls]);
+ let hash=2166136261;
+ for(let i=0;i<source.length;i++)hash=Math.imul(hash^source.charCodeAt(i),16777619);
+ return (hash>>>0).toString(36);
+}
+function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false){
+ finish();
+ if(!on)toggle(true);
+ const r=S.rooms[index]||room(),work=r.workReview||{},stamp=workStamp(r);
+ const outdated=work.stamp&&work.stamp!==stamp;
+ const routes=routeList(true),all=S.rooms.flatMap(s=>P(s)),costs=whole?needs():installationRows();
+ const problems=connectionIssues(),hits=interferenceRows();
+ const todo=routes.filter(x=>x.q.route!=='off'&&x.q.route!=='on'&&x.path);
+ const missing=routes.filter(x=>x.q.route!=='off'&&!x.path);
+ const points=P(r).filter(q=>!routeControl(q.t)),pipes=C(r);
+ const budget=costs.reduce((sum,m)=>sum+m.cost,0),noPrice=costs.filter(m=>m.miss>0&&!(m.price>0));
+ const money=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR'});
+ const numText=v=>v.toLocaleString('es-ES',{maximumFractionDigits:2});
+ const roomName=s=>esc((LEVELS[s.level]||'Planta '+s.level)+' · '+s.name);
+ const actions={paths:suggestRoutes,review:printInterferences,panel:printCircuits,net:networkEditor,water:editServices,model:()=>installationScene(r.level,{routes:true}),walls:installationWalls,detail:()=>insReport(runSheet()),maps:mapFile,csv:exportInsCSV,pack:printDossier};
+ const btn=(key,name)=>'<button data-job="'+key+'">'+name+'</button>';
+ const sum=(title,n)=>'<div><strong>'+n+'</strong><span>'+title+'</span></div>';
+ const table=(headers,rows)=>'<div class="jobScroll"><table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+ const tabs={room:'Estancia',finish:'Acabados y costes',check:'Revisión general',buy:'Compras',log:'Seguimiento'};
+ const selector='<select id="jobRoom" aria-label="Estancia de obra">'+S.rooms.map((s,i)=>'<option value="'+i+'" '+(r===s?'selected':'')+'>'+roomName(s)+'</option>').join('')+'</select>';
+ const notes=work.notes||'';
+ let body='';
+ if(tab==='room'){
+   const bySystem=new Map();
+   for(const l of pipes){const k=LN[l.k][0];bySystem.set(k,(bySystem.get(k)||0)+runLen(l,r))}
+   body='<div class="jobTop"><h2>'+roomName(r)+'</h2>'+selector+'</div><div class="jobStats">'+
+     sum('Superficie bruta',numText(r.w*r.l)+' m²')+sum('Perímetro',numText((r.w+r.l)*2)+' m')+sum('Puntos',points.length)+sum('Tramos dibujados',pipes.length)+'</div>'+
+     '<div class="jobTools">'+btn('walls','Alzados con cotas')+btn('model','Ver en 3D')+btn('maps','Planos por capa')+btn('paths','Resolver recorridos')+'</div>'+
+     '<h3>Replanteo · '+esc(r.name)+'</h3><p>Coordenadas en cm desde la esquina superior izquierda del plano. Altura desde el suelo.</p>'+
+     (points.length?table(['Elemento','X','Y','Altura','Recorrido',''],points.map((q,i)=>{
+       const rule=routeRules[q.t],path=routes.find(x=>x.q===q);
+       const label=!rule?'Origen o auxiliar':q.route==='off'?'Descartado':!path?'Manual · verificar':!path.path?'Sin ruta desde '+PT[rule[0]][0]:(q.route==='on'?'Aceptado':'Propuesto')+' · '+numText(path.path.cm/100)+' m';
+       return '<tr><td>'+esc(PT[q.t][0])+'<br><small>'+esc(q.id)+'</small></td><td>'+numText(q.x)+'</td><td>'+numText(q.y)+'</td><td>'+numText(zOf(q,r))+'</td><td>'+esc(label)+'</td><td><button data-point="'+i+'">Localizar</button></td></tr>';
+     })):'<p>No hay mecanismos en esta estancia. Añádelos en Luz y agua o coloca un aparato del catálogo.</p>')+
+     '<h3>Metros trazados en esta estancia</h3>'+(bySystem.size?table(['Servicio','Longitud'],[...bySystem].map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+numText(v)+' m</td></tr>')):'<p>Sin tramos dibujados ni aceptados. Las propuestas se excluyen del cómputo.</p>')+
+     '<p>Se incluyen los tramos de paso hacia otras habitaciones. Consulta los conductores y el margen de compra en Metros y protecciones.</p>'+btn('detail','Metros y protecciones');
+ }else if(tab==='finish'){
+   const real=S;
+   let bill=[];
+   try{
+     S={...real,rooms:[r],cur:r.id,walls:[],gone_:[],extra:[],have:{},board:{...real.board,parts:0}};
+     bill=needs().filter(m=>m.q>0);
+   }finally{S=real}
+   const paint=wallAreas(r),total=paint.reduce((sum,v)=>sum+v,0),ceiling=ceilArea(r);
+   const area=v=>numText(v)+' m²';
+   const groups=new Map();
+   for(const m of bill)groups.set(m.group,(groups.get(m.group)||0)+m.price*m.q);
+   body='<div class="jobTop"><h2>'+roomName(r)+'</h2>'+selector+'</div><div class="jobStats">'+
+     sum('Suelo bruto',area(r.w*r.l))+sum('Paredes para pintar',area(total))+sum('Superficie de techo',area(ceiling))+sum('Estimación de partidas',money(bill.reduce((v,m)=>v+m.price*m.q,0)))+'</div>'+
+     '<h3>Medición por pared</h3>'+table(['Pared','Longitud','Superficie para pintar'],['Superior','Derecha','Inferior','Izquierda'].map((name,i)=>'<tr><td>'+name+'</td><td>'+numText(i%2?r.l:r.w)+' m</td><td>'+area(paint[i])+'</td></tr>'))+
+     '<p>Se descuentan los huecos y las zonas alicatadas reconocidas por el plano. Comprueba las superficies en obra.</p>'+
+     '<h3>Coste por capítulo</h3>'+table(['Capítulo','Importe estimado'],[...groups].map(([name,value])=>'<tr><td>'+esc(name)+'</td><td>'+money(value)+'</td></tr>'))+
+     '<p>Estimación individual con redondeos por estancia, antes de descontar existencias. Excluye partidas generales, muros independientes y protecciones del cuadro. Para comprar usa el total consolidado de la vivienda. '+(S.labor?'Incluye la mano de obra configurada.':'La mano de obra está desactivada.')+'</p>'+
+     table(['Partida','Cantidad','Unidad','Precio','Importe'],bill.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+numText(m.q)+'</td><td>'+esc(m.unit)+'</td><td>'+money(m.price)+'</td><td>'+(m.price?money(m.q*m.price):'Sin precio')+'</td></tr>'));
+ }else if(tab==='check'){
+   const {points:loads}=circuitInventory();
+   const issues=[];
+   for(const {r:s,q} of loads){
+     const key=electricalKey(q),cfg=S.board?.[key]||{},absent=[];
+     if(key==='Otro')absent.push('circuito');
+     else for(const [f,label] of [['section','sección'],['amp','PIA'],['id','diferencial'],['wireSpec','referencia de cable'],['ductSpec','protección mecánica']])if(!cfg[f])absent.push(label);
+     if(!q.watts&&q.t!=='subcuadro')absent.push('potencia');
+     if(absent.length)issues.push([s,PT[q.t][0]+' · '+key,'Falta indicar '+absent.join(', '),'panel']);
+   }
+   for(const s of S.rooms)for(const q of P(s))if(clients.includes(q.t)){
+     const hub=all.find(p=>p.hubId&&p.hubId===q.sourceHub);
+     const msg=!hub?'Asignar origen':!q.port?'Asignar puerto':!hub.ports?'Indicar capacidad del origen':q.port>hub.ports?'Puerto fuera de capacidad':all.some(p=>p!==q&&p.sourceHub===q.sourceHub&&p.port===q.port)?'Puerto duplicado':'';
+     if(msg)issues.push([s,PT[q.t][0],msg,'net']);
+   }
+   for(const {r:s,q} of missing)issues.push([s,PT[q.t][0],'Comprobar origen, paso y obstáculos · '+PT[routeRules[q.t][0]][0],'paths']);
+   for(const {r:s,a,kind,solution} of problems)issues.push([s,kind+' · '+a.id,solution,'review']);
+   for(const {r:s,a,kind,pos} of hits)issues.push([s,kind+' · '+LN[a.k][0],'Revisar X / Y / altura en cm · '+pos.map(numText).join(' / '),'review']);
+   body='<h2>Revisión de la vivienda</h2><div class="jobStats">'+sum('Sin recorrido',missing.length)+sum('Propuestas viables',todo.length)+sum('Interferencias',hits.length)+sum('Partidas sin precio',noPrice.length)+'</div>'+
+   '<div class="jobTools">'+btn('panel','Cuadros y circuitos')+btn('net','Puertos RJ45')+btn('water','Agua y pendientes')+btn('paths','Recorridos')+btn('review','Cruces y conexiones')+'</div>'+
+   '<p>Revisión de datos y geometría. Una misma toma puede tener varios avisos. Estos controles no acreditan el cumplimiento normativo.</p>'+
+   (issues.length?table(['Estancia','Elemento','Comprobación',''],issues.map(([s,title,desc,key])=>'<tr><td>'+roomName(s)+'</td><td>'+esc(title)+'</td><td>'+esc(desc)+'</td><td>'+btn(key,'Revisar')+'</td></tr>')):'<p>Sin avisos en estas comprobaciones.</p>');
+ }else if(tab==='buy'){
+   body='<h2>Compras · vivienda completa</h2><label>Alcance <select id="jobScope"><option value="ins">Instalaciones</option><option value="all" '+(whole?'selected':'')+'>Todos los capítulos</option></select></label><div class="jobStats">'+sum('Coste pendiente conocido',money(budget))+sum('Sin precio',noPrice.length)+sum('Por comprar',costs.filter(m=>m.miss>0).length)+sum('Partidas cubiertas',costs.filter(m=>!m.miss).length)+'</div>'+
+   '<p>Los precios iniciales son orientativos. La cantidad disponible descuenta existencias del presupuesto. Se excluyen propuestas y partidas sin precio. El alcance general incorpora la mano de obra si está activada. Los precios de pintura de pared se comparten entre colores.</p><div class="jobTools">'+btn('csv','Exportar compra pendiente')+btn('pack','Dosier de instalaciones')+'<label><input id="jobMissing" type="checkbox"> Solo con faltantes</label></div>'+
+   (costs.length?table(['Partida','Total','Disponible','Precio unitario €','Comprar','Coste'],costs.map((m,i)=>{
+     const input=(key,v,max)=>'<input aria-label="'+key+' '+i+'" data-key="'+key+'" data-cost="'+i+'" type="number" step="0.01" min="0" max="'+max+'" value="'+v+'">';
+     return '<tr data-covered="'+(!m.miss)+'"><td>'+esc(m.name)+'</td><td>'+numText(m.q)+' '+esc(m.unit)+'</td><td>'+input('have',m.have,100000)+'</td><td>'+input('prices',m.price,100000)+'</td><td>'+numText(m.miss)+'</td><td>'+(m.miss&&m.price<=0?'Sin precio':money(m.cost))+'</td></tr>';
+   })):'<p>Coloca equipos y acepta recorridos para generar la lista.</p>');
+ }else{
+   body='<div class="jobTop"><h2>'+roomName(r)+'</h2>'+selector+'</div><h3>Control antes del cierre</h3>'+
+   (outdated?'<p role="alert">El plano cambió después de la revisión. Vuelve a comprobar esta estancia. Se conservan las notas.</p>':'')+
+   siteTasks.map((task,i)=>'<label class="jobTask"><input type="checkbox" data-task="'+i+'" '+(!outdated&&work.done?.includes(i)?'checked':'')+'> '+task+'</label>').join('')+
+   '<h3>Notas de obra</h3><textarea id="jobNotes" rows="5" maxlength="3000" placeholder="Medidas de obra, incidencias, profesional y fecha de revisión">'+esc(notes)+'</textarea><p id="jobSaved" role="status">Las notas se conservan con el proyecto.</p>';
+ }
+ insReport('<section id="jobDesk"><header><small>MI REFORMA &nbsp; / &nbsp; FICHA DE OBRA</small><h1>'+esc(S.pname)+'</h1><nav>'+Object.entries(tabs).map(([k,n])=>'<button data-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+n+'</button>').join('')+'</nav></header>'+body+'</section>');
+ const panel=$('jobDesk');
+ function roomAction(){S.cur=r.id;view=2;closeSheet();render()}
+ panel.onclick=e=>{
+   const d=e.target.dataset;
+   if(d.tab)return jobDesk(index,d.tab,whole);
+   if(d.point!==undefined){roomAction();mode='move';sel=points[+d.point].id;render();return}
+   if(d.job==='csv'){
+     const cells=[['Capítulo','Material','Unidad','Total','Disponible','Comprar','Precio EUR','Importe EUR'],...costs.filter(m=>m.miss>0).map(m=>[m.group,m.name,m.unit,m.q,m.have,m.miss,m.price,m.price?Number(m.cost.toFixed(2)):'Sin precio'])];
+     const quote=v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v).replace(/^([=+@\s-])/g,"'$1").replace(/"/g,'""')+'"';
+     const blob=new Blob(['\uFEFF'+cells.map(row=>row.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+     const url=URL.createObjectURL(blob);download(whole?'Compra-vivienda.csv':'Compra-instalaciones.csv',url);setTimeout(()=>URL.revokeObjectURL(url),5000);return;
+   }
+   if(d.job){roomAction();actions[d.job]()}
+ };
+ panel.onchange=e=>{
+   const t=e.target,d=t.dataset;
+   if(t.id==='jobRoom')return jobDesk(+t.value,tab,whole);
+   if(t.id==='jobScope')return jobDesk(index,tab,t.value==='all');
+   if(t.id==='jobMissing'){panel.classList.toggle('onlyMissing',t.checked);return}
+   if(d.cost!==undefined){
+     if(t.value===''){t.value=t.defaultValue;return}if(!t.reportValidity())return;
+     const m=costs[+d.cost],scroll=$('insprint').scrollTop,hide=$('jobMissing').checked;
+     S[d.key][d.key==='prices'?(m.pk||m.k):m.k]=t.valueAsNumber;render();jobDesk(index,tab,whole);
+     if(hide)$('jobMissing').click();$('insprint').scrollTop=scroll;return;
+   }
+   if(d.task!==undefined){
+     r.workReview={stamp,notes:$('jobNotes').value,done:[...panel.querySelectorAll('[data-task]:checked')].map(n=>+n.dataset.task)};
+     save();$('jobSaved').textContent='Revisión anotada en el proyecto.';
+     panel.querySelector('[role=alert]')?.remove();
+   }
+ };
+ if($('jobNotes'))$('jobNotes').oninput=e=>{
+   r.workReview={...r.workReview,notes:e.target.value};save();
+   $('jobSaved').textContent='Notas actualizadas en el proyecto.';
+ };
+}
+function wallDrawing(r,i){
+ const W=r.w*100,D=r.l*100,H=r.h*100,width=i%2?D:W;
+ const name=['Superior','Derecha','Inferior','Izquierda'][i];
+ const axis=([x,y])=>[x,y,W-x,D-y][i],dist=([x,y])=>[y,W-x,D-y,x][i];
+ const fmt=x=>String(Math.round(x*10)/10).replace('.',',');
+ const title=esc(r.name)+' · '+name,legend=[],rows=[];
+ let marks='',lines='',openings='',dims='';
+ const text=(x,y,label,size=10,fill='#183448',anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+fill+'" text-anchor="'+anchor+'">'+esc(String(label))+'</text>';
+ const rect=(x,y,w,h,fill,stroke)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'"/>';
+ const coords=new Set([0,width]);
+ for(const item of r.items){
+   if(item.demo||!isOpening(item))continue;
+   const [w,d]=size(item),a=[item.x,item.y],b=[item.x+w,item.y+d];
+   if(Math.min(dist(a),dist(b))>3||Math.max(dist(a),dist(b))<0)continue;
+   const left=Math.max(0,Math.min(axis(a),axis(b))),right=Math.min(width,Math.max(axis(a),axis(b)));
+   if(right-left<1)continue;
+   const [z,t]=openingZ(item,r);
+   openings+=rect(left,H-t,right-left,t-z,'#dbe7ee','#7192a1')+text((left+right)/2,H-(z+t)/2,item.t==='ventana'?'Ventana':'Hueco');
+   coords.add(left);coords.add(right);
+   legend.push(['#496c7b','Hueco · '+fmt(left)+'–'+fmt(right)+' cm · altura '+fmt(z)+'–'+fmt(t)+' cm']);
+ }
+ const byType=new Map();
+ for(const l of C(r))for(const [a,b] of segments3D(r,l)){
+   if(Math.abs(dist(a))>.01||Math.abs(dist(b))>.01)continue;
+   const [x,y]=[axis(a),axis(b)],k=l.k,h1=a[2],h2=b[2],len=Math.hypot(y-x,h2-h1);
+   if(!len)continue;
+   lines+='<line x1="'+x+'" x2="'+y+'" y1="'+(H-h1)+'" y2="'+(H-h2)+'" stroke="'+LN[k][4]+'" stroke-width="2.4" stroke-dasharray="'+(LN[k][5]||'none')+'"><title>'+esc(LN[k][0])+' · '+fmt(len)+' cm</title></line>';
+   byType.set(k,(byType.get(k)||0)+len);
+ }
+ for(const [k,length] of byType)legend.push([LN[k][4],LN[k][0]+' · '+fmt(length)+' cm en esta cara']);
+ const points=P(r).filter(q=>!routeControl(q.t)&&Math.abs(dist([q.x,q.y]))<=12).sort((a,b)=>axis([a.x,a.y])-axis([b.x,b.y]));
+ let last=-100,lane=0;
+ for(const [j,q] of points.entries()){
+   const xy=[q.x,q.y],d=dist(xy),x=axis(xy),h=zOf(q,r),color=PT[q.t][4],n=j+1;
+   const key=PT[q.t][1]===EL?electricalKey(q):'';
+   const label=PT[q.t][0]+(key&&key!=='Otro'?' · '+key:'');
+   coords.add(x);lane=x-last<23?lane+1:0;last=x;
+   const tagY=-16-18*(lane%3);
+   marks+='<path d="M'+x+' '+H+'V'+tagY+'" stroke="'+color+'" stroke-dasharray="3 3" fill="none"/><circle cx="'+x+'" cy="'+(H-h)+'" r="5" fill="'+color+'" stroke="white"/><circle cx="'+x+'" cy="'+tagY+'" r="8" fill="'+color+'"/>'+text(x,tagY+3,n,9,'white');
+   rows.push('<tr><td>'+n+' · '+esc(label)+'</td><td>'+fmt(x)+'</td><td>'+fmt(h)+'</td><td>'+fmt(d)+'</td></tr>');
+   legend.push([color,n+' · '+label+' · X '+fmt(x)+' · H '+fmt(h)+' · separación '+fmt(d)+' cm']);
+ }
+ const xs=[...coords].sort((a,b)=>a-b);
+ for(const [j,x] of xs.entries()){
+   dims+='<path d="M'+x+' '+(H+4)+'v20" stroke="#66808c"/>';
+   if(j&&x-xs[j-1]>=20)dims+=text((xs[j-1]+x)/2,H+17,fmt(x-xs[j-1]),9);
+ }
+ dims+='<path d="M0 '+(H+22)+'h'+width+' M-18 0v'+H+' M-24 0h12 M-24 '+H+'h12" stroke="#66808c"/>'+text(width/2,H+37,fmt(width)+' cm')+text(-21,H/2,fmt(H),9,'#183448','end');
+ const vw=Math.max(width+100,500),vh=H+176+legend.length*16;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+vw+'" height="'+vh+'" style="max-width:100%;height:auto" viewBox="-58 -94 '+vw+' '+vh+'" font-family="Arial,sans-serif">'+rect(-58,-94,vw,vh,'white','none')+text(-42,-73,r.name+' · Pared '+name.toLowerCase(),14,'#133b4e','start')+text(-42,-59,'Cotas en cm · vista interior · X desde la izquierda · H desde el suelo',9,'#446173','start')+rect(0,0,width,H,'#f7fafb','#294654')+openings+lines+marks+dims+legend.map(([color,t],j)=>rect(-42,H+53+j*16,8,8,color,'none')+text(-28,H+61+j*16,t,10,'#183448','start')).join('')+'</svg>';
+ return '<section class="workWall"><h2>'+title+'</h2><p>Altura nominal. Puntos proyectados hasta 12 cm. Un tramo de esquina puede aparecer en dos caras. Usa el metraje del proyecto para comprar.</p><div class="wallSave"><button data-wallfile="svg">SVG</button> <button data-wallfile="png">PNG</button></div>'+svg+'<table><tr><th>Punto</th><th>Izquierda (cm)</th><th>Altura (cm)</th><th>Separación (cm)</th></tr>'+rows.join('')+'</table></section>';
+}
+async function wallFile(btn){
+ const section=btn.closest('.workWall'),svg=section.querySelector('svg').cloneNode(true);
+ svg.removeAttribute('style');
+ const name=section.querySelector('h2').textContent.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ ._-]/g,'-');
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
+ try{
+   if(btn.dataset.wallfile==='svg')download(name+'.svg',url);
+   else{
+     const img=new Image();img.src=url;await img.decode();
+     const canvas=document.createElement('canvas'),s=4096/Math.max(img.width,img.height);
+     canvas.width=Math.round(img.width*s);canvas.height=Math.round(img.height*s);
+     canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+     download(name+'.png',canvas.toDataURL('image/png'));
+   }
+ }catch{btn.textContent='Error al exportar. Reintentar'}finally{setTimeout(()=>URL.revokeObjectURL(url),5000)}
+}
 function installationWalls(){
- const r=room(),W=r.w*100,D=r.l*100,H=r.h*100;
- const sheets=['Superior','Derecha','Inferior','Izquierda'].map((name,i)=>{
-   const width=i%2?D:W,axis=([x,y])=>[x,y,W-x,D-y][i],dist=([x,y])=>[y,W-x,D-y,x][i];
-   let lines='',marks='',rows='';
-   for(const l of C(r))for(const [a,b] of segments3D(r,l)){
-     if(Math.abs(dist(a))>.01||Math.abs(dist(b))>.01)continue;
-     lines+='<line x1="'+axis(a)+'" x2="'+axis(b)+'" y1="'+(H-a[2])+'" y2="'+(H-b[2])+'" stroke="'+LN[l.k][4]+'" stroke-width="2"><title>'+esc(LN[l.k][0])+'</title></line>';
-   }
-   for(const q of P(r)){
-     const xy=[q.x,q.y],d=dist(xy);if(Math.abs(d)>12||routeControl(q.t))continue;
-     const x=axis(xy),h=zOf(q,r),color=PT[q.t][4];
-     marks+='<path d="M'+x+' '+H+'V'+(H-h)+'" stroke="'+color+'" stroke-dasharray="3 2"/><circle cx="'+x+'" cy="'+(H-h)+'" r="5" fill="'+color+'"/>';
-     rows+='<tr><td style="color:'+color+'">'+esc(PT[q.t][0])+'</td><td>'+Math.round(x)+'</td><td>'+Math.round(h)+'</td><td>'+Math.round(d)+'</td></tr>';
-   }
-   return '<section><h2>'+esc(r.name)+' · '+name+' · '+Math.round(width)+' × '+Math.round(H)+' cm</h2><p>Alzado esquemático desde el interior. Origen a la izquierda mirando la pared. Altura nominal. Símbolos proyectados hasta 12 cm. Solo se dibujan tramos sobre la pared.</p><svg xmlns="http://www.w3.org/2000/svg" width="100%" style="max-height:42vh" viewBox="-10 -10 '+(width+20)+' '+(H+20)+'"><rect width="'+width+'" height="'+H+'" fill="#f6fafb" stroke="#64748b"/>'+lines+marks+'</svg><table><tr><th>Elemento</th><th>Desde izquierda (cm)</th><th>Altura (cm)</th><th>Distancia (cm)</th></tr>'+rows+'</table></section>';
- });
- insReport(sheets.join(''));
+ insReport([0,1,2,3].map(i=>wallDrawing(room(),i)).join(''));
+ $('insprint').querySelectorAll('[data-wallfile]').forEach(btn=>btn.onclick=()=>wallFile(btn));
 }
 function workGuide(rows){
  const missing=rows.filter(x=>!x.path&&x.q.route!=='off').length;

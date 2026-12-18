@@ -1,7 +1,7 @@
 // Caché independiente por instalación y versión. No afecta a otras aplicaciones del dominio.
 const scope=self.registration.scope;
 const prefix='mireforma:'+scope+':';
-const version=prefix+'20261218-instalaciones-211';
+const version=prefix+'20261218-obra-212';
 const files=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(
