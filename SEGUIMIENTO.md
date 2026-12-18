@@ -1,5 +1,19 @@
 # Mi Reforma · Instalaciones de la vivienda
 
+## Versión 2.11.0 · Instalaciones por tramo
+
+Abre Plano 2D → Luz y agua.
+
+- **Instalaciones 3D** muestra las rutas dibujadas, las aceptadas y las propuestas viables. Las propuestas son translúcidas. Selecciona Todo, Electricidad, Tuberías o RJ45. Pulsa una línea o elígela en el desplegable para resaltar el recorrido. La lista muestra los extremos X, Y y altura sobre el suelo en cm, la pared y los metros de cada segmento. Vuelve a seleccionar un punto para quitar el resaltado. Usa el corte horizontal para examinar una altura y el selector de planta para ver el edificio completo.
+- **Recorridos de la vivienda** permite aceptar propuestas para incluirlas en el presupuesto y en los totales. Una instalación sin origen, paso o subida viable puede quedar desconectada. La vista 3D de recorridos usa los orígenes reales del proyecto. Ver cables también dispone de una previsualización orientativa con cuadro provisional.
+- **Cuadro y circuitos** permite indicar ramal, fases, sección, PIA, identificador del diferencial, designación del cable y protección mecánica. La cifra ID identifica un diferencial, no indica su sensibilidad.
+- **Metros y protecciones** separa trayectos y conductores por función, sección y referencia. El total incluye exclusivamente líneas dibujadas y aceptadas. El detalle también muestra propuestas identificadas. Imprime o guarda como PDF. Las longitudes de fase, neutro y PE son una previsión monofásica de tres conductores sin retornos. No sumes tres veces el trayecto al comprar cable multiconductor. Los tramos manuales sin asociación no permiten deducir el circuito. Las referencias de tubo y magnetotérmico proceden de la tabla 1 de la [ITC-BT-25](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099). Verifica con un profesional las condiciones reales, ocupación, aislamiento, agrupación, secciones y protecciones antes de ejecutar.
+- **Enchufes dobles** agrupa automáticamente parejas de pequeños equipos compatibles de uso general o de cocina. El criterio de diseño es hasta 60 cm entre centros y hasta 75 cm de la misma pared, sin huecos u obstáculos detectados. Conserva aparatos de circuito específico, tomas manuales y trazados individuales. Al separarlos se recuperan tomas simples. Revisa la carga conjunta y la altura. La distancia es una preferencia de diseño, sin carácter reglamentario.
+
+### Casos comprobados
+
+Monitor y consola con separación posterior, lavadora y lavavajillas independientes, filtros y selección 3D de propuestas, persistencia de los datos del ramal, PDF y cálculo de 3 m horizontales más 1,10 m verticales. Resultado de 4,10 m por conductor y 4,51 m con margen del 10 %. Los ensayos emplean proyectos de prueba y un navegador de 390 px para la comprobación móvil. Permanecen las limitaciones técnicas detalladas en el historial.
+
 ## Versión 2.10.0 · 18 de diciembre de 2026
 
 El registro de versiones anteriores se conserva a continuación como historial. Este apartado resume la comprobación más reciente. La rama principal incorporaba la PR 3. Se recuperó de 20c1f23 la vista de cables incluida en el EXE 2.9.1.
