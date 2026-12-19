@@ -3342,14 +3342,14 @@ function sanIns(a){if(!a||typeof a!=='object')return undefined;
   const ids=new Set(p.map(q=>q.id));
   return p.length||c.length?{p,c:c.filter(l=>!l.auto||ids.has(l.from)&&ids.has(l.to))}:undefined}
 try{const raw={list:bootProjects};raw.list.forEach((pr,n)=>{const t=DB.list[n];if(!t||t.pname!==String(pr.pname||'Mi casa')||t.rooms.length!==pr.rooms.length)return;
-  pr.rooms.forEach((r,k)=>{const a=sanIns(r.ins);if(a)t.rooms[k].ins=a;carryReview(t.rooms[k],r.workReview)})})}catch(e){}
-function carryReview(r,w){ 
+  pr.rooms.forEach((r,k)=>{const a=sanIns(r.ins);if(a)t.rooms[k].ins=a;carryReview(t.rooms[k],r.workReview);if(r.technical)t.rooms[k].technical=readTechnical(r.technical)})})}catch(e){}
+function carryReview(r,w){
  if(w&&typeof w==='object')r.workReview={stamp:typeof w.stamp==='string'?w.stamp.slice(0,12):'',done:Array.isArray(w.done)?w.done.filter(n=>Number.isInteger(n)&&n>=0&&n<5).slice(0,5):[],notes:typeof w.notes==='string'?w.notes.slice(0,3000):''};
 }
 const clean0=clean;
-clean=s=>{const reviews=s?.rooms instanceof Array?s.rooms.map(r=>r?.workReview):[],keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.installWaste=num(s?.installWaste,0,100,10);out.rooms.forEach((r,k)=>{
+clean=s=>{const technical=Array.isArray(s?.rooms)?s.rooms.map(r=>r?.technical):[];const reviews=s?.rooms instanceof Array?s.rooms.map(r=>r?.workReview):[],keep=(s&&Array.isArray(s.rooms)?s.rooms:[]).map(r=>r&&r.ins),out=clean0(s);out.installWaste=num(s?.installWaste,0,100,10);out.rooms.forEach((r,k)=>{
  const a=sanIns(keep[k]);if(a)r.ins=a;
- carryReview(r,reviews[k]);
+ carryReview(r,reviews[k]);if(technical[k])r.technical=readTechnical(technical[k]);
 });return out};
 
 // --- estado de pantalla (no se guarda) ---
@@ -3392,6 +3392,9 @@ needs=()=>{const L=needs0(),{p,c}=totals(S.rooms);
       }).length+(horizontal(l.pts)>0?(+!!l.dz0)+(+!!l.dz1):0);
       row('bend:'+l.k+':'+(l.diameter||0),FO,'Cambios de dirección · '+LN[l.k][0]+(l.diameter?' · Ø '+l.diameter+' cm':''),'ud.',bends,0);
     }
+  }
+  for(const r of S.rooms)if(r.technical?.count===1){
+    for(const item of workParts(r,r.technical))if(!item.k.startsWith('junction'))row('parts:'+item.k,item.group,item.n,item.u,item.q,0);
   }
   for(const [name,d] of ducts)row('duct:'+name,d.group,name+' (por ramal)','m',buy(d.m),0);
   row('net:ends',NET,'Terminaciones de enlaces gestionados','ud.',ends.size*2,0);
@@ -3567,6 +3570,11 @@ body.insmode #buildbar,body.insmode #dsbar,body.insmode #multibar,body.insmode #
 #jobDesk table{font-variant-numeric:tabular-nums;margin:12px 0}
 #jobDesk td,#jobDesk th{padding:9px;text-align:left}
 #jobDesk th{background:#eaf2f4;color:#244658}
+#jobDesk .techNav{padding:10px 0}
+#jobDesk .techAlert{color:#8e3915}
+#jobDesk .techFoot{border-top:1px solid #c0d8dd;padding:12px 0;font-size:13px}
+#jobDesk td{overflow-wrap:anywhere}
+#jobDesk .jobScroll table{min-width:540px}
 #jobDesk .jobTask{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #dfeaea}
 #jobDesk input[type=checkbox]{width:19px;height:19px;accent-color:#125951}
 #jobDesk textarea,#jobDesk select{max-width:100%;padding:10px}
@@ -3940,6 +3948,8 @@ function installationScene(level=room().level,settings={}){
    mesh.userData={r,q,l,layer:name};objects.push(mesh);layers.get(name).add(mesh);
  }
  const material=color=>new THREE.MeshBasicMaterial({color,toneMapped:false});
+ const chases=new THREE.Group(),clashes=new THREE.Group();
+ R.sc.add(chases,clashes);
  const proposed=new Map();
  if(settings.routes){
    let missing=0;
@@ -3956,6 +3966,29 @@ function installationScene(level=room().level,settings={}){
  }
  for(const r of S.rooms.filter(r=>whole||r.level===level)){
    const v=([x,y,z])=>new THREE.Vector3((r.px+x)/100-x0,(heights.get(r.level)||0)+z/100,(r.py+y)/100-z0);
+   if(settings.routes){
+     const t=r.technical||{},records=wallChecks(r,buildIntervals(r).merged,t);
+     let omitted=0;
+     for(const rec of records){
+       const {m,i,width,depth,vertical,reasons}=rec;
+       if(!(width>0&&depth>0)){omitted++;continue}
+       const mid=m.origin.slice();mid[m.axis]=(m.start+m.end)/2;
+       mid[i%2?0:1]+=[-1,1,1,-1][i]*depth/20;
+       const dims=i%2?[depth,width,width]:[width,width,depth];
+       dims[[0,2,1][m.axis]]=(m.end-m.start)*10;
+       const shape=new THREE.BoxGeometry(...dims.map(x=>x/1000));
+       const cut=new THREE.Mesh(shape,new THREE.MeshBasicMaterial({color:reasons.length?0xc34620:0x257682,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));
+       cut.position.copy(v(mid));chases.add(cut);
+       const outline=new THREE.LineSegments(new THREE.EdgesGeometry(shape),new THREE.LineBasicMaterial({color:reasons.length?0xc34620:0x257682}));
+       outline.position.copy(cut.position);chases.add(outline);
+     }
+     if(omitted)notes.push(r.name+' · '+omitted+' rozas sin ancho o profundidad');
+     for(const obj of solidVolumes(r).filter(o=>o.kind==='Estructura')){
+       const dims=[0,2,1].map(i=>(obj.hi[i]-obj.lo[i])/100);
+       const obstacle=new THREE.Mesh(new THREE.BoxGeometry(...dims),new THREE.MeshBasicMaterial({color:0xb42318,wireframe:true,depthTest:false}));
+       obstacle.position.copy(v(obj.lo.map((n,i)=>(n+obj.hi[i])/2)));clashes.add(obstacle);
+     }
+   }
    for(const l of [...C(r),...proposed.get(r)||[]])for(const [a,b] of segments3D(r,l)){
      const A=v(a),B=v(b),dir=B.clone().sub(A),radius=displayDiameter(l)/200;
      const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,dir.length(),12),material(LN[l.k][4]));
@@ -3963,9 +3996,39 @@ function installationScene(level=room().level,settings={}){
      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
      if(l.draftPoint){mesh.material.transparent=true;mesh.material.opacity=.55}
      add(mesh,serviceLayer(l.k),r,null,l);
+     if(settings.routes&&LN[l.k][1]===FO){
+       const collar=Math.min(radius*.9,A.distanceTo(B)/3);
+       for(const end of [A,B]){
+         const ring=new THREE.Mesh(new THREE.CylinderGeometry(radius*1.22,radius*1.22,collar,12),new THREE.MeshPhongMaterial({color:LN[l.k][4],shininess:55}));
+         ring.position.copy(end);ring.quaternion.copy(mesh.quaternion);
+         if(l.draftPoint){ring.material.transparent=true;ring.material.opacity=.55}
+         add(ring,serviceLayer(l.k),r,null,l);
+       }
+     }
    }
    for(const q of P(r)){
      if(routeControl(q.t))continue;
+     if(settings.routes&&['enc','enc2','int','conmutador','cruzamiento','rj45','cuadro','subcuadro'].includes(q.t)){
+       const panelPoint=['cuadro','subcuadro'].includes(q.t),count=q.t==='enc2'?2:1;
+       const w=panelPoint?.36:.092*count,h=panelPoint?.48:.092,d=panelPoint?.12:.025;
+       const pos=v([q.x,q.y,zOf(q,r)]),ds=[q.y,r.w*100-q.x,r.l*100-q.y,q.x],angle=-ds.indexOf(Math.min(...ds))*Math.PI/2;
+       const component=(geo,color,x,y,z)=>{
+         const item=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color,shininess:18}));
+         item.rotation.y=angle;item.position.set(x,y,z).applyAxisAngle(new THREE.Vector3(0,1,0),angle).add(pos);
+         add(item,serviceLayer(q.t),r,q,null);
+       };
+       component(new THREE.BoxGeometry(w,h,d),0xf3f5f4,0,0,d/2);
+       if(panelPoint){
+         for(let j=0;j<3;j++)component(new THREE.BoxGeometry(.27,.064,.012),0x526771,0,.115-j*.115,d);
+       }else for(let j=0;j<count;j++){
+         const x=(j-(count-1)/2)*.092;
+         if(q.t==='enc'||q.t==='enc2'){
+           component(new THREE.CircleGeometry(.032,20),0xc9d2d7,x,0,d+.001);
+           for(const off of [-.011,.011])component(new THREE.CircleGeometry(.004,12),0x243b46,x+off,0,d+.002);
+         }else component(new THREE.BoxGeometry(.05,q.t==='rj45'?.025:.056,.008),PT[q.t][4],x,0,d);
+       }
+       continue;
+     }
      const mesh=new THREE.Mesh(q.t==='cuadro'?new THREE.BoxGeometry(.36,.48,.12):new THREE.SphereGeometry(.067,14,10),material(PT[q.t][4]));
      mesh.position.copy(v([q.x,q.y,zOf(q,r)]));add(mesh,serviceLayer(q.t),r,q,null);
    }
@@ -3993,7 +4056,7 @@ function installationScene(level=room().level,settings={}){
    $('cutLabel').textContent=cm===top?'Sin corte':cm+' cm desde la base';drawReal();
  };
  const originals=new Map();
- R.sc.traverse(o=>{if(o.isMesh&&!o.userData.layer&&o.material&&!Array.isArray(o.material))originals.set(o.material,[o.material.transparent,o.material.opacity,o.material.depthWrite])});
+ R.sc.traverse(o=>{if(o.isMesh&&o.parent!==chases&&o.parent!==clashes&&!o.userData.layer&&o.material&&!Array.isArray(o.material))originals.set(o.material,[o.material.transparent,o.material.opacity,o.material.depthWrite])});
  $('ghostHome').onchange=e=>{
    for(const [m,[t,a,d]] of originals){m.transparent=e.target.checked||t;m.opacity=e.target.checked?.17:a;m.depthWrite=e.target.checked?false:d;m.needsUpdate=true}
    drawReal();
@@ -4021,6 +4084,9 @@ function installationScene(level=room().level,settings={}){
  });
  if(settings.routes){
    $('ghostHome').click();
+   panel.insertAdjacentHTML('beforeend','<div><label><input id="showChases" type="checkbox" checked> Rozas con medidas ('+(chases.children.length/2)+')</label> <label><input id="showObstacles" type="checkbox" checked> Obstáculos estructurales ('+clashes.children.length+')</label> <small>Rojo indica revisión. El corte parte de la cara de pared. Piezas ilustrativas, sin confirmar uniones.</small></div>');
+   $('showChases').onchange=e=>{chases.visible=e.target.checked;drawReal()};
+   $('showObstacles').onchange=e=>{clashes.visible=e.target.checked;drawReal()};
    panel.insertAdjacentHTML('afterbegin','<div id="runFilters" style="display:flex;flex-wrap:wrap;gap:4px"></div>');
    for(const name of ['Todo','Electricidad','Tuberías','RJ45']){
      const btn=document.createElement('button');btn.textContent=name;
@@ -4153,7 +4219,7 @@ function electricalReport(lines,cfg,edit){
    if(amps!==null&&g.amp&&amps>g.amp)alerts.push('La corriente estimada supera el PIA indicado.');
    if(percent>3)alerts.push('Se supera el 3 % de referencia de la ITC-BT-25. Revisar hipótesis y posible compensación.');
    return '<div style="border-top:1px solid #9ba8a7;padding:10px 0;break-inside:avoid"><strong>'+g.key+' · '+g.name+'</strong> '+phase+'<br>'+
-     field('volts','Tensión (V)')+field('pf','cos φ',1)+field('fs','Fs',1)+field('fu','Fu',1)+field('rho','ρ (Ω·mm²/m)')+field('length','Longitud manual (m)')+field('modules','Módulos del ramal',null,true)+
+     field('volts','Tensión (V)')+field('pf','cos φ',1)+field('fs','Fs',1)+field('fu','Fu',1)+field('rho','ρ (Ω·mm²/m)')+field('iz','Iz corregida (A)')+field('length','Longitud manual (m)')+field('modules','Módulos del ramal',null,true)+
      '<p>Trayecto máximo automático '+fmt(measured)+' m · Longitud utilizada '+fmt(length)+' m</p><b>Demanda '+fmt(demand)+' W · Corriente '+fmt(amps)+' A · Caída '+fmt(drop)+' V ('+fmt(percent)+' %)</b>'+
      (alerts.length?'<p style="color:#943d22">'+alerts.join(' ')+'</p>':'')+'</div>';
  }).join('');
@@ -4851,12 +4917,310 @@ function freezeRoute(id,remove){
 // Ficha de obra. Las comprobaciones pertenecen al estado del plano revisado.
 const siteTasks=['Medidas, huecos y cotas contrastados en obra','Ubicación de tomas y pasos revisada con los oficios','Recorridos y cruces revisados antes del cierre','Pruebas de las instalaciones documentadas','Fotos y planos finales archivados'];
 function workStamp(r){
- const source=JSON.stringify([r.w,r.l,r.h,r.level,r.px,r.py,r.roof,r.items.map(i=>[i.t,i.x,i.y,i.r,...size(i),i.hz,i.demo,isOpening(i)?openingZ(i,r):null]),P(r).map(q=>[q.id,q.t,q.x,q.y,zOf(q,r),q.route,q.laying,q.circuit,q.branch,q.watts,q.sourceHub,q.port,q.cat5e,q.cat6a,q.poeW]),C(r).map(l=>[l.k,l.pts,l.h,l.dz0,l.dz1,l.diameter]),S.board,S.walls]);
+ const source=JSON.stringify([r.w,r.l,r.h,r.level,r.px,r.py,r.roof,r.items.map(i=>[i.t,i.x,i.y,i.r,...size(i),i.hz,i.demo,isOpening(i)?openingZ(i,r):null]),P(r).map(q=>[q.id,q.t,q.x,q.y,zOf(q,r),q.route,q.laying,q.circuit,q.branch,q.watts,q.sourceHub,q.port,q.cat5e,q.cat6a,q.poeW]),C(r).map(l=>[l.k,l.pts,l.h,l.dz0,l.dz1,l.diameter]),S.board,S.walls,r.technical,P(r).map(q=>q.calc)]);
  let hash=2166136261;
  for(let i=0;i<source.length;i++)hash=Math.imul(hash^source.charCodeAt(i),16777619);
  return (hash>>>0).toString(36);
 }
-function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false){
+// Capas de cálculo independientes del dibujo. Ejes en cm, diámetros en mm.
+function readTechnical(raw){
+ const t={};
+ for(const [k,v] of Object.entries(raw||{})){
+   if(!/^(?:bore[1-4]|kerf|pressureClass|profile_[a-z0-9]{1,24}|material[0-3]|thick[0-3]|width[0-3]|depth[0-3]|stock|fix|rate|network|water|electric|collector|slope|bars|count|join|bracket|elbow|tee|sleeve|valve|socket|plate)$/.test(k))continue;
+   if(Number.isFinite(v)&&v>=0&&v<=100000)t[k]=v;
+ }
+ return t;
+}
+function buildIntervals(r){
+ const lanes=new Map(),unplaced=[];
+ for(const l of C(r)){
+   const service=LN[l.k][1];
+   if(![EL,FO,NET].includes(service))continue;
+   const segs=segments3D(r,l);
+   for(const [a,b] of segs){
+     const dir=[0,1,2].filter(i=>Math.abs(a[i]-b[i])>.0001);
+     if(dir.length!==1||!['wall','surface'].includes(l.laying)){unplaced.push(l);continue}
+     const axis=dir[0];
+     const face=[1,0,1,0].findIndex((v,i)=>a[v]===b[v]&&Math.abs(a[v]-[0,r.w*100,r.l*100,0][i])<.001);
+     if(face<0){unplaced.push(l);continue}
+     const group=service===FO?l.k:service;
+     const key=JSON.stringify([face,axis,a.filter((v,i)=>i!==axis),group,l.laying]);
+     if(!lanes.has(key))lanes.set(key,{face,axis,origin:a,group,mode:l.laying,spans:[]});
+     lanes.get(key).spans.push([Math.min(a[axis],b[axis]),Math.max(a[axis],b[axis]),l.id]);
+   }
+ }
+ const merged=[];
+ for(const lane of lanes.values()){
+   const spans=lane.spans.sort((a,b)=>a[0]-b[0]);let active;
+   for(const [start,end,id] of spans){
+     if(!active||start>active.end+.00001){
+       active={...lane,start,end,gross:0,ids:new Set()};merged.push(active);
+     }
+     active.gross+=end-start;active.end=Math.max(active.end,end);active.ids.add(id);
+   }
+ }
+ return {merged,unplaced:new Set(unplaced).size};
+}
+function wallChecks(r,merged,t){
+ const names=['Superior','Derecha','Inferior','Izquierda'],solids=solidVolumes(r);
+ const wallLength=i=>100*(i%2?r.l:r.w);
+ const records=merged.filter(m=>m.mode==='wall').map(m=>{
+   const i=m.face,material=t['material'+i],th=t['thick'+i],width=t['width'+i],depth=t['depth'+i];
+   const a=m.origin.slice(),b=m.origin.slice();a[m.axis]=m.start;b[m.axis]=m.end;
+   const reasons=[],vertical=m.axis===2,mm=(m.end-m.start)*10;
+   if(material!==1)reasons.push(material===2?'Elemento estructural declarado. No autorizar rozas':'Soporte sin caracterizar o fuera del ámbito de la tabla');
+   if(!th||!width||!depth)reasons.push('Faltan espesor o dimensiones del corte');
+   const limit=th>=115?(th===115?[100,0,0]:th<=175?[125,0,15]:th<=225?[150,10,20]:th<=300?[175,15,25]:[200,20,30]):null;
+   if(material===1&&th&&!limit)reasons.push('Espesor fuera de tabla');
+   if(material===1&&limit){
+     if(vertical){
+       if(depth>30||width>limit[0])reasons.push('Supera límite vertical ordinario');
+     }else{
+       if(mm===1250)reasons.push('Longitud en el límite de tabla. Revisar');
+       const max=limit[mm>=1250?1:2];
+       if(depth>max)reasons.push('Profundidad horizontal mayor de '+max+' mm');
+       const H=r.h*100;
+       if(r.roof!=='plano'||Math.min(a[2],H-a[2])+(width||0)/20>H/8)reasons.push('Fuera de banda de forjado o techo no plano');
+     }
+   }
+   for(const obj of solids.filter(o=>['Hueco','Estructura'].includes(o.kind))){
+     const margin=obj.kind==='Estructura'?0:vertical?22.5:50;
+     const side=i%2?1:0,near=Math.abs(m.origin[i%2?0:1]-[0,r.w*100,r.l*100,0][i])<.01;
+     const overlaps=a.every((v,k)=>{
+       const pad=k===side?margin+(width||0)/20:k===2?(width||0)/20:(depth||0)/10;
+       return Math.max(v,b[k])>=obj.lo[k]-pad&&Math.min(v,b[k])<=obj.hi[k]+pad;
+     });
+     if(near&&overlaps)reasons.push(obj.kind==='Estructura'?'Intersección estructural · '+obj.name:'Proximidad a hueco · '+obj.name);
+   }
+   return {m,i,width,depth,vertical,reasons,name:names[i],mm};
+ });
+ for(const a of records.filter(x=>x.vertical)){
+   const others=records.filter(x=>x.vertical&&x.i===a.i),axis=a.i%2?1:0;
+   if(others.reduce((sum,v)=>sum+(v.width||0),0)>.13*wallLength(a.i)*10)a.reasons.push('Suma de anchuras superior al 13 %');
+   if(others.some(v=>v!==a&&Math.abs(v.m.origin[axis]-a.m.origin[axis])*10-((a.width||0)+(v.width||0))/2<225))a.reasons.push('Revisar separación de verticales');
+ }
+ return records;
+}
+function workParts(r,t){
+ const totals=new Map(),add=(k,n,u,q,group)=>{if(q>0){const item=totals.get(k)||{k,n,u,q:0,group};item.q+=q;totals.set(k,item)}};
+ const endNodes=new Map();
+ for(const l of C(r)){
+   const group=LN[l.k][1],parts=segments3D(r,l);
+   if(![EL,FO,NET].includes(group)||!parts.length)continue;
+   const kind=group===FO?l.k:group,service=group===FO?LN[l.k][0]:group;
+   for(const [a,b] of parts){
+     const length=Math.hypot(...a.map((v,k)=>v-b[k]))/100;
+     if(t.stock>=.25)add('sleeve'+kind,'Uniones en rectas · '+service,'ud.',Math.max(0,Math.ceil(length/t.stock-1e-8)-1),group);
+     if(t.fix>=1&&l.laying==='surface')add('bracket'+kind,'Fijaciones en rectas · '+service,'ud.',1+Math.ceil(length*100/t.fix-1e-8),group);
+     if(group===FO)for(const [x,y] of [[a,b],[b,a]]){
+       const key=JSON.stringify([kind,l.diameter||0,x]);
+       if(!endNodes.has(key))endNodes.set(key,{dirs:new Set(),kind,service});
+       const vec=y.map((v,i)=>v-x[i]),norm=Math.hypot(...vec);
+       endNodes.get(key).dirs.add(vec.map(v=>Math.round(v/norm*1000)).join(','));
+     }
+   }
+ }
+ for(const {dirs,kind,service} of endNodes.values()){
+   if(dirs.size===3)add('tee'+kind,'Posible te · confirmar unión · '+service,'ud.',1,FO);
+   if(dirs.size>=4)add('junction'+kind,'Nudo múltiple por resolver · '+service,'ud.',1,FO);
+ }
+ for(const q of P(r)){
+   if(['fria','caliente'].includes(q.t))add('valve'+q.t,'Llave de aparato · '+PT[q.t][0],'ud.',1,FO);
+   if(['enc','enc2','int','conmutador','cruzamiento','rj45','pulsador'].includes(q.t)){
+     const g=PT[q.t][1];add('box'+g,'Caja de mecanismo · '+g,'ud.',1,g);
+     add('plate'+g,'Marco · '+g,'ud.',1,g);
+   }
+ }
+ return [...totals.values()];
+}
+function engineeringModel(){
+ const grouped=new Map();
+ for(const r of S.rooms)for(const l of C(r))if(l.managed){
+   if(!grouped.has(l.managed))grouped.set(l.managed,[]);
+   grouped.get(l.managed).push({l,r});
+ }
+ const length=(q,flat=false)=>(grouped.get(q.routeId)||[]).reduce((s,{l,r})=>s+(flat?horizontal(l.pts)/100:runLen(l,r)),0);
+ const ref={C1:[1.5,10],C2:[2.5,16],C3:[6,25],C4:[4,20],C5:[2.5,16],C8:[6,25],C9:[6,25],C10:[2.5,16],C11:[1.5,10]};
+ const {defs,points}=circuitInventory(),{groups}=boardData(points,defs,S.board||{});
+ const circuits=groups.map(g=>{
+   const c=S.board?.[g.key]||{},base=ref[g.category],ls=g.loads.map(({q})=>length(q));
+   const measured=ls.length&&ls.every(n=>n>0)?Math.max(...ls):null,L=c.length>0?c.length:measured;
+   const demand=electricalEstimate({...c,length:L,watts:g.loads.every(({q})=>q.watts>0)?g.watts:null});
+   const issues=[];
+   if(!measured)issues.push('Trayectos incompletos');
+   if(!base)issues.push('Sin referencia automatizada');
+   if(!c.amp||!c.section||!c.id)issues.push('Protección, diferencial o sección sin definir');
+   if(!demand.amps)issues.push('Falta carga, tensión o factores');
+   if(demand.amps>c.amp&&c.amp)issues.push('Demanda superior al PIA');
+   if(c.amp&&base&&base[1]!==c.amp)issues.push('PIA distinto de la referencia');
+   if(base&&c.section&&c.section<base[0])issues.push('Sección inferior a la referencia');
+   if(demand.percent>3)issues.push('Caída superior al 3 %');
+   if(!c.iz)issues.push('Falta intensidad admisible corregida');
+   else if(c.amp>c.iz)issues.push('PIA superior a Iz');
+   if(c.length>0&&measured&&c.length<measured)issues.push('Longitud manual inferior a la medida');
+   const sufficient=base&&c.phases===1&&c.volts===230&&L>0&&c.rho>0&&c.amp>0;
+   const minimum=sufficient?Math.max(base[0],2*Math.max(L,measured||0)*c.rho*c.amp/(.03*c.volts)):null;
+   const candidate=minimum?[1.5,2.5,4,6,10,16,25,35,50,70,95].find(n=>n>=minimum):null;
+   if(!candidate)issues.push('Revisar sección manualmente');
+   else if(c.section&&c.section<candidate)issues.push('Sección menor que la estimada por caída');
+   return {g,c,L,measured,demand,candidate,issues};
+ });
+ return {length,circuits};
+}
+
+// Corte en milímetros. Agrupar solo restos del mismo perfil y modalidad.
+function stockPlan(r,t){
+ const stock=Math.round(1000*t.stock),kerf=Math.ceil(t.kerf||0);
+ if(!Number.isFinite(stock)||stock<250||kerf>=stock)return [];
+ const byType=new Map();
+ for(const l of C(r)){
+   const category=LN[l.k][1];
+   if(![EL,FO,NET].includes(category))continue;
+   const name=category===FO?LN[l.k][0]:(l.laying==='surface'?'Canaleta':'Tubo')+' · '+LN[l.k][0];
+   const spec=t['profile_'+l.k];
+   const key=JSON.stringify([l.k,l.laying,spec||l.id]);
+   if(!byType.has(key))byType.set(key,{name,spec,full:0,total:0,straight:0,pieces:[],bins:[],couplings:0});
+   const group=byType.get(key);
+   for(const [a,b] of segments3D(r,l)){
+     const mm=Math.ceil(Math.hypot(...a.map((v,i)=>v-b[i]))*10-1e-6);
+     if(mm<=0)continue;
+     group.total+=mm;group.full+=Math.floor(mm/stock);
+     group.straight+=Math.ceil(mm/stock);
+     group.couplings+=Math.ceil(mm/stock)-1;
+     const tail=mm%stock;
+     if(tail)group.pieces.push({mm:tail,id:l.id});
+   }
+ }
+ for(const g of byType.values()){
+   const bins=g.bins;
+   for(const p of g.pieces.sort((a,b)=>b.mm-a.mm)){
+     let bin=null;
+     for(const candidate of bins){
+       if(candidate.left>=p.mm+kerf&&(!bin||candidate.left<bin.left))bin=candidate;
+     }
+     if(!bin){bin={left:stock,pieces:[]};bins.push(bin)}
+     if(bin.pieces.length)bin.left-=kerf;
+     bin.left-=p.mm;bin.pieces.push(p);
+   }
+   g.count=g.full+bins.length;
+   g.spare=g.count*stock-g.total;
+   g.saved=g.straight-g.count;
+ }
+ return [...byType.values()];
+}
+function evaluateBores(c,flow,len,t){
+ const sizes=[t.bore1,t.bore2,t.bore3,t.bore4].filter(d=>d>0);
+ return [...new Set(sizes)].sort((a,b)=>a-b).map(dia=>{
+   const result=physics({...c,flow,dia,len});
+   const target=t.pressureClass===2?150:100;
+   const comparable=t.water&&t.pressureClass&&Number.isFinite(result.remaining);
+   const velocity=result.velocity>=.5&&result.velocity<=(t.water===1?2:3.5);
+   const pressure=result.remaining>=target&&result.remaining<=500;
+   return {dia,...result,status:!comparable?'Faltan datos':!velocity?'Revisar velocidad':!pressure?'Revisar presión':'Dentro de ambos intervalos'};
+ });
+}
+function waterReview(r,t,length){
+ const fixtures={lavabo:[.1,.065,12,1,32],x_lavabo_doble:[.1,.065,12,1,32],ducha:[.2,.1,12,2,40],inodoro:[.1,0,12,4,100],fregadero:[.2,.1,12,3,40],lavavajillas:[.15,.1,12,3,40],lavadora:[.2,.15,20,3,40]};
+ const supply=[],drains=[];
+ for(const q of P(r)){
+   if(!['fria','caliente','desague'].includes(q.t))continue;
+   const fixture=q.owner&&r.items.find(i=>i.serviceKey===q.owner);
+   const type=fixture?.t,ref=fixtures[type],c=q.calc||{},drain=q.t==='desague';
+   const len=c.length>0?c.length:length(q,drain);
+   const name=fixture?(fixture.name||CAT[type]?.[0]||type):'Sin aparato asociado';
+   const issues=[];
+   if(!ref)issues.push('Sin referencia automática');
+   if(!len)issues.push('Falta recorrido o longitud');
+   const row={q,name,len,ref,issues,manual:c.length>0};
+   if(drain){
+     const result=physics({...c,horizontal:len});
+     if(len>1.5)issues.push('Más de 1,5 m. Requiere cálculo específico');
+     if(!Number.isFinite(result.slope))issues.push('Falta desnivel medido');
+     else if(result.slope<=0)issues.push('Sin caída hacia la salida');
+     drains.push({...row,result});
+   }else{
+     const target=ref?.[q.t==='fria'?0:1],flow=c.flow>0?c.flow:target;
+     const result=physics({...c,len,flow});
+     if(target&&flow<target)issues.push('Caudal inferior a la referencia');
+     if(!flow)issues.push('Falta caudal');
+     if(!result.velocity)issues.push('Falta diámetro interior');
+     if(!t.water)issues.push('Material sin definir');
+     if(t.water&&result.velocity&&(result.velocity<.5||result.velocity>(t.water===1?2:3.5)))issues.push('Velocidad fuera del intervalo');
+     if(!Number.isFinite(result.remaining))issues.push('Completar presión, pérdidas y desnivel');
+     else if(result.remaining<(t.pressureClass===2?150:100)||result.remaining>500)issues.push('Presión fuera del intervalo de referencia');
+     supply.push({...row,flow,result,input:c.flow>0,choices:evaluateBores(c,flow,len,t)});
+   }
+ }
+ const known=drains.filter(d=>d.ref);
+ const ud=known.reduce((n,d)=>n+d.ref[3],0),min=Math.max(0,...known.map(d=>d.ref[4]));
+ const column=[1,2,4].indexOf(t.slope);
+ const sizes=[[32,0,1,1],[40,0,2,3],[50,0,6,8],[63,0,11,14],[75,0,21,28],[90,47,60,75],[110,123,151,181],[125,180,234,280],[160,438,582,800],[200,870,1150,1680]];
+ const diameter=ud&&known.length===drains.length&&column>=0?sizes.find(v=>v[0]>=min&&v[column+1]>=ud)?.[0]:null;
+ return {supply,drains,ud,diameter};
+}
+function study(r,t,tab){
+ const fmt=(n,u='')=>Number.isFinite(n)?n.toLocaleString('es-ES',{maximumFractionDigits:3})+u:'—';
+ const input=(key,label,max=100000)=>'<label>'+label+' <input aria-label="'+label+'" type="number" step="any" min="0" max="'+max+'" data-tech="'+key+'" value="'+(t[key]??'')+'"></label>';
+ const select=(key,choices)=>'<select aria-label="'+key+'" data-tech="'+key+'">'+choices.map(([v,label])=>'<option value="'+v+'" '+((t[key]||0)===v?'selected':'')+'>'+label+'</option>').join('')+'</select>';
+ const table=(headers,rows)=>rows.length?'<div class="jobScroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(cells=>'<tr>'+cells.map(text=>'<td>'+text+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p>Sin elementos para este cálculo en el ámbito seleccionado.</p>';
+ const report=issues=>issues.length?'<span class="techAlert">'+issues.map(esc).join('<br>')+'</span>':'Sin incidencias en estos filtros parciales';
+ const go=(key,title)=>'<button data-job="'+key+'">'+title+'</button>';
+ const controls='<nav class="techNav">'+[['power','Electricidad'],['flow','Agua y evacuación'],['walls','Rozas'],['share','Recorridos comunes'],['parts','Despiece'],['cuts','Corte de barras']].map(([key,title])=>'<button aria-pressed="'+(key===tab)+'" data-section="'+key+'">'+title+'</button>').join('')+'</nav>';
+ let body='';
+ if(tab==='power'){
+   const {circuits}=engineeringModel();
+   body='<h2>Ramales de la vivienda</h2>'+go('panel','Editar circuitos y protecciones')+go('detail','Ver conductores')+
+   '<p>Se compara la referencia de la ITC-BT-25 con la sección por caída resistiva para cobre monofásico a 230 V. Se toma el mayor trayecto conocido, la intensidad del PIA, la resistividad introducida y un 3 % sin compensación. La selección por caída no sustituye la verificación térmica, la reactancia, la coordinación, la tierra y el cortocircuito. Iz debe proceder de las condiciones reales de instalación.</p>'+
+   table(['Ramal','Trayecto máximo / manual','Demanda / PIA / Iz','Caída del proyecto','Sección indicada / estimación por caída y tabla','Comprobaciones'],circuits.map(({g,c,measured,demand,candidate,issues})=>[esc(g.key)+' · '+esc(g.name),fmt(measured,' m')+' / '+fmt(c.length,' m'),fmt(demand.amps,' A')+' / '+fmt(c.amp,' A')+' / '+fmt(c.iz,' A'),fmt(demand.percent,' %'),fmt(c.section,' mm²')+' / '+fmt(candidate,' mm²'),report(issues)]));
+ }else if(tab==='flow'){
+   const {supply,drains,ud,diameter}=waterReview(r,t,engineeringModel().length);
+   const id=x=>esc(x.name)+' · '+esc(PT[x.q.t][0])+' #'+esc(x.q.id);
+   const len=x=>fmt(x.len||null,' m')+(x.manual?' manual':'');
+   body='<h2>Suministro de la estancia</h2>'+go('water','Editar caudales, diámetros y presión')+' Material '+select('water',[[0,'Sin definir'],[1,'Metálica'],[2,'Termoplástica o multicapa']])+
+   '<p>Se usan caudales de proyecto o referencias domésticas del DB-HS 4. El diámetro calculado es interior para la velocidad indicada. El nominal de tabla corresponde a cobre o plástico. Verifica equivalencias con el fabricante. El filtro inicial corresponde a grifos comunes. Para comparar diámetros indica la clase del punto. No mezcles clases en una misma comparación.</p>'+
+   table(['Punto','Recorrido','Caudal','Ø interior teórico / nominal de tabla','Velocidad','Pérdida / presión final','Comprobaciones'],supply.map(x=>[id(x),len(x),fmt(x.flow,' l/s')+(x.input?' indicado':' de referencia'),fmt(x.result.diameter,' mm')+' / '+fmt(x.ref?.[2],' mm'),fmt(x.result.velocity,' m/s'),fmt(x.result.loss,' kPa')+' / '+fmt(x.result.remaining,' kPa'),report(x.issues)]))+
+   '<h3>Comparar diámetros interiores disponibles</h3><div class="jobTools">'+select('pressureClass',[[0,'Clase de presión'],[1,'Grifo común'],[2,'Fluxor o calentador']])+[1,2,3,4].map(n=>input('bore'+n,'Ø '+n+' (mm)',500)).join('')+'</div><p>Simulación por derivación con el caudal, factor de fricción y pérdidas locales de esa toma. Usa medidas interiores del fabricante. No se calcula la simultaneidad de la red ni se aplica una selección automática.</p>'+
+   table(['Punto','Ø interior','Velocidad','Presión final','Comparación'],supply.flatMap(x=>x.choices.map(v=>[id(x),fmt(v.dia,' mm'),fmt(v.velocity,' m/s'),fmt(v.remaining,' kPa'),v.status])))+
+   '<h2>Evacuación de uso privado</h2>'+table(['Punto','Proyección','UD','Ø individual de tabla','Pendiente medida','Comprobaciones'],drains.map(x=>[id(x),len(x),fmt(x.ref?.[3]),fmt(x.ref?.[4],' mm'),fmt(x.result.slope,' %'),report(x.issues)]))+
+   '<p>Pendiente hipotética del ramal colector '+select('slope',[[0,'Seleccionar'],[1,'1 %'],[2,'2 %'],[4,'4 %']])+'</p><p><b>'+ud+' UD identificadas · '+(diameter?'Ø de referencia '+diameter+' mm':'Sin diámetro calculable')+'</b>. Hipótesis de un único colector para estos puntos. No se presupone que estén conectados. Se excluye el cálculo cuando queda algún aparato sin clasificar. Las derivaciones largas requieren estudio propio. Inodoros con cisterna y uso doméstico.</p>';
+ }else{
+   const {merged,unplaced}=buildIntervals(r);
+   const names=['Superior','Derecha','Inferior','Izquierda'];
+   const group=m=>esc(LN[m.group]?.[0]||m.group);
+   const loc=m=>names[m.face]+' · '+(m.axis===2?'vertical a '+fmt(m.origin[m.face%2?1:0],' cm'):'horizontal a '+fmt(m.origin[2],' cm de altura'))+' · de '+fmt(m.start)+' a '+fmt(m.end,' cm');
+   if(tab==='walls'){
+     const records=wallChecks(r,merged,t);
+     body='<h2>Control previo de rozas</h2>'+go('model','Examinar en 3D')+go('walls','Alzados')+
+     '<p>Configura por pared el soporte y el corte previsto en milímetros. La tabla 4.8 del DB-SE-F solo se contrasta para fábrica de piezas macizas o perforadas declarada. Incluye la profundidad de perforaciones alcanzadas. No se autoriza ninguna apertura. Se desconocen cargas, armaduras, cara opuesta, encuentros y redes ocultas.</p>'+
+     table(['Pared','Soporte declarado','Espesor','Ancho','Profundidad'],names.map((name,i)=>[name,select('material'+i,[[0,'Sin identificar'],[1,'Fábrica maciza o perforada'],[2,'Estructural o protegido'],[3,'Otro soporte']]),...['thick','width','depth'].map(k=>input(k+i,'mm',2000))]))+
+     table(['Eje de pared · X o Y desde el origen del plano','Sistema','Longitud','Resultado parcial'],records.map(x=>[loc(x.m),group(x.m),fmt(x.mm,' mm'),report(x.reasons)]))+
+     '<p>Solo rutas empotradas sobre el perímetro. Se utiliza el límite vertical ordinario sin excepciones. En esquinas se asigna una sola cara. Los huecos se comprueban mediante envolventes. No cubre tabiques interiores ni rebajes especiales.</p>';
+   }else if(tab==='share'){
+     const gross=merged.reduce((n,m)=>n+m.gross,0),net=merged.reduce((n,m)=>n+m.end-m.start,0);
+     body='<h2>Optimización del replanteo</h2>'+go('model','Comparar recorridos 3D')+
+     '<div class="jobStats"><div>Recorridos sumados<strong>'+fmt(gross/100,' m')+'</strong></div><div>Ejes únicos<strong>'+fmt(net/100,' m')+'</strong></div><div>Solape a revisar<strong>'+fmt((gross-net)/100,' m')+'</strong></div></div>'+
+     '<p>Se unen intervalos contiguos o solapados solo en la misma pared, eje, modalidad y familia. Agua fría, caliente, saneamiento, datos y electricidad permanecen separados. Se optimiza la marca de obra, sin fusionar conductores, tuberías ni reducir compras. El uso de una misma canalización requiere validar ocupación, aislamiento y separación.</p>'+
+     table(['Pared y cota en cm','Familia','Modalidad','Longitud única','Solape','Trazados'],merged.map(m=>[loc(m),group(m),routeModes[m.mode],fmt((m.end-m.start)/100,' m'),fmt((m.gross-m.end+m.start)/100,' m'),[...m.ids].map(esc).join(', ')]))+'<p>'+unplaced+' líneas con algún tramo fuera del cálculo perimetral.</p>';
+   }else if(tab==='cuts'){
+     const plan=stockPlan(r,t);
+     const families=[...new Set(C(r).filter(l=>[EL,FO,NET].includes(LN[l.k][1])).map(l=>l.k))];
+     body='<h2>Plan de corte de barras rígidas</h2><div class="jobTools">'+input('stock','Barra comercial (m)',100)+input('kerf','Pérdida entre piezas (mm)',100)+'</div><p>Simulación para tubos y canaletas rígidos. Longitud mínima de barra admitida 0,25 m. Se usa una longitud comercial común. Indica el diámetro exterior o ancho de perfil que comparte cada familia, en mm. Sin perfil se mantienen las líneas independientes. No mezcles series o materiales incompatibles.</p>'+
+       '<div class="jobTools">'+families.map(k=>input('profile_'+k,esc(LN[k][0])+' · mm',1000)).join('')+'</div>'+
+       table(['Familia','Neto','Barras sin reutilizar','Barras con cortes','Barras evitadas','Sobrante con pérdidas','Uniones rectas'],plan.map(g=>[esc(g.name)+' · '+fmt(g.spec,' mm'),fmt(g.total/1000,' m'),g.straight,g.count,g.saved,fmt(g.spare,' mm'),g.couplings]))+
+       '<p>Se aprovechan los recortes mayores primero. La previsión suma la pérdida entre piezas de una misma barra. No descuenta encajes ni considera la última pasada, radios o tolerancias. No altera automáticamente las cantidades del presupuesto.</p>'+
+       plan.map(g=>'<h3>'+esc(g.name)+' · '+fmt(g.spec,' mm')+'</h3><p>'+g.full+' barras enteras sin cortar.</p>'+table(['Barra','Línea y corte en mm','Resto teórico'],g.bins.map((b,i)=>[g.full+i+1,b.pieces.map(p=>esc(p.id)+' · '+p.mm).join(' + '),fmt(b.left,' mm')]))).join('');
+   }else{
+     const items=workParts(r,t);
+     body='<h2>Accesorios por estancia</h2><p>'+input('stock','Barra comercial (m)',100)+' '+input('fix','Distancia entre fijaciones superficiales (cm)',2000)+'</p>'+
+     '<p>Introduce longitudes según fabricante. Mínimos del calculador de 0,25 m de barra y 1 cm entre fijaciones. Cada recta se divide en barras y se cuentan uniones intermedias. Las fijaciones consideran ambos extremos. Las posibles tes se deducen de tres direcciones coincidentes de la misma red y diámetro gráfico. Una coincidencia geométrica no demuestra una unión. Comprueba nudos, piezas integradas y cantidades. Los giros ya figuran en las mediciones de tuberías.</p>'+
+     table(['Pieza estimada','Cantidad'],items.map(m=>[esc(m.n),m.q+' '+m.u]))+
+     '<p>Presupuesto adicional '+select('count',[[0,'Solo estimación'],[1,'Incluir piezas de esta estancia']])+'</p><p>Comprueba si están incluidas en el precio del aparato. Los nudos múltiples quedan fuera de la compra. Completa los precios en Compras.</p>';
+   }
+ }
+ return controls+body+'<p class="techFoot">Consulta técnica para España · <a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099">REBT</a> · <a target="_blank" rel="noopener" href="https://www.codigotecnico.org/pdf/Documentos/HS/DBHS.pdf">DB-HS 4 y 5</a> · <a target="_blank" rel="noopener" href="https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-F.pdf">DB-SE-F</a>. Requiere comprobación profesional.</p>';
+}
+
+function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false,section='power'){
  finish();
  if(!on)toggle(true);
  const r=S.rooms[index]||room(),work=r.workReview||{},stamp=workStamp(r);
@@ -4874,7 +5238,7 @@ function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false){
  const btn=(key,name)=>'<button data-job="'+key+'">'+name+'</button>';
  const sum=(title,n)=>'<div><strong>'+n+'</strong><span>'+title+'</span></div>';
  const table=(headers,rows)=>'<div class="jobScroll"><table><thead><tr>'+headers.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
- const tabs={room:'Estancia',finish:'Acabados y costes',check:'Revisión general',buy:'Compras',log:'Seguimiento'};
+ const tabs={room:'Estancia',tech:'Estudio técnico',finish:'Acabados y costes',check:'Revisión general',buy:'Compras',log:'Seguimiento'};
  const selector='<select id="jobRoom" aria-label="Estancia de obra">'+S.rooms.map((s,i)=>'<option value="'+i+'" '+(r===s?'selected':'')+'>'+roomName(s)+'</option>').join('')+'</select>';
  const notes=work.notes||'';
  let body='';
@@ -4892,6 +5256,8 @@ function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false){
      })):'<p>No hay mecanismos en esta estancia. Añádelos en Luz y agua o coloca un aparato del catálogo.</p>')+
      '<h3>Metros trazados en esta estancia</h3>'+(bySystem.size?table(['Servicio','Longitud'],[...bySystem].map(([k,v])=>'<tr><td>'+esc(k)+'</td><td>'+numText(v)+' m</td></tr>')):'<p>Sin tramos dibujados ni aceptados. Las propuestas se excluyen del cómputo.</p>')+
      '<p>Se incluyen los tramos de paso hacia otras habitaciones. Consulta los conductores y el margen de compra en Metros y protecciones.</p>'+btn('detail','Metros y protecciones');
+ }else if(tab==='tech'){
+   body='<div class="jobTop"><h2>'+(section==='power'?'Vivienda completa':roomName(r))+'</h2>'+(section==='power'?'':selector)+'</div>'+study(r,r.technical||{},section);
  }else if(tab==='finish'){
    const real=S;
    let bill=[];
@@ -4950,7 +5316,8 @@ function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false){
  function roomAction(){S.cur=r.id;view=2;closeSheet();render()}
  panel.onclick=e=>{
    const d=e.target.dataset;
-   if(d.tab)return jobDesk(index,d.tab,whole);
+   if(d.section)return jobDesk(index,'tech',whole,d.section);
+   if(d.tab)return jobDesk(index,d.tab,whole,section);
    if(d.point!==undefined){roomAction();mode='move';sel=points[+d.point].id;render();return}
    if(d.job==='csv'){
      const cells=[['Capítulo','Material','Unidad','Total','Disponible','Comprar','Precio EUR','Importe EUR'],...costs.filter(m=>m.miss>0).map(m=>[m.group,m.name,m.unit,m.q,m.have,m.miss,m.price,m.price?Number(m.cost.toFixed(2)):'Sin precio'])];
@@ -4962,7 +5329,14 @@ function jobDesk(index=S.rooms.indexOf(room()),tab='room',whole=false){
  };
  panel.onchange=e=>{
    const t=e.target,d=t.dataset;
-   if(t.id==='jobRoom')return jobDesk(+t.value,tab,whole);
+   if(t.id==='jobRoom')return jobDesk(+t.value,tab,whole,section);
+   if(d.tech){
+     if(!t.reportValidity())return;
+     const scroll=$('insprint').scrollTop,tech={...r.technical};
+     if(t.value==='')delete tech[d.tech];else tech[d.tech]=Number(t.value);
+     r.technical=readTechnical(tech);
+     render();jobDesk(index,tab,whole,section);$('insprint').scrollTop=scroll;return;
+   }
    if(t.id==='jobScope')return jobDesk(index,tab,t.value==='all');
    if(t.id==='jobMissing'){panel.classList.toggle('onlyMissing',t.checked);return}
    if(d.cost!==undefined){
