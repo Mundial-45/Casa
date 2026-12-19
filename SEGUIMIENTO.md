@@ -1,5 +1,35 @@
 # Mi Reforma · Instalaciones de la vivienda
 
+## Versión 2.13.0 · Estudio técnico de instalaciones
+
+En **Plano 2D → Ficha de obra → Estudio técnico** hay seis hojas imprimibles. Electricidad muestra el conjunto de la vivienda. Las demás hojas siguen la estancia elegida. Los campos modificados se guardan en el proyecto. El seguimiento de obra solicita una nueva revisión si cambian los parámetros técnicos.
+
+### Electricidad
+
+En Cuadro y circuitos indica el circuito, la potencia de cada receptor, las fases, la tensión, los factores, la resistividad, la sección, el diferencial, el PIA y la intensidad admisible corregida Iz. Comprueba los recorridos aceptados y distingue la medida máxima de la longitud manual. Si faltan rutas no se puede determinar la longitud completa.
+
+La previsión monofásica de cobre a 230 V calcula una sección por caída resistiva con la intensidad del PIA, el 3 % sin compensación y la longitud mayor entre la manual y la máxima medida disponible. Redondea hacia arriba a una sección del catálogo que cubra también la referencia básica del circuito. No aplica automáticamente la propuesta. La caída del proyecto utiliza los parámetros indicados en el cuadro. La aplicación compara demanda, PIA e Iz y señala datos ausentes. No deduce la intensidad admisible de las condiciones de montaje, no resuelve selectividad, cortocircuito, protección completa de personas ni todas las variantes de circuitos. Ver [REBT, especialmente ITC-BT-19, 22, 24 y 25](https://www.boe.es/buscar/act.php?id=BOE-A-2002-18099).
+
+### Agua y evacuación
+
+En Editar caudales, diámetros y presión introduce datos por toma. Si no has indicado caudal se propone la referencia del aparato doméstico reconocido. Se compara velocidad y presión final. Para la comparación de cuatro diámetros usa interiores disponibles de fabricante y selecciona material y clase de presión. Las pérdidas son una aproximación de Darcy-Weisbach con coeficientes constantes y agua de densidad aproximada 1000 kg/m³. Revisa las pérdidas de los accesorios y el tramo común. Se excluyen del cálculo de diámetro de colector las estancias con desagües no clasificados. El colector es una hipótesis de agrupación de la estancia y no un enlace dibujado. Hay que estudiar las derivaciones largas y los aparatos especiales. No se resuelve una red completa en simultaneidad. Ver [DB-HS 4 y 5](https://www.codigotecnico.org/pdf/Documentos/HS/DBHS.pdf).
+
+### Rozas y vista 3D
+
+Declara para cada cara el soporte, su espesor y las dimensiones de corte en mm. La profundidad debe incluir cualquier perforación alcanzada. El control geométrico utiliza el perímetro rectangular y los volúmenes del plano. Contrasta algunos límites ordinarios de la tabla 4.8 del [DB-SE-F](https://www.codigotecnico.org/pdf/Documentos/SE/DBSE-F.pdf) para fábrica maciza o perforada. Revisa bandas de forjado, dimensiones, proximidad entre verticales y a huecos, anchura acumulada y posibles interferencias. No se evalúan cargas, resistencia residual, armaduras, la otra cara, huecos ocultos ni todos los encuentros y excepciones. El sistema no autoriza cortes. Solicita revisión estructural antes de intervenir.
+
+Abre Examinar en 3D para ver las envolventes de rozas con medidas, los obstáculos y los mecanismos. Desactiva Rozas u Obstáculos para aislar capas. Las medidas se proyectan desde las caras del plano. Los volúmenes, embellecedores y anillos de tubería son gráficos y no determinan por sí mismos las piezas que comprar.
+
+### Recorridos comunes, despiece y corte
+
+- La unión de intervalos combina ejes de la misma familia, modalidad, pared y cota. Se conserva el metraje de cada línea. Compartir una roza o canaleta requiere validar agrupación, espacio y separación antes de decidir.
+- Despiece cuenta uniones intermedias en rectas según barra comercial, fijaciones de superficie por distancia introducida, marcos, cajas y llaves. Los encuentros de tres direcciones de igual red y diámetro gráfico generan posibles tes para verificar. Revisa el listado y elige Incluir piezas de esta estancia para incorporarlas a Compras. Los nudos múltiples quedan fuera del presupuesto.
+- Corte de barras trabaja en mm. Usa primero los cortes mayores y ajusta cada resto en la barra disponible más ajustada que lo admita. Separa familias y modalidades. Para aprovechar recortes entre líneas de la misma familia indica un perfil común, solo si las piezas son compatibles. Sin perfil cada línea se calcula aparte. La pérdida se descuenta entre piezas. El resultado no es un óptimo garantizado. Verifica encajes, cortes de extremo, radios y tolerancias. No sumes el plan de barras a metros ya presupuestados.
+
+### Pruebas específicas
+
+Los casos reproducibles están en tests/tecnico.py y tests/despiece.cjs. Incluyen pantallas de 1550 y 390 píxeles, guardado, PDF, selección de rozas en 3D, advertencias, solapes y conservación de longitudes en el corte. Son proyectos de ensayo. No certifican una obra ni sustituyen mediciones y decisiones de los profesionales responsables.
+
 ## Versión 2.12.0 · Ficha de obra
 
 En Plano 2D pulsa **Ficha de obra**. En móvil está al principio de la barra. Los cinco apartados permiten seguir una estancia desde la toma de medidas hasta la revisión antes del cierre.
