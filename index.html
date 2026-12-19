@@ -3584,6 +3584,26 @@ body.insmode #buildbar,body.insmode #dsbar,body.insmode #multibar,body.insmode #
 #jobDesk.onlyMissing [data-covered=true]{display:none}
 @media print{.wallSave,#jobDesk nav,#jobDesk button,#jobDesk .jobTools{display:none!important}#jobDesk .jobScroll{overflow:visible}#jobDesk table{font-size:9pt}#jobDesk td,#jobDesk th{padding:3px}#jobDesk header{padding:8px}#jobDesk .jobStats{grid-template-columns:repeat(4,1fr)}}
 #insprint{position:fixed;inset:0;z-index:60;overflow:auto;background:#fff;color:#222;padding:10px;--ink:#222;--mut:#555;--canvas:#fff;--card:#fff;--line:#ccc}
+#insprint #clearPlans{max-width:1120px}
+#insprint svg.insplano.sheetView{display:block;width:100%;height:auto;max-width:none;flex:none}
+#insprint .sheetCanvas.zoomed{max-height:68vh}
+#insprint .sheetCanvas{overflow:auto;overscroll-behavior:contain;border:1px solid #d5e0e5;border-radius:10px}
+.sheetTabs,.sheetSelect{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto}
+#clearPlans .sheetTabs button{background:#edf3f6;color:#143548;border:1px solid #cfdee5;font-size:15px;min-height:40px;padding:8px 18px;font-weight:650}
+#clearPlans .sheetTabs [aria-pressed=true],#clearPlans #mapBook{background:#135c56;color:white;border-color:#135c56}
+.sheetSelect select{max-width:100%;padding:7px}
+#sheetHint{text-align:center;color:#274b5c;min-height:22px}
+#insprint table.sheetKey{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:10px auto 18px;font-size:14px}
+#insprint table.sheetKey td,#insprint table.sheetKey th{text-align:left;padding:8px 12px;border:0;border-bottom:1px solid #d6e2e8;overflow-wrap:anywhere}
+#insprint table.sheetKey thead th{color:white;background:#16354a}
+#insprint .sheetKey tbody tr:nth-child(even){background:#f2f7fa}
+#mapPreview [data-mark],#mapPreview [data-trace]{cursor:pointer}
+#mapPreview svg .sheetMuted{opacity:.13}
+#mapPreview .sheetKey tbody tr:hover,#mapPreview .sheetKey tbody tr.sheetChosen{background:#d7f0e9}
+#mapPreview polyline.sheetChosen{stroke-width:8}
+.sheetEmpty{text-align:center;padding:15px}
+@media(max-width:600px){#clearPlans .sheetTabs button{flex:1 1 43%;padding:7px}#clearPlans .sheetSelect select{width:100%}#insprint table.sheetKey td,#insprint table.sheetKey th{padding:7px 4px;font-size:12px}}
+@media print{#clearPlans .planTools{display:none!important}#insprint #clearPlans{max-width:none}#insprint .sheetCanvas,#insprint .sheetCanvas.zoomed{overflow:visible;max-height:none;border:0}#insprint svg.insplano.sheetView{width:100%!important;height:auto!important;max-height:158mm;break-inside:avoid}#mapPreview svg .sheetMuted{opacity:1}#mapPreview polyline.sheetChosen{stroke-width:5}#insprint table.sheetKey{font-size:9.5pt;margin:4px 0 10px}#insprint table.sheetKey td,#insprint table.sheetKey th{padding:3px 6px;line-height:1.16}#insprint table.sheetKey tbody tr.sheetChosen{background:white}#insprint table.sheetKey thead{display:table-header-group}}
 #insprint section{max-width:800px;margin:0 auto 20px}#insprint svg.insplano{display:block;width:100%;height:min(560px,70vh);break-inside:avoid}#insprint td,#insprint th{border-color:#ccc}#insprint tr{break-inside:avoid}
 #insprint .insbarra{display:flex;gap:8px;justify-content:center}
 @media print{body.ins-print{display:block!important;height:auto!important;background:#fff!important}body.ins-print>*:not(#insprint){display:none!important}
@@ -3602,10 +3622,11 @@ let serviceGroup=1;
 function bar(){const b=$('insbar'),scroll=[...b.children].map(c=>c.scrollLeft);
   const btn=(m,ic,t)=>`<button data-m="${m}" class="${mode===m?'on':''}" aria-pressed="${mode===m}">${ic}${t}</button>`,
     pts=g=>Object.entries(PT).filter(([,d])=>d[1]===g).map(([t,d])=>btn(t,icon(t),d[0])).join('');
-  b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button id="wireButton">Ver cables</button><button id="allRuns3">Instalaciones 3D</button><button id="runSheet">Metros y protecciones</button><button data-m="exit">✕ Salir de luz y agua</button></div>
+  b.innerHTML=`<div><b>Capa</b>${btn('move','','✋ Mover / elegir')}<button id="viewSheets">Planos por sistema</button><button id="wireButton">Ver cables</button><button id="allRuns3">Instalaciones 3D</button><button id="runSheet">Metros y protecciones</button><button data-m="exit">✕ Salir de luz y agua</button></div>
     <div><b>Luz</b>${pts(EL)}</div><div><b>Agua y gas</b>${pts(FO)}</div><div><b>Red RJ45</b>${pts(NET)}</div><div><b>Climatización</b>${pts(HV)}</div>
     <div><b>Rutas</b>${pts('Rutas')}</div>
     <div><b>Líneas</b>${Object.entries(LN).map(([k,d])=>btn('c:'+k,lineIcon(k),SHORT[k])).join('')}</div>`;
+  $('viewSheets').onclick=()=>mapFile('E');
   $('wireButton').onclick=printElectricSheet;
   $('allRuns3').onclick=()=>installationScene(room().level,{routes:true});
   $('runSheet').onclick=()=>insReport(runSheet());
@@ -3637,7 +3658,7 @@ function selBox(){const b=$('inssel'),r=room(),q=P(r).find(q=>q.id===sel),l=C(r)
 function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Object.keys(p).length&&!Object.keys(c).length;
   const old=r.items.filter(i=>['x_interruptor','x_toma_agua','x_desague'].includes(i.t)).length;
   $('insleft').innerHTML=`<h2>Leyenda · ${esc(r.name)}</h2>`+(empty?'<p class="note">Elige un símbolo arriba y toca el plano.</p>':`<ul class="inslist">${Object.keys(PT).filter(t=>p[t]).map(t=>`<li>${icon(t)}<span>${PT[t][0]}</span><b>${p[t]}</b></li>`).join('')}${Object.keys(LN).filter(k=>c[k]).map(k=>`<li>${lineIcon(k)}<span>${LN[k][0]}</span><b>${mt(c[k])}</b></li>`).join('')}</ul>`)+
-    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Ver cables y plano eléctrico</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscalc">Cálculos de agua y clima</button> <button id="insmaps">Planos SVG, PNG y DXF</button> <button id="insnet">Topología y puertos</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
+    `<p class="note">Los metros incluyen las bajadas y subidas hasta los puntos que toca la línea.</p><button id="insout">🖨 Imprimir plano y leyenda</button> <button id="inselec">⚡ Ver cables y plano eléctrico</button> <button id="inswater">🚰 Plano de agua + materiales</button> <button id="insdata">🌐 Plano de red RJ45 + materiales</button> <button id="inshvac">❄️ Plano de climatización + materiales</button> <button id="insauto">⚙ Recorridos de la vivienda</button> <button id="inswhole">Plano general de instalaciones</button> <button id="insreview">Revisar interferencias</button> <button id="insmodel">Instalaciones en la vivienda 3D</button> <button id="ins3d">Isométrica imprimible</button> <button id="inscircuits">⚡ Cuadro y circuitos</button> <button id="insdossier">📋 Dosier técnico</button> <button id="inscalc">Cálculos de agua y clima</button> <button id="insmaps">Planos SVG, PNG y DXF</button> <button id="insDrain">Plano de desagües</button> <button id="insnet">Topología y puertos</button> <button id="inscsv">CSV materiales</button> <button id="insbud">€ Ver presupuesto</button>`;
   $('insright').innerHTML=`<section><h2>Sugerencias para ${esc(h[1])}</h2><p class="note">Lo que se suele poner, según el nombre de la habitación. No es una norma ni asegura que la instalación sea legal o segura: consúltalo con un instalador autorizado.</p>
     <ul class="inslist">${h[2].map(([t,n,s])=>`<li>${icon(t)}<button data-m="${t}">${esc(s)}</button><span style="flex:none">${(p[t]||0)>=n?'✓ ':''}${p[t]||0}/${n}</span></li>`).join('')}</ul>
     ${old?`<p class="note">Aquí hay ${old} objeto(s) de luz o agua del catálogo normal: se cuentan aparte en el presupuesto. Quita los repetidos.</p>`:''}</section>`;
@@ -3647,7 +3668,7 @@ function side(){selBox();const r=room(),{p,c}=totals([r]),h=hintFor(r),empty=!Ob
     $('insright').insertAdjacentHTML('beforeend','<button id="recoverIns">Recuperar sugerencias descartadas en esta estancia</button>');
     $('recoverIns').onclick=()=>{for(const i of [...r.items,...P(r)])delete i.declined;syncDetectedPoints();render()};
   }
-  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insdossier').onclick=printDossier;$('inscircuits').onclick=printCircuits;$('insreview').onclick=printInterferences;$('inswhole').onclick=printWholeInstallations;$('insmodel').onclick=()=>installationScene();$('ins3d').onclick=printInstallation3D;$('inscalc').onclick=editServices;$('insmaps').onclick=mapFile;$('insnet').onclick=networkEditor;$('inscsv').onclick=exportInsCSV;$('insbud').onclick=()=>{finish();view=5;render()}}
+  $('insout').onclick=printSheet;$('inselec').onclick=printElectricSheet;$('inswater').onclick=printWaterSheet;$('insdata').onclick=printDataSheet;$('inshvac').onclick=printHvacSheet;$('insauto').onclick=suggestRoutes;$('insdossier').onclick=printDossier;$('inscircuits').onclick=printCircuits;$('insreview').onclick=printInterferences;$('inswhole').onclick=printWholeInstallations;$('insmodel').onclick=()=>installationScene();$('ins3d').onclick=printInstallation3D;$('inscalc').onclick=editServices;$('insmaps').onclick=()=>mapFile('E');$('insDrain').onclick=()=>mapFile('D');$('insnet').onclick=networkEditor;$('inscsv').onclick=exportInsCSV;$('insbud').onclick=()=>{finish();view=5;render()}}
 $('insbtn').onclick=()=>toggle(!on);
 $('insbar').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;if(m==='exit')toggle(false);else setMode(m)};
 $('insright').onclick=e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;setMode(m);$('stage').scrollIntoView({block:'nearest'})};
@@ -4443,13 +4464,171 @@ function mapLayer(t,point){
  if(['vent','rejilla','extractor','recuperador','conducto'].includes(t))return 'Ventilación';
  return d[1];
 }
-function mapFile(){
+// Láminas de replanteo. Geometría en cm y rótulos en unidades de papel.
+function sheetKind(k,point){
+ const d=point?PT[k]:LN[k];
+ if(mapLayer(k,point)==='Saneamiento'||['descond','condensados'].includes(k))return 'D';
+ if(['Agua fría','ACS'].includes(mapLayer(k,point))||['colector','colectoraf'].includes(k))return 'A';
+ return d[1]===NET?'R':d[1]===EL?'E':'O';
+}
+function inkFor(k,point){
+ const kind=sheetKind(k,point);
+ if(kind==='D')return ['#74419a','16 6 3 6'];
+ if(kind==='R')return k==='red6a'?['#115879','16 5 3 5']:k==='red5e'?['#00735c','3 5']:['#007665','9 5'];
+ if(kind==='A')return mapLayer(k,point)==='ACS'?['#bf3429','15 6']:['#1465ba',''];
+ if(kind==='E')return ['luz','aplique','techo','foco','led','int','conmutador','cruzamiento'].includes(k)?['#945000','4 5']:['#ad3d16',''];
+ return ['#405672','8 3'];
+}
+const sheetNames={E:'Electricidad',R:'Internet · RJ45',A:'Agua fría y caliente',D:'Desagües'};
+function readableSheet(r,p,c,title,options={}){
+ const W=r.w*100,H=r.l*100,s=Math.min(774/W,440/H),w=W*s,h=H*s,x0=(1000-w)/2,y0=159+(440-h)/2;
+ const xy=([x,y])=>[x0+x*s,y0+y*s],num=n=>Number(n.toFixed(1)).toLocaleString('es-ES');
+ const text=(x,y,label,size=17,fill='#182e42',align='start',weight=500,extra='')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+fill+'" font-weight="'+weight+'" text-anchor="'+align+'" '+extra+'>'+esc(String(label))+'</text>';
+ const rect=(x,y,w,h,fill,rx=0,stroke='none',sw=1)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'"/>';
+ const path=(d,col,width=1,dash='')=>'<path d="'+d+'" stroke="'+col+'" stroke-width="'+width+'" fill="none" stroke-dasharray="'+(dash||'none')+'"/>';
+ const prefix=new Map(),seq={};
+ for(const q of P(r).filter(q=>!routeControl(q.t))){
+   const key=sheetKind(q.t,true);prefix.set(q,key+(seq[key]=(seq[key]||0)+1));
+ }
+ const short=(str,max)=>String(str).length>max?String(str).slice(0,max-1)+'…':String(str);
+ const codes=p.map((q,i)=>prefix.get(q)||'P'+(i+1));
+ const points=p.map(q=>xy([q.x,q.y])),taken=[],captions=[],legend=[],layers=new Map();
+ const blockers=c.flatMap(l=>l.pts.slice(1).map((v,i)=>[...xy(l.pts[i]),...xy(v)]).filter(([a,b,x,y])=>a===x||b===y));
+ function labelBox(x,y,bw,bh,point=true,brief=false){
+   const valid=(u,v)=>!blockers.some(([ax,ay,bx,by])=>Math.max(ax,bx)+4>u-bw/2&&Math.min(ax,bx)-4<u+bw/2&&Math.max(ay,by)+4>v-bh/2&&Math.min(ay,by)-4<v+bh/2)&&!(Math.abs(v-(y0-28))<bh/2+12&&u>x0-bw/2&&u<x0+w+bw/2)&&!(Math.abs(u-(x0-34))<bw/2+14&&v>y0-bh/2&&v<y0+h+bh/2)&&u>=8+bw/2&&u<=992-bw/2&&v>=113+bh/2&&v<=649-bh/2&&
+    !taken.some(a=>Math.abs(a.u-u)<(bw+a.bw)/2+4&&Math.abs(a.v-v)<(bh+a.bh)/2+4)&&
+    !points.some(([a,b])=>Math.abs(u-a)<bw/2+8&&Math.abs(v-b)<bh/2+8);
+   const use=(u,v)=>{taken.push({u,v,bw,bh});return [u,v]};
+   const crosses=(u,v)=>taken.some(box=>{
+     for(let j=1;j<10;j++)if(Math.abs(x+(u-x)*j/10-box.u)<box.bw/2&&Math.abs(y+(v-y)*j/10-box.v)<box.bh/2)return true;
+     return false;
+   });
+   const sx=x>500?-1:1,sy=y>380?-1:1;
+   for(let dist=point?33:21;dist<=(brief?85:point?160:87);dist+=16){
+     for(const [dx,dy] of [[0,sy],[sx,0],[sx,sy],[-sx,sy],[0,-sy],[-sx,0],[sx,-sy],[-sx,-sy]]){
+       const u=x+dist*dx,v=y+dist*dy;
+       if(valid(u,v)&&!crosses(u,v))return use(u,v);
+     }
+   }
+   if(brief)return null;
+   for(let dist=24;dist<=100;dist+=12)for(const d of [1,-1]){
+     const u=x+d*dist,v=y+sy*33;if(valid(u,v))return use(u,v);
+   }
+   if(point){
+     let best,score=Infinity;
+     for(let v=130;v<=630;v+=16)for(let u=bw/2+12;u<990-bw/2;u+=18){
+       const distance=Math.hypot(u-x,v-y);
+       if(distance>=score||!valid(u,v))continue;
+       const cost=distance+(crosses(u,v)?45:0);
+       if(cost<score){best=[u,v];score=cost}
+     }
+     if(best)return use(...best);
+   }
+   return null;
+ }
+ let background=rect(x0,y0,w,h,'#f8fafc',0,'#465b6b',7),halos='',wires='',dots='',leaders='',labels='',omitted=0;
+ for(const i of r.items){
+   if(i.demo)continue;
+   const opening=isOpening(i),solid=/pilar|tabique|column/.test(i.t);
+   if(!opening&&!solid&&!options.furniture)continue;
+   const [x,y]=xy([i.x,i.y]),[a,b]=size(i).map(n=>n*s);
+   if(opening){
+     background+=rect(x,y,a,b,'#fff',0,'#8395a5',1.8);
+     if(i.t==='ventana')background+=path(a>b?'M'+x+' '+(y+b/2)+'h'+a:'M'+(x+a/2)+' '+y+'v'+b,'#547286',2);
+     else background+=path('M'+x+' '+y+'l'+a+' '+b,'#8395a5',1.6,'4 3');
+   }else background+=rect(x,y,a,b,solid?'#b8c5cc':'#edf1f3',solid?0:4,solid?'#627987':'#cbd5da');
+ }
+ const top=y0-28,left=x0-34;
+ background+=path('M'+x0+' '+top+'h'+w+'m0 -6v12M'+x0+' '+(top-6)+'v12M'+left+' '+y0+'v'+h+'m-6 0h12M'+(left-6)+' '+y0+'h12','#667b8b',1.6);
+ background+=rect(445,top-13,110,25,'white')+text(500,top+6,num(W)+' cm',17,'#354f62','middle',700);
+ const cross=left-6;
+ background+=text(0,0,num(H)+' cm',17,'#354f62','middle',700,'transform="translate('+cross+' 379) rotate(-90)" stroke="white" stroke-width="5" paint-order="stroke"');
+ const ref=c.map((l,i)=>({l,i,ink:inkFor(l.k,false),draft:!!l.preview})).sort((a,b)=>Number(!!a.ink[1])-Number(!!b.ink[1]));
+ for(const {l,i,ink:[col,dash],draft} of ref){
+   const pts=l.pts.map(xy);
+   const d=pts.map(([x,y])=>x+','+y).join(' ');
+   halos+=path('M'+d.split(' ').join('L'),'#fff',6);
+   const len=draft?(horizontal(l.pts)+Math.abs(l.dz0||0)+Math.abs(l.dz1||0))/100:runLen(l,r);
+   const key=LN[l.k][0]+(draft?' · propuesta':'');
+   layers.set(key,[col,draft?'5 7':dash]);
+   const code='L'+(i+1);
+   const terminals=[l.pts[0],l.pts.at(-1)].map(([x,y])=>p.flatMap((q,j)=>Math.hypot(q.x-x,q.y-y)<.5&&sheetKind(q.t,true)===sheetKind(l.k,false)?[codes[j]]:[]));
+   const link=terminals.every(a=>a.length===1)&&terminals[0][0]!==terminals[1][0]?' · '+terminals[0][0]+' – '+terminals[1][0]:'';
+   const caption=key+' · '+num(len)+' m';
+   legend.push({code,col,name:key+link,value:num(len)+' m  ·  '+(l.h==null?'techo':'H '+num(l.h)+' cm'),type:'line',idx:i});
+   const max=pts.slice(1).map(([x,y],j)=>({x:(x+pts[j][0])/2,y:(y+pts[j][1])/2,length:Math.hypot(x-pts[j][0],y-pts[j][1])})).sort((a,b)=>b.length-a.length)[0];
+   if(max)captions.push({...max,code,col,i,len});
+   wires+='<polyline data-trace="'+i+'" points="'+d+'" stroke="'+col+'" stroke-width="'+(draft?4:5)+'" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+(draft?'5 7':dash||'none')+'" fill="none"><title>'+esc(code+' · '+caption)+'</title></polyline>';
+ }
+ const entries=[];
+ for(const [i,q] of p.entries()){
+   const [x,y]=points[i],code=codes[i],[col]=inkFor(q.t,true);
+   const names={cuadro:'Cuadro',enc:'Enchufe',enc2:'Doble',int:'Interruptor',techo:'Luz',aplique:'Aplique',led:'LED',fria:'Fría',caliente:'Caliente',entrada:'Entrada',caldera:'Caldera',desague:'Desagüe',bajante:'Bajante',sifon:'Sifón',rj45:'RJ45',router:'Router',camara:'Cámara',switchred:'Switch'};
+   let tag=code,bw=code.length*11+16,at;
+   if(options.names!==false&&names[q.t]){
+     const full=code+' · '+names[q.t],wide=full.length*9+22;
+     at=labelBox(x,y,wide,28,true,true);
+     if(at){tag=full;bw=wide}
+   }
+   const key=electricalKey(q),port=q.port?' · puerto '+q.port:'';
+   const extra=sheetKind(q.t,true)==='E'&&key!=='Otro'?' · '+key:port;
+   const name=(q.t==='rj45'?'Toma RJ45':PT[q.t][0])+(q.preview?' provisional':'')+extra;
+   const value='X '+num(q.x)+'   Y '+num(q.y)+'   H '+num(zOf(q,r))+' cm';
+   entries.push({name,code,value,col,type:'point',idx:i});
+   at??=labelBox(x,y,bw,28);
+   dots+='<g data-mark="'+i+'"><title>'+esc(code+' · '+name+' · '+value)+'</title><circle cx="'+x+'" cy="'+y+'" r="7" stroke="white" stroke-width="2.6" fill="'+col+'"/></g>';
+   if(!at){omitted++;continue}
+   const [u,v]=at;
+   leaders+=path('M'+x+' '+y+'L'+u+' '+v,'white',4)+path('M'+x+' '+y+'L'+u+' '+v,col,1.6);
+   labels+='<g data-mark="'+i+'">'+rect(u-bw/2,v-14,bw,28,col,7,'white',2)+text(u,v+6,tag,17,'white','middle',700)+'</g>';
+ }
+ for(const cap of captions){
+   const label=cap.code+(options.lengths===false?'':' · '+num(cap.len)+' m'),bw=label.length*9+16;
+   const at=labelBox(cap.x,cap.y,bw,25,false);
+   if(!at){omitted++;continue}
+   const [u,v]=at;
+   leaders+=path('M'+cap.x+' '+cap.y+'L'+u+' '+v,cap.col,1.3);
+   labels+='<g data-trace="'+cap.i+'">'+rect(u-bw/2,v-13,bw,26,'#ffffff',5,cap.col,1.6)+text(u,v+5,label,15,cap.col,'middle',700)+'</g>';
+ }
+ const list=entries.concat(legend.sort((a,b)=>a.idx-b.idx));
+ const level=LEVELS[r.level]||'Planta '+r.level;
+ const head=rect(0,0,1000,86,'#16354a')+text(30,31,short(S.pname,38)+'   /   '+level,16,'#bdebe2','start',600)+text(30,67,short(r.name,26),28,'#fff','start',700)+text(970,55,short(title,30),23,'white','end',700);
+ let keyRows='',kx=25,ky=683;
+ for(const [title,[color,dash]] of layers){
+   const size=Math.max(110,Math.min(450,title.length*9+64));
+   if(kx+size>980){kx=25;ky+=29}
+   keyRows+=path('M'+kx+' '+(ky-5)+'h34',color,4,dash)+text(kx+43,ky,short(title,40),16);
+   kx+=size;
+ }
+ const scale=[500,200,100,50,20,10,5,1].find(n=>n*s<160)||1,bar=scale*s;
+ const footer=text(26,ky+38,'X desde la izquierda · Y desde arriba · H sobre suelo · L indica el recorrido',16,'#415b6c')+
+  path('M'+(966-bar)+' '+(ky+33)+'h'+bar+'m0 -6v12M'+(966-bar)+' '+(ky+27)+'v12','#284556',3)+text(953-bar,ky+39,scale+' cm',16,'#284556','end',700);
+ const height=ky+64+(omitted?27:0);
+ const notice=omitted?text(26,ky+65,omitted+' rótulos sin espacio. Consulta la tabla o elige una capa más específica.',16,'#92400e'):'';
+ const diagram=head+background+keyRows+halos+wires+leaders+dots+labels+footer+notice;
+ const make=(body,vh)=>'<svg class="insplano sheetView" xmlns="http://www.w3.org/2000/svg" width="1000" height="'+vh+'" viewBox="0 0 1000 '+vh+'" font-family="Arial,sans-serif">'+rect(0,0,1000,vh,'white')+body+'</svg>';
+ const key=list.map((e,i)=>'<tr data-'+(e.type==='point'?'mark':'trace')+'="'+e.idx+'"><th style="color:'+e.col+'">'+e.code+'</th><td>'+esc(e.name)+'</td><td>'+esc(e.value)+'</td></tr>').join('');
+ const table=list.length?'<table class="sheetKey"><thead><tr><th>Ref.</th><th>Elemento</th><th>Posición o longitud</th></tr></thead><tbody>'+key+'</tbody></table>':'<p class="sheetEmpty">No hay puntos ni recorridos de este sistema en la estancia.</p>';
+ const graphic=make(diagram,height);
+ const exportKey=list.map((e,i)=>{
+   const y=height+i*33;
+   return rect(18,y,964,33,i%2?'white':'#eff4f7')+text(30,y+22,e.code,17,e.col,'start',700)+text(105,y+22,short(e.name,53),17)+text(962,y+22,e.value,16,'#203c4a','end',600);
+ }).join('');
+ return {graphic,table,file:()=>make(diagram+exportKey,height+list.length*33+16),print:graphic+table};
+}
+function mapFile(initial){
  finish();place();
- const all='Todas las instalaciones',layers=[all,EL,'Agua fría','ACS','Saneamiento',NET,HV,'Ventilación',FO,'Iluminación','Enchufes','Cuadros','Canalizaciones'];
- insReport('<section><h2>Planos por estancia y sistema</h2><p>Elige una estancia y una capa. El DXF contiene el perímetro, los ejes de los recorridos y círculos en los puntos, en milímetros. El PNG se genera con 4096 píxeles en el lado mayor.</p><select id="mapRoom" aria-label="Estancia">'+S.rooms.map((r,i)=>'<option value="'+i+'" '+(r===room()?'selected':'')+'>'+esc(r.name)+' · planta '+r.level+'</option>').join('')+'</select> <select id="mapLayer" aria-label="Capa">'+layers.map((l,i)=>'<option value="'+i+'">'+esc(l)+'</option>').join('')+'</select> <button id="mapSvg">SVG</button> <button id="mapPng">PNG</button> <button id="mapDxf">DXF</button><div id="mapPreview"></div></section>');
+ const all='Todas las instalaciones',layers=[all,EL,'Agua fría','ACS','Saneamiento',NET,HV,'Ventilación',FO,'Iluminación','Enchufes','Cuadros','Canalizaciones',sheetNames.A];
+ const choices={E:EL,R:NET,A:sheetNames.A,D:'Saneamiento'};
+ const titles={...sheetNames,A:'Agua'};
+ const buttons=Object.entries(titles).map(([k,label])=>'<button data-sheet="'+k+'">'+label+'</button>').join('');
+ const options=layers.map((l,i)=>'<option value="'+i+'" '+(l===(choices[initial]||EL)?'selected':'')+'>'+esc(l)+'</option>').join('');
+ insReport('<section id="clearPlans"><div class="planTools"><div class="sheetTabs">'+buttons+'</div><div class="sheetSelect"><select id="mapRoom" aria-label="Estancia">'+S.rooms.map((r,i)=>'<option value="'+i+'" '+(r===room()?'selected':'')+'>'+esc(r.name)+' · planta '+r.level+'</option>').join('')+'</select><select id="mapLayer" aria-label="Capa">'+options+'</select><label><input id="showFurniture" type="checkbox"> Muebles</label><label><input id="showLengths" type="checkbox" checked> Metros</label><label><input id="showNames" type="checkbox" checked> Nombres</label></div><div class="sheetSelect"><button id="mapSmaller" aria-label="Alejar">−</button><button id="mapFit">Ajustar</button><button id="mapLarger" aria-label="Acercar">+</button><button id="mapReset">Ver todo</button><button id="mapSvg">SVG</button><button id="mapPng">PNG</button><button id="mapDxf">DXF</button><button id="mapBook">Cuatro planos · PDF</button></div><p id="sheetHint">Pulsa una referencia en el dibujo o en la tabla para resaltarla. Solo se incluyen recorridos dibujados o aceptados.</p></div><div id="mapPreview"></div></section>');
  function get(){
    const r=S.rooms[+$('mapRoom').value],layer=layers[+$('mapLayer').value];
    function include(t,point){
+     if(layer===sheetNames.A)return sheetKind(t,point)==='A';
+     if(layer==='Saneamiento')return sheetKind(t,point)==='D';
      if(layer==='Iluminación')return ['techo','aplique','led','foco','exterior','int','conmutador','cruzamiento','pulsador','detector','luz'].includes(t);
      if(layer==='Enchufes')return ['enc','enc2','especial','fuerza'].includes(t);
      if(layer==='Cuadros')return ['cuadro','subcuadro','contador','tierra','derivacion'].includes(t);
@@ -4461,20 +4640,66 @@ function mapFile(){
    const name=(r.name+' - '+layer).replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ ._-]/g,'_');
    return {r,layer,p,c,name};
  }
+ let current,zoom=1;
+ const prefs=()=>({names:$('showNames').checked,lengths:$('showLengths').checked,furniture:$('showFurniture').checked});
+ const zoomTo=z=>{
+   zoom=Math.min(4,Math.max(1,z));
+   $('mapPreview').querySelector('svg').style.width=(zoom*100)+'%';
+   $('mapPreview').querySelector('.sheetCanvas').classList.toggle('zoomed',zoom>1);
+   $('mapFit').textContent=zoom===1?'Ajustar':Math.round(zoom*100)+' %';
+ };
  function preview(){
-   const {r,layer,p,c}=get(),w=r.w*100,h=r.l*100;
-   const content='<rect width="'+w+'" height="'+h+'" fill="#fff" stroke="#24333b" stroke-width="2"/>'+
-    r.items.filter(i=>!i.demo&&(isOpening(i)||/pilar|tabique|column/.test(i.t))).map(i=>{const [a,b]=size(i);return '<rect x="'+i.x+'" y="'+i.y+'" width="'+a+'" height="'+b+'" fill="#e5e9ec" stroke="#657989"/>'}).join('')+
-    c.map(l=>'<polyline points="'+l.pts.map(v=>v.join(',')).join(' ')+'" stroke="'+LN[l.k][4]+'" stroke-width="3" fill="none" stroke-linejoin="round"/>').join('')+
-    p.map((q,i)=>'<g transform="translate('+q.x+' '+q.y+')">'+glyph(q.t)+'<text x="14" y="-10" font-size="10">'+(i+1)+'</text></g>').join('');
-   const label=r.name+' · '+layer+' · '+r.w+' × '+r.l+' m';
-   const width=Math.max(w+80,480);
-   const legend=p.map((q,i)=>(i+1)+' · '+PT[q.t][0]+' · '+Math.round(q.x)+' / '+Math.round(q.y)+' cm').concat([...new Set(c.map(l=>l.k))].map(k=>LN[k][0]+' · '+mt(c.filter(l=>l.k===k).reduce((s,l)=>s+runLen(l,r),0))));
-   const height=h+116+legend.length*18;
-   $('mapPreview').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -62 '+width+' '+height+'" width="'+width+'" height="'+height+'" style="max-width:100%;height:auto" font-family="Arial" fill="#18354a"><rect x="-40" y="-62" width="'+width+'" height="'+height+'" fill="white"/><text x="-22" y="-34" font-size="14" font-weight="bold">'+esc(label)+'</text>'+content+legend.map((v,i)=>'<text x="-12" y="'+(h+36+i*18)+'" font-size="12">'+esc(v)+'</text>').join('')+'</svg>';
+   const {r,p,c,layer}=get(),key=Object.keys(choices).find(k=>choices[k]===layer);
+   current=readableSheet(r,p,c,sheetNames[key]||layer,prefs());
+   $('mapPreview').innerHTML='<div class="sheetCanvas">'+current.graphic+'</div>'+current.table;
+   for(const btn of document.querySelectorAll('[data-sheet]'))btn.setAttribute('aria-pressed',String(btn.dataset.sheet===key));
+   zoomTo(1);
+   $('sheetHint').textContent='Pulsa una referencia para resaltarla. Solo se incluyen tramos dibujados o aceptados. La exportación incluye la capa completa.';
+   for(const row of $('mapPreview').querySelectorAll('tbody tr')){
+     row.tabIndex=0;
+     row.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();row.click()}};
+   }
  }
+ $('mapPreview').onclick=e=>{
+   const picked=e.target.closest('[data-mark],[data-trace]');if(!picked)return;
+   const {c,p}=get(),d=picked.dataset,point=p[+d.mark],line=c[+d.trace];
+   const related=(q,l)=>q.routeId&&q.routeId===l.managed||q.id===l.from||q.id===l.to||(!l.managed&&[l.pts[0],l.pts.at(-1)].some(([x,y])=>Math.hypot(x-q.x,y-q.y)<1)&&sheetKind(q.t,true)===sheetKind(l.k,false));
+   const lines=line?[line]:c.filter(l=>related(point,l));
+   const peers=p.filter(q=>q===point||lines.some(l=>related(q,l)));
+   const canvas=$('mapPreview').querySelector('.sheetCanvas'),svg=canvas.querySelector('svg');
+   const chosen=point?'mark':'trace',idx=d[chosen];
+   const row=$('mapPreview').querySelector('tr[data-'+chosen+'="'+idx+'"]');
+   $('sheetHint').textContent=[...row.cells].map(cell=>cell.textContent).join(' · ');
+   for(const el of $('mapPreview').querySelectorAll('[data-trace],[data-mark]')){
+      const yes=el.dataset.mark!==undefined?peers.includes(p[+el.dataset.mark]):lines.includes(c[+el.dataset.trace]);
+      el.classList.toggle('sheetMuted',!yes);el.classList.toggle('sheetChosen',yes);
+   }
+   const target=svg.querySelector('[data-'+chosen+'="'+idx+'"]');
+   if(target){
+     if(innerWidth<650&&zoom===1)zoomTo(2);
+     const a=target.getBoundingClientRect(),b=canvas.getBoundingClientRect();
+     canvas.scrollBy({left:a.x+a.width/2-b.x-b.width/2,top:a.y+a.height/2-b.y-b.height/2});
+   }
+   if(picked===row)canvas.scrollIntoView({block:'nearest'});
+ };
+ for(const btn of document.querySelectorAll('[data-sheet]'))btn.onclick=()=>{$('mapLayer').value=layers.indexOf(choices[btn.dataset.sheet]);preview()};
+ $('mapSmaller').onclick=()=>zoomTo(zoom-.5);
+ $('mapLarger').onclick=()=>zoomTo(zoom+.5);
+ $('mapFit').onclick=()=>zoomTo(1);
+ $('mapReset').onclick=preview;
+ $('showNames').onchange=$('showFurniture').onchange=$('showLengths').onchange=preview;
+ $('mapBook').onclick=()=>{
+   const {r}=get(),opts=prefs(),previous=$('mapLayer').value;
+   const pages=Object.entries(sheetNames).map(([k,title])=>{
+      const p=P(r).filter(q=>!routeControl(q.t)&&sheetKind(q.t,true)===k),c=C(r).filter(l=>sheetKind(l.k,false)===k);
+      return '<section>'+readableSheet(r,p,c,title,opts).print+'</section>';
+   });
+   insReport(pages.join(''));
+   $('insdo').insertAdjacentHTML('afterend','<button id="backMaps">Volver a planos</button>');
+   $('backMaps').onclick=()=>{mapFile();$('mapRoom').value=S.rooms.indexOf(r);$('mapLayer').value=previous;$('showNames').checked=opts.names;$('showFurniture').checked=opts.furniture;$('showLengths').checked=opts.lengths;$('mapRoom').onchange()};
+ };
  function saveFile(blob,ext){const url=URL.createObjectURL(blob);download(get().name+'.'+ext,url);setTimeout(()=>URL.revokeObjectURL(url),5000)}
- function svg(){const s=$('mapPreview').firstElementChild.cloneNode(true);s.removeAttribute('style');return new Blob([new XMLSerializer().serializeToString(s)],{type:'image/svg+xml;charset=utf-8'})}
+ function svg(){return new Blob([current.file()],{type:'image/svg+xml;charset=utf-8'})}
  $('mapSvg').onclick=()=>saveFile(svg(),'svg');
  $('mapPng').onclick=async()=>{
    const img=new Image(),url=URL.createObjectURL(svg());
@@ -4557,7 +4782,10 @@ function exportInsCSV(){
 function printDossier(){
  finish();closeSheet();const groups=[EL,FO,NET,HV],rows=installationRows(),issues=[];
  const sheets=S.rooms.flatMap(r=>groups.map(g=>{const p=P(r).filter(q=>PT[q.t]?.[1]===g),c=C(r).filter(l=>LN[l.k]?.[1]===g);if(!p.length&&!c.length)return '';
- const old=r.ins;let svg;try{r.ins={p,c};svg=planShot(r)}finally{if(old===undefined)delete r.ins;else r.ins=old}
+ const svg=g===FO?['A','D','O'].map(key=>{
+   const pp=p.filter(q=>sheetKind(q.t,true)===key),cc=c.filter(l=>sheetKind(l.k,false)===key);
+   return pp.length||cc.length?readableSheet(r,pp,cc,sheetNames[key]||'Otros servicios').print:'';
+ }).join(''):readableSheet(r,p,c,g).print;
  const t=totals([{...r,ins:{p,c}}]);const table=Object.entries(t.p).map(([k,v])=>'<tr><td>'+icon(k)+' '+esc(PT[k][0])+'</td><td>'+v+' ud.</td></tr>').join('')+Object.entries(t.c).map(([k,v])=>'<tr><td>'+lineIcon(k)+' '+esc(LN[k][0])+'</td><td>'+mt(v)+'</td></tr>').join('');
  for(const q of p){if(['enc','enc2','techo','aplique','fria','caliente','desague','rj45','split','rejilla'].includes(q.t)&&!c.some(l=>l.pts.some(v=>Math.hypot(v[0]-q.x,v[1]-q.y)<1)))issues.push(esc(r.name)+' · '+esc(PT[q.t][0])+' sin extremo de recorrido dibujado')}
  return '<section><h2>'+esc(g)+' · '+esc(r.name)+'</h2><p>Dimensiones de estancia: '+r.w+' × '+r.l+' m</p>'+svg+'<table><tr><th>Leyenda</th><th>Medición</th></tr>'+table+'</table></section>';
@@ -5652,7 +5880,7 @@ function printElectricSheet(){
     const overlay=[...(preview.markers.get(r.id)||[])];
     if(preview.trial?.roomId===r.id)overlay.push(preview.trial);
     r.ins={p:[...ep,...overlay],c:[...ec,...(preview.lines.get(r.id)||[])]};let svg='';
-    try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
+    try{svg=readableSheet(r,r.ins.p,r.ins.c,'Electricidad').print}finally{if(original===undefined)delete r.ins;else r.ins=original}
     const deviceNeeds=detectedServices(r).electric;deviceNeeds.forEach(x=>detected.push({room:r.name,...x}));
     const totalsRoom=totals([{...r,ins:{p:ep,c:ec}}]),p=totalsRoom.p,c=totalsRoom.c;
     Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
@@ -5686,7 +5914,11 @@ function printWaterSheet(){
   const pointTotals={},lineTotals={},detected=[];
   const sheets=rooms.map(r=>{
     const original=r.ins,wp=P(r).filter(q=>PT[q.t]?.[1]===FO),wc=C(r).filter(l=>LN[l.k]?.[1]===FO),needs=detectedServices(r).water;
-    r.ins={p:wp,c:wc};let svg='';try{svg=planShot(r)}finally{if(original===undefined)delete r.ins;else r.ins=original}
+    const svg=['A','D','O'].map(key=>{
+      const pp=wp.filter(q=>sheetKind(q.t,true)===key),cc=wc.filter(l=>sheetKind(l.k,false)===key);
+      if(!pp.length&&!cc.length)return '';
+      return readableSheet(r,pp,cc,sheetNames[key]||'Otros servicios').print;
+    }).join('')||readableSheet(r,[],[],'Agua').print;
     const calc=totals([{...r,ins:{p:wp,c:wc}}]),p=calc.p,c=calc.c;
     Object.entries(p).forEach(([k,v])=>pointTotals[k]=(pointTotals[k]||0)+v);
     Object.entries(c).forEach(([k,v])=>lineTotals[k]=(lineTotals[k]||0)+v);
@@ -5711,7 +5943,7 @@ function printDataSheet(){
   const rooms=S.rooms.filter(r=>P(r).some(q=>PT[q.t]?.[1]===NET)||C(r).some(l=>LN[l.k]?.[1]===NET)||detectedServices(r).data.length);
   if(!rooms.length){live('Coloca al menos una toma RJ45 y dibuja su recorrido.',2500);return}
   const points={},lines=[],devices=rooms.flatMap(r=>detectedServices(r).data.map(x=>({room:r.name,...x})));
-  const sheets=rooms.map(r=>{const old=r.ins,pp=P(r).filter(q=>PT[q.t]?.[1]===NET),cc=C(r).filter(l=>LN[l.k]?.[1]===NET);r.ins={p:pp,c:cc};let svg='';try{svg=planShot(r)}finally{if(old===undefined)delete r.ins;else r.ins=old}
+  const sheets=rooms.map(r=>{const pp=P(r).filter(q=>PT[q.t]?.[1]===NET),cc=C(r).filter(l=>LN[l.k]?.[1]===NET);const svg=readableSheet(r,pp,cc,'Internet · RJ45').print;
     const z=totals([{...r,ins:{p:pp,c:cc}}]);Object.entries(z.p).forEach(([k,v])=>points[k]=(points[k]||0)+v);Object.entries(z.c).forEach(([k,v])=>lines.push({room:r.name,k,m:v}));
     const rows=Object.keys(PT).filter(k=>PT[k][1]===NET&&z.p[k]).map(k=>'<tr><td>'+icon(k)+' '+PT[k][0]+'</td><td>'+z.p[k]+' ud.</td></tr>').join('')+Object.keys(LN).filter(k=>LN[k][1]===NET&&z.c[k]).map(k=>'<tr><td>'+lineIcon(k)+' '+LN[k][0]+'</td><td>'+mt(z.c[k])+'</td></tr>').join('');
     return '<section><h2>Plano de red RJ45 · '+esc(r.name)+' ('+esc(S.pname)+')</h2>'+svg+'<table><tr><th>Punto / recorrido</th><th>Cantidad / longitud</th></tr>'+rows+'</table></section>';}).join('');
@@ -6935,6 +7167,7 @@ document.addEventListener('keydown',e=>{
    update();
  }).observe(tabs,{childList:true});
  const reports=[
+  ['quickSheets','Planos por sistema','insmaps'],['quickDrain','Desagües','insDrain'],
   ['quickElectric','⚡ Plano eléctrico y cables','inselec'],['quickWater','💧 Plano de agua','inswater'],
   ['quickAll','Todas las plantas','inswhole'],['quickData','Red RJ45','insdata'],
   ['quickAir','Climatización','inshvac'],['quickEdit','Editar instalaciones','']
