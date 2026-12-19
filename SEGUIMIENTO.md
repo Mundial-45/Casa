@@ -1,5 +1,24 @@
 # Mi Reforma · Instalaciones de la vivienda
 
+## Versión 2.14.0 · Planos por sistema
+
+Abre **Instalaciones → Planos por sistema** o pulsa **Planos por sistema** en la barra de Luz y agua. Elige la estancia y una de las cuatro vistas.
+
+| Vista | Identificación | Lectura |
+|---|---|---|
+| Electricidad | E1, E2… | Tomas, mandos, luces y cuadro. Las líneas de luz se distinguen por el trazo discontinuo. |
+| Internet · RJ45 | R1, R2… | Tomas, equipos y puertos indicados. La leyenda distingue categorías de red. |
+| Agua | A1, A2… | Fría en azul continuo y caliente en rojo discontinuo. También hay capas independientes. |
+| Desagües | D1, D2… | Saneamiento en violeta con trazo de raya y punto. |
+
+- La posición real del punto es el círculo, no la etiqueta. X se mide desde la izquierda, Y desde arriba y H desde el suelo, en centímetros. El plano indica las dimensiones y una escala gráfica.
+- L1, L2… corresponden a los recorridos de la lámina. La longitud incluye tramos verticales. La tabla añade referencias de extremos cuando coinciden de forma inequívoca en el plano. Un contacto geométrico no certifica una conexión.
+- Pulsa una línea, una etiqueta o una fila para resaltarla. Usa **Ver todo** para eliminar el resaltado. Activa o desactiva nombres, muebles y longitudes. En el móvil la selección acerca la vista. Pulsa Ajustar para volver al encuadre general.
+- **Cuatro planos · PDF** prepara las cuatro vistas de la estancia. Pulsa Imprimir / Guardar PDF. Una tabla larga puede necesitar hojas adicionales. Para una sola capa utiliza directamente Imprimir / Guardar PDF o los botones SVG y PNG. DXF conserva los ejes, los círculos de posición y el perímetro en milímetros.
+- Las láminas por sistema representan líneas dibujadas y aceptadas. El informe eléctrico mantiene además las propuestas y el cuadro provisional identificados. En planos muy densos pueden abreviarse los rótulos o indicarse referencias únicamente en la tabla. Divide por capa y comprueba los trazados superpuestos mediante el resaltado.
+
+Se verificaron los cuatro sistemas con una cocina de demostración en ventanas de 1400 y 390 píxeles. La impresión A4 del ejemplo produjo cuatro páginas con márgenes de 10 mm. Es una demostración de lectura y no un diseño constructivo.
+
 ## Versión 2.13.0 · Estudio técnico de instalaciones
 
 En **Plano 2D → Ficha de obra → Estudio técnico** hay seis hojas imprimibles. Electricidad muestra el conjunto de la vivienda. Las demás hojas siguen la estancia elegida. Los campos modificados se guardan en el proyecto. El seguimiento de obra solicita una nueva revisión si cambian los parámetros técnicos.
